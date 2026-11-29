@@ -1026,6 +1026,60 @@ Easy/Normal/Hard setting only decides the coach in career matches.
 transfers; a budget; a calendar with several cups; scouting reports that reveal "never picks" only after you
 have faced a team.
 
+## Combos: marks, reactions and chains (added 2026-11-29)
+
+**Owner's note.** Positioning lights big abilities, but nothing feels extraordinary: there is no "one champion
+pulls him in, the next one can now hit him, that hit leaves a status, and because of it a third one does
+something", one right after another. The owner asked for ideas; then chose set-ups and payoffs, chain resolution
+and combo presentation together.
+
+**How it works** (`RULES.combos`, on):
+- **Marks.** An ability that hits an enemy leaves its champion's first element on it: 🔥 Burning, ❄️ Chilled,
+  ⛰️ Cracked, ⚡ Charged, ✨ Radiant, 🌑 Shadowed. A pull, push or knock-up leaves 💫 Off-balance. Marks last until
+  the end of the pulse and show as a badge over the enemy. An elemental hit does not overwrite a waiting mark.
+- **Reactions.** A hit (ability or basic attack) by a *different* champion whose elements include the detonator
+  sets it off, and that hit leaves its own mark, so the chain goes on:
+
+| Mark | Detonated by | Reaction | Effect |
+|---|---|---|---|
+| ❄️ Chilled | Earth | Shatter | ×2 damage, freezes |
+| 🔥 Burning | Storm | Overload | ×1.5, the blast hits every enemy beside it for 60% |
+| ⚡ Charged | Frost | Superconduct | ×1.5, roots and silences |
+| ⛰️ Cracked | Fire | Magma | ×1.5, poison ×2 |
+| ✨ Radiant | Shadow | Eclipse | ×1.5; an enemy left at 35% HP or less is broken at once |
+| 🌑 Shadowed | Light | Judgement | ×1.5, blinds, heals the attacker for half |
+| 💫 Off-balance | anyone | Punish | ×1.5 |
+
+- **Chains.** After an action leaves a fresh mark, the first ally (in initiative order) who has not acted this
+  pulse and can detonate it **acts at once**, aimed at that enemy: a lit ability that reaches it, otherwise a
+  basic attack in range. It spends its own action for the pulse, so there are no extra actions; the pulse is
+  only reordered and focused. Every element sets up one reaction and detonates another, so drafting becomes
+  "who sets up, who cashes in".
+- **Presentation.** Mark badges over enemies; a combo beat holds the board longer, draws animated chain lines
+  from every champion in the chain to the target and shows "COMBO ×3 · PUNISH!" above it; the casters call
+  the chain by name ("TRIPLE COMBO! Thorn → Lens → Viper: Eclipse!"); the log marks it. Each champion's hover
+  card says which mark it leaves and which it detonates; "How to play" has the table.
+- The planning AI plays out pulses when choosing a move, so it already values setting up combos.
+
+**Measured** (AI vs AI, 200 matches each, same seeds):
+
+| | Combos off | Combos on |
+|---|---|---|
+| Combos per match | – | 7.9 (two champions 6.8, three 1.0, four 0.1) |
+| Share of all damage from reactions | – | 11% |
+| Rounds | 13.1 | 12.7 |
+| Ended by nexus | 90% | 92% |
+| Comebacks | 22% | 16% |
+
+Reactions per match: Shatter 2.3, Overload 1.5, Judgement 1.4, Punish 1.3, Superconduct 0.9, Magma 0.4,
+Eclipse 0.1. Combos shifted the balance at first (Flint 71%, Bulwark 36%); after two balancing passes,
+averaged, a check of 1,000 matches on new seeds gives win rates of **45–53%** for all 26 champions (the tightest
+so far), sides 46–52%, 83–93% by nexus, about 13 rounds.
+
+**To watch.** Comebacks fell (22% → 16%): a team ahead finds combos more easily. Eclipse and Magma are rare
+(few Light → Shadow and Earth → Fire pairs in AI drafts). Not yet built: the chain preview when you hover a
+move, and duo techniques.
+
 ## What the numbers cannot tell
 
 - Whether finding shapes is fun or fiddly. The AI looks one move ahead and values a complete
