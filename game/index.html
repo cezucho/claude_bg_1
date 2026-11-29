@@ -313,6 +313,8 @@ svg#board.art { max-height: calc(100vh - 110px); }
 .ab .fxg { font-size: 9px; margin-left: -1px; color: #ff9b8a; } .ab .fxg.good { color: #8ef0a0; }
 .emb { flex: none; }
 .famc { display: inline-flex; vertical-align: middle; margin-left: 3px; } .famc svg { display: block; } .famline { display: flex; align-items: center; gap: 4px; color: #ffd66b; font-size: 11px; }
+@keyframes cbpop { 0% { transform: scale(.6); opacity: 0; } 40% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } } .cbanner { transform-box: fill-box; transform-origin: center; animation: cbpop .45s ease-out; }
+@keyframes cchain { to { stroke-dashoffset: -32; } } .cchain { animation: cchain .6s linear infinite; }
 .ab.rx { border-color: #3fc4b4aa; opacity: .95; gap: 1px; } .ab.rx .rxi { font-style: normal; font-size: 11px; color: #7fe8da; position: static; } .ab.rx.hot { opacity: 1; box-shadow: 0 0 8px #3fe0cc; border-color: #7fe8da; }
 .abl.rx .rxbig { display: inline-flex; width: 30px; justify-content: center; color: #7fe8da; font-size: 13px; line-height: 30px; white-space: nowrap; } .abl.rx .lz { color: #7fe8da; }
 .abl.ps .psbig { display: inline-block; text-align: center; color: #c49bff; font-size: 20px; line-height: 30px; }
@@ -1391,6 +1393,7 @@ const RULES = { nexus: 30, rounds: 10, spd: 2, killTax: 4, siege: 2, tower: 3, p
   aiProgress: 0,      // with spread patterns: how much the AI values a half-built W or R pattern
   loosen: true, loosenAt: [2, 4], loosenValue: 2.5,   // spread patterns: each R starts strict and loosens at these champion levels (R_STAGES); how much the AI's level choice values that
   spreadTune: { anchor: 1.137, ash: 0.893, brook: 0.81, bulwark: 1.267, cinder: 0.907, dusk: 0.931, ember: 1.002, fang: 0.959, flint: 1.026, gale: 1.263, gunner: 1.177, hail: 0.721, lens: 1.081, moss: 0.722, oriel: 0.931, pyra: 0.871, quartz: 1.33, ranger: 1.174, rime: 1.3, seer: 1.517, shiver: 1.073, thorn: 0.636, umbra: 0.607, viper: 1.299, wisp: 0.875 , reaper: 1.0},   // all 25, with reflexes, Q shapes and gap closers: balance factors (2026-11-22)
+  combos: true,       // marks, reactions and chains (see "combos"): set-ups and payoffs, the payoff acting at once
   gapClose: true,     // melee champions without reach get a gap closer (GAP): Anchor Q, Gale W, Bulwark W, Shiver W charge in; Moss Q pulls
   reflex: true, rxLoosen: true, rxPerPulse: [1, 1, 2], rxMax: 16,   // reflexes (REFLEX): champions move by themselves mid-pulse when their trigger happens; looser at the W rounds; reactions per champion per pulse by stage; most reflexes per pulse
   movesPerTurn: 1,    // champions a team moves before each pulse (a hold ends the turn)
@@ -1433,7 +1436,7 @@ const UI = { art: true, pulses: [], board: 'small', sel: null, hover: null, aims
 const DIFF = { easy: { name: 'Easy', plan: 1, beam: 5, samples: 2, coach: 'auto' }, normal: { name: 'Normal', plan: 2, beam: 5, samples: 2, coach: 'button' }, hard: { name: 'Hard', plan: 2, beam: 5, samples: 2, coach: 'none' } };   // Hard = Normal's AI without the coach: a deeper search (beam 8, 3 samples) measured no stronger (46% vs ~45%)
 function setDiff(d) { UI.diff = d; try { localStorage.setItem('augury-diff', d); } catch (e) {} }
 const coaching = () => G && G.mode === 'play' ? DIFF[UI.diff].coach : 'none';
-const freshStats = () => ({ rx: { n: 0, chains: 0, longest: 0, by: {}, byPhase: [0, 0, 0], pp: [0, 0, 0], casts: [0, 0, 0] }, manvOffered: 0, manvUsed: 0, manvSwap: 0, loosened: [0, 0, 0], byPhase: { w: [0, 0, 0], r: [0, 0, 0] }, shape: { p: 0, n: 0, lit: 0, ready: 0, adj: 0, spread: 0 }, abFire: {}, matches: 0, winsA: 0, rounds: 0, deaths: 0, procs: 0, kills: { A: 0, B: 0 }, draws: 0, nexusHits: 0, fw: 0, fwWin: 0, big: 0, bigWin: 0, falls: 0, after: 0, rev: 0, nkW: 0, nkL: 0, conv: 0, k2W: 0, k2L: 0, rev2: 0, gl: 0, glWin: 0, dragons: 0, barons: 0, steals: 0, baronWin: 0, baronBehind: 0, baronBehindWin: 0, conv2: 0, punished: 0, steps: 0, stancePulses: 0, items: 0, specials: 0, skips: 0, casts: { q: 0, w: 0, r: 0 }, basics: 0, ch: {}, frost: {}, elMax: {}, forced: { push: 0, pull: 0, swap: 0, step: 0, fetch: 0, leap: 0 }, regroups: 0, rgGoal: { baron: 0, dragon: 0, tower: 0, nexus: 0, rest: 0 }, rgCard: {}, tac: {}, final: { time: 0, card: 0, cardWin: 0 }, fk: 0, rgLit: { n: 0, w: 0, l: 0 }, path: {}, levels: 0, alts: 0,
+const freshStats = () => ({ cb: { n: 0, marks: 0, follow: 0, react: {}, len: {}, dmg: 0 }, rx: { n: 0, chains: 0, longest: 0, by: {}, byPhase: [0, 0, 0], pp: [0, 0, 0], casts: [0, 0, 0] }, manvOffered: 0, manvUsed: 0, manvSwap: 0, loosened: [0, 0, 0], byPhase: { w: [0, 0, 0], r: [0, 0, 0] }, shape: { p: 0, n: 0, lit: 0, ready: 0, adj: 0, spread: 0 }, abFire: {}, matches: 0, winsA: 0, rounds: 0, deaths: 0, procs: 0, kills: { A: 0, B: 0 }, draws: 0, nexusHits: 0, fw: 0, fwWin: 0, big: 0, bigWin: 0, falls: 0, after: 0, rev: 0, nkW: 0, nkL: 0, conv: 0, k2W: 0, k2L: 0, rev2: 0, gl: 0, glWin: 0, dragons: 0, barons: 0, steals: 0, baronWin: 0, baronBehind: 0, baronBehindWin: 0, conv2: 0, punished: 0, steps: 0, stancePulses: 0, items: 0, specials: 0, skips: 0, casts: { q: 0, w: 0, r: 0 }, basics: 0, ch: {}, frost: {}, elMax: {}, forced: { push: 0, pull: 0, swap: 0, step: 0, fetch: 0, leap: 0 }, regroups: 0, rgGoal: { baron: 0, dragon: 0, tower: 0, nexus: 0, rest: 0 }, rgCard: {}, tac: {}, final: { time: 0, card: 0, cardWin: 0 }, fk: 0, rgLit: { n: 0, w: 0, l: 0 }, path: {}, levels: 0, alts: 0,
   pulses: 0, broken: 0, saved: 0, finished: 0, reaped: 0, ps: {}, abFire: {}, quiet: 0, r1dmg: 0 });
 let STATS = freshStats();
 const later = (fn, ms) => { if (HEADLESS) fn(); else UI.timer = setTimeout(fn, ms); };
@@ -1636,9 +1639,9 @@ function abTargets(c, ab, L, swapped) {
     case 'splash': { const t = aim(); return t ? [t, ...alive(t.team).filter(y => y !== t && dist(y.pos, t.pos) === 1)] : null; }
     case 'around': { const hs = inR(ab.r); return hs.length ? hs : null; }
     case 'line': { const t = aim(); if (!t) return null; const hs = hexLine(c.pos, t.pos, 4).map(champAt).filter(x => x && x.team !== c.team); return hs.length ? hs : [t]; }
-    case 'multi': { const hs = inR(e.range).sort((a, b) => a.hp - b.hp || a.id - b.id).slice(0, ab.n); return hs.length ? hs : null; }
-    case 'weakest': { const t = inR(e.range + (c.rooted ? 0 : ab.leap)).sort((a, b) => a.hp - b.hp || a.id - b.id)[0]; if (!t) return null; if (dist(t.pos, c.pos) > e.range && !diveSpot(c, t)) return null; return [t]; }
-    case 'hook': { const far = foes.filter(x => dist(x.pos, c.pos) >= 2 && dist(x.pos, c.pos) <= e.range + ab.reach && pullDest(c, x)).sort((a, b) => dist(a.pos, c.pos) - dist(b.pos, c.pos) || a.hp - b.hp || a.id - b.id)[0];
+    case 'multi': { const hs = inR(e.range).sort((a, b) => (b === G.focus) - (a === G.focus) || a.hp - b.hp || a.id - b.id).slice(0, ab.n); return hs.length ? hs : null; }
+    case 'weakest': { const t = inR(e.range + (c.rooted ? 0 : ab.leap)).sort((a, b) => (b === G.focus) - (a === G.focus) || a.hp - b.hp || a.id - b.id)[0]; if (!t) return null; if (dist(t.pos, c.pos) > e.range && !diveSpot(c, t)) return null; return [t]; }
+    case 'hook': { const far = foes.filter(x => dist(x.pos, c.pos) >= 2 && dist(x.pos, c.pos) <= e.range + ab.reach && pullDest(c, x)).sort((a, b) => (b === G.focus) - (a === G.focus) || dist(a.pos, c.pos) - dist(b.pos, c.pos) || a.hp - b.hp || a.id - b.id)[0];
       if (far) return [far]; const t = aim(); return t ? [t] : null; }
     case 'rescue': { const w = alive(c.team).filter(a => a !== c && !a.rooted && dist(a.pos, c.pos) >= 2 && dist(a.pos, c.pos) <= 3 && a.hp <= a.maxHp * .5).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.id - b.id)[0];
       return w && fetchDest(c) ? [w] : null; }
@@ -1670,7 +1673,7 @@ function forcedMoves(c, L) {
 }
 function applyStatus(c, t, s, ctx) {
   if (t.dead) return;
-  if (s === 'frozen' || s === 'air') { if (t.immune || t.steadfast) return; if (s === 'frozen') t.frozen = true; else t.air = true; ctx.pops.push({ hex: t.pos, text: s === 'frozen' ? 'frost' : 'airborne', cls: 'info' }); }
+  if (s === 'frozen' || s === 'air') { if (t.immune || t.steadfast) return; if (s === 'frozen') t.frozen = true; else { t.air = true; setMark(t, 'off', c); } ctx.pops.push({ hex: t.pos, text: s === 'frozen' ? 'frost' : 'airborne', cls: 'info' }); }
   else if (s === 'taunt') t.taunted = c.id; else t[s] = true;
   rxEmit('status', { src: c, t, s });
 }
@@ -1684,7 +1687,7 @@ function castAbility0(c, act, L, ctx) {
   STATS.abFire[c.def.id + ':' + k] = (STATS.abFire[c.def.id + ':' + k] || 0) + 1; ctx.cast = true; ctx.castInfo = { k, name: ab.name };
   ab.cdLeft = ab.cd; STATS.casts[k]++; if (RULES.maneuver && k !== 'q') G.manv[c.team] = true; if (k !== 'q') STATS.byPhase[k][G.round <= 6 ? 0 : G.round <= 12 ? 1 : 2]++; c.casts[k]++; { const z = STATS.ch[c.def.id] || (STATS.ch[c.def.id] = { g: 0, w: 0, q: 0, wc: 0, r: 0 }); z[k === 'w' ? 'wc' : k]++; }
   const tag = k === 'q' ? 'i' : 'em';   // Q is routine and plays as a quick beat; W and R get the full beat
-  const moved = (who, to, kind) => { ctx.lines.push({ from: who.pos, to, cls: 'leap' }); who.pos = to; STATS.forced[kind]++; };
+  const moved = (who, to, kind) => { ctx.lines.push({ from: who.pos, to, cls: 'leap' }); who.pos = to; STATS.forced[kind]++; if ((kind === 'pull' || kind === 'push') && who.team !== c.team) setMark(who, 'off', c); };
   if (RULES.rare) cue(k === 'q' ? 2 : 3, `${cn(c)} fires <em>${esc(ab.name)}</em> (${k.toUpperCase()})!`, `${esc(nm(c))}: ${esc(abText(ab))}.`);   // W and R are headlines, Q a mention   // a rare cast is a headline: the board holds while it plays
   else if (k === 'r') cue(2, `${cn(c)} fires <em>${esc(ab.name)}</em>!`);
   if (ts && ts.lunge && !c.rooted && freeHex(ts.lunge)) { moved(c, ts.lunge, 'leap'); STATS.lunges = (STATS.lunges || 0) + 1; ctx.notes.push('charges in'); }
@@ -1735,6 +1738,7 @@ const shapeScore = team => { let v = 0; for (const c of alive(team)) for (const 
 // Targeting is public and deterministic: who a champion attacks depends only on positions and HP.
 function pickTarget(c, L, reach) {
   const r = reach ?? eff(c, L).range;
+  { const f = G.focus; if (f && f.team !== c.team && !f.dead && !f.broken && dist(c.pos, f.pos) <= r && !(c.range <= 1 && f.air)) return f; }   // a combo follow-up goes for the marked enemy
   const reaper = !!hasPs(c, 'reaper');
   let pool = alive(other(c.team)).filter(x => dist(c.pos, x.pos) <= r && (!x.broken || reaper));
   if (reaper) { const b = pool.filter(x => x.broken).sort((a, b) => dist(c.pos, a.pos) - dist(c.pos, b.pos) || a.id - b.id)[0]; if (b) return b; }
@@ -2291,7 +2295,7 @@ function psPulseStart(pops, notes) {
       for (const a of hs) { a.shield += p.n; pops.push({ hex: a.pos, text: 'shield', cls: 'info' }); } if (hs.length) { notes.push(`Bark: ${hs.length} shielded`); psCount('grove'); } } }
 }
 // ═════════════ the pulse: everyone acts once, by initiative ═════════════
-function snap() { return { champs: G.champs.map(c => ({ pos: c.pos, hp: c.hp, shield: c.shield, dead: c.dead, frozen: c.frozen, poison: c.poison, air: c.air, rooted: c.rooted, blind: c.blind, silenced: c.silenced, berserk: c.berserk, taunted: c.taunted, steadfast: c.steadfast, charge: c.charge, broken: c.broken })), nexus: { ...G.nexus } }; }
+function snap() { return { champs: G.champs.map(c => ({ pos: c.pos, hp: c.hp, shield: c.shield, dead: c.dead, frozen: c.frozen, poison: c.poison, air: c.air, rooted: c.rooted, blind: c.blind, silenced: c.silenced, berserk: c.berserk, taunted: c.taunted, steadfast: c.steadfast, charge: c.charge, broken: c.broken, mark: markOn(c) ? c.mark.el : null })), nexus: { ...G.nexus } }; }
 function runPulse(mover) {
   const events = [];
   G.pulse++; G.cue = []; G.inPulse = true; G.pulseDeaths = { A: 0, B: 0 }; G.rxQ = []; G.rxN = 0; for (const c of G.champs) c.rxUsed = 0; STATS.rx.pp[G.round <= 6 ? 0 : G.round <= 12 ? 1 : 2]++;
@@ -2327,8 +2331,10 @@ function runPulse(mover) {
   if (RULES.stance) { const ev = stanceStep(); if (ev) push(ev); }
   const L0 = links();
   const order = alive().sort((a, b) => (eff(b, L0).init - eff(a, L0).init) || ((b.team === mover) - (a.team === mover)) || (ROLES.indexOf(a.role) - ROLES.indexOf(b.role)));
-  for (const c of order) {
-    if (c.dead) continue;
+  const queue = [...order]; G.newMarks = []; G.focus = null;
+  while (queue.length) { const c = queue.shift();
+    if (c.dead || c.actedAt === G.pulse) continue; c.actedAt = G.pulse;
+    const fol = c.follow != null ? G.champs[c.follow] : null; c.follow = null; G.focus = fol && !fol.dead && !fol.broken ? fol : null;
     const L = links(), pops = [], lines = [], notes = [], ch0 = c.charge, pre = HEADLESS ? null : snap();
     if (c.frozen || c.air) { const why = c.frozen ? 'frozen' : 'airborne'; G.flashes.push({ id: c.id, k: c.frozen ? 'frozen' : 'air' }); c.frozen = false; c.air = false; c.steadfast = true; STATS.skips++;
       logLine(c.team, `${nm(c)} [${eff(c, L).init}] is ${why} and skips its action (steadfast until it acts again)`); push({ actor: c.id, init: eff(c, L).init, special: false, pops: [{ hex: c.pos, text: why, cls: 'info' }], lines, snap: snap() }); continue; }   // a skipped turn is a quick beat
@@ -2338,7 +2344,8 @@ function runPulse(mover) {
     if (roll(pct(c, 'shield', L))) { const w = [c, ...alive(c.team).filter(a => a !== c && dist(a.pos, c.pos) === 1)].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
       w.shield += RULES.shieldAmt; pops.push({ hex: w.pos, text: 'shield', cls: 'info' }); notes.push(`<em>Shield</em> ${nm(w)} +${RULES.shieldAmt} (${pct(c, 'shield', L)}%)`); STATS.procs++; }
     const ctx = { pops, lines, notes };
-    const sp = null, act = nextAbility(c, L); let cast = null;
+    const sp = null, act = G.focus ? followAbility(c, L, G.focus) : nextAbility(c, L); let cast = null;
+    if (G.focus) notes.push(`follows up on ${nm(G.focus)}`);
     const sieging = structure() && RULES.siegeAdjacent && nexusOpen(other(c.team)) && dist(c.pos, NEXUS[other(c.team)][0]) === 1 && !c.berserk;
     if (sieging) { hitNexus(c, L, ctx); if (sp) c.charge = Math.min(sp.n, c.charge + 1); }
     else if (act) { castAbility(c, act, L, ctx); cast = act.ab.look; }
@@ -2358,8 +2365,8 @@ function runPulse(mover) {
     talkAfterAction(c, ch0, order);
     const head = `${nm(c)} [${eff(c, L).init}]`;
     logLine(c.team, `${head}${notes.length ? ': ' + notes.join(' · ') : ' has nobody in range'}`);
-    if (pops.length || lines.length || ctx.castInfo) push({ actor: c.id, init: eff(c, L).init, special: notes.some(n => n.includes('<em>') || n.includes('kill')), pops, lines, fx: cast ? [{ id: c.id, fx: cast }] : [], snap: snap(), cast: ctx.castInfo ? { id: c.id, ...ctx.castInfo } : null, pre });   // an idle champion gets no beat
-    rxFlush(push);
+    if (pops.length || lines.length || ctx.castInfo) push({ actor: c.id, init: eff(c, L).init, special: notes.some(n => n.includes('<em>') || n.includes('kill')), pops, lines, fx: cast ? [{ id: c.id, fx: cast }] : [], snap: snap(), cast: ctx.castInfo ? { id: c.id, ...ctx.castInfo } : null, pre, combo: ctx.combo || null, follow: !!fol });   // an idle champion gets no beat
+    G.focus = null; rxFlush(push); comboFollow(queue);
     if (G.nexus.A <= 0 || G.nexus.B <= 0) break;
   }
   if (G.cue.length && events.length) events[events.length - 1].cue.push(...G.cue.splice(0));
@@ -2367,6 +2374,70 @@ function runPulse(mover) {
   if (G.round === 1 && !G.final) STATS.r1dmg += G.pd.A + G.pd.B;
   G.inPulse = false; G.recap = { pulse: G.pulse, pd: { ...G.pd }, pk: { A: [...G.pk.A], B: [...G.pk.B] } };
   return events;
+}
+// ── combos (2026-11-29, RULES.combos): set-ups, payoffs and chains ──
+// An ability hit leaves the attacker's first element on the enemy as a MARK; a pull, push or knock-up leaves
+// OFF-BALANCE. Marks last until the end of the pulse. A hit by a DIFFERENT champion whose element detonates the
+// mark sets off a REACTION (bigger hit plus an effect), and the detonator's hit leaves its own mark, so chains
+// continue. After a mark lands, the first ally who can detonate it acts at once (its action for this pulse),
+// aimed at that enemy: the set-up and the payoff happen one after another.
+const MARK = { Fire: ['🔥', 'Burning'], Frost: ['❄️', 'Chilled'], Earth: ['⛰️', 'Cracked'], Storm: ['⚡', 'Charged'], Light: ['✨', 'Radiant'], Shadow: ['🌑', 'Shadowed'], off: ['💫', 'Off-balance'] };
+const REACT = {   // mark → the element that detonates it, the reaction, its damage factor and effect
+  Frost: { by: 'Earth', name: 'Shatter', mult: 2, t: '×2 damage and freezes' },
+  Fire: { by: 'Storm', name: 'Overload', mult: 1.5, t: '×1.5 damage and the blast hits every enemy beside it' },
+  Storm: { by: 'Frost', name: 'Superconduct', mult: 1.5, t: '×1.5 damage, roots and silences' },
+  Earth: { by: 'Fire', name: 'Magma', mult: 1.5, t: '×1.5 damage and poison ×2' },
+  Light: { by: 'Shadow', name: 'Eclipse', mult: 1.5, t: '×1.5 damage; an enemy left at 35% HP or less is broken at once' },
+  Shadow: { by: 'Light', name: 'Judgement', mult: 1.5, t: '×1.5 damage, blinds, and heals the attacker for half' },
+  off: { by: '*', name: 'Punish', mult: 1.5, t: '×1.5 damage (anyone can punish)' },
+};
+const markOn = t => t && t.mark && t.mark.pulse === G.pulse ? t.mark : null;
+const detonates = (src, m) => m && m.by !== src.id && m.team === src.team && (m.el === 'off' || src.def.els.includes(REACT[m.el].by));
+function setMark(t, el, src) {
+  if (!RULES.combos || !t || t.dead || t.broken || t.team === src.team || G.inReaction) return;
+  if (markOn(t) && el !== 'off') return;   // an elemental hit does not overwrite a mark that is waiting
+  t.mark = { el, by: src.id, team: src.team, pulse: G.pulse };
+  const ch = t.chain && t.chain.pulse === G.pulse ? t.chain : { pulse: G.pulse, ids: [] };
+  t.chain = { pulse: G.pulse, ids: ch.ids.includes(src.id) ? ch.ids : [...ch.ids, src.id] };
+  (G.newMarks || (G.newMarks = [])).push(t.id); STATS.cb.marks++;
+}
+function reactionOn(src, t) { if (!RULES.combos || !src || G.inReaction || src.team === t.team || t.broken) return null; const m = markOn(t); return m && detonates(src, m) ? { m, r: REACT[m.el] } : null; }
+// After the reaction's hit has landed: its effect, the chain, the headline.
+function comboReact(src, t, rx, d, ctx) {
+  const { r, m } = rx, ids = (t.chain && t.chain.pulse === G.pulse ? t.chain.ids : [m.by]).filter(id => id !== src.id).concat(src.id), n = ids.length;
+  t.mark = null; t.chain = { pulse: G.pulse, ids };
+  G.inReaction = true;
+  try {
+    if (r.name === 'Shatter' && !t.immune && !t.steadfast) { t.frozen = true; ctx.pops.push({ hex: t.pos, text: 'shattered', cls: 'info' }); }
+    if (r.name === 'Overload') for (const y of alive(t.team).filter(y => y !== t && !y.broken && dist(y.pos, t.pos) === 1)) hit(src, y, Math.ceil(d * .6), ctx, false);
+    if (r.name === 'Superconduct') { t.rooted = true; t.silenced = true; }
+    if (r.name === 'Magma') { t.poison += 2; t.poisonTurns = RULES.poisonTurns; }
+    if (r.name === 'Eclipse' && t.hp > 0 && t.hp <= t.maxHp * .35) { t.hp = 0; ctx.pops.push({ hex: t.pos, text: 'eclipsed', cls: 'bad' }); }
+    if (r.name === 'Judgement') { t.blind = true; const g = Math.min(Math.ceil(d / 2), src.maxHp - src.hp); if (g > 0) { src.hp += g; ctx.pops.push({ hex: src.pos, text: '+' + g, cls: 'good' }); } }
+  } finally { G.inReaction = false; }
+  if (t.hp > 0) setMark(t, src.def.els[0], src);   // the payoff sets up the next link
+  STATS.cb.n++; STATS.cb.react[r.name] = (STATS.cb.react[r.name] || 0) + 1; STATS.cb.len[Math.min(n, 5)] = (STATS.cb.len[Math.min(n, 5)] || 0) + 1; STATS.cb.dmg += d;
+  ctx.combo = { n, name: r.name, ids, t: t.id, el: m.el };
+  ctx.notes.push(`<span class="kill">COMBO ×${n}: ${r.name}</span> on ${nm(t)}`);
+  cue(3, `${n >= 3 ? (n >= 4 ? 'QUADRUPLE' : 'TRIPLE') + ' COMBO' : 'COMBO'}! ${ids.map(id => cn(G.champs[id])).join(' → ')}: <em>${r.name}</em>!`, `${esc(nm(t))}: ${esc(r.t)}.`);
+}
+// Who can hit this enemy now, and with what: a lit ability that reaches it, else a basic attack in range.
+function followAbility(c, L, X) {
+  if (c.silenced || c.berserk || c.broken) return null;
+  const was = G.focus; G.focus = X;
+  try { for (const k of (psK('q') ? ['r', 'w'] : ['r', 'w', 'q'])) if (abReady(c, k)) { const ts = abTargets(c, c.ab[k], L); if (ts && ts.includes(X)) return { k, ab: c.ab[k], ts }; } }
+  finally { G.focus = was; }
+  return null;
+}
+const canFollow = (c, X, L) => !c.dead && !c.broken && !c.frozen && !c.air && !(c.range <= 1 && X.air) && (followAbility(c, L, X) || dist(X.pos, c.pos) <= eff(c, L).range);
+// After an action: the newest mark that an ally can detonate pulls that ally to the front of the queue.
+function comboFollow(queue) {
+  const ids = G.newMarks || []; G.newMarks = []; if (!RULES.combos || !ids.length) return;
+  const L = links();
+  for (const id of [...new Set(ids)].reverse()) { const X = G.champs[id], m = markOn(X); if (!m || X.dead || X.broken) continue;
+    const i = queue.findIndex(c => c.team === m.team && c.actedAt !== G.pulse && detonates(c, m) && canFollow(c, X, L));
+    if (i < 0) continue;
+    const [c] = queue.splice(i, 1); c.follow = X.id; queue.unshift(c); STATS.cb.follow++; return; }
 }
 // Passive damage changes on one hit (bonuses of the attacker, reductions of the target).
 function psDamage(src, t, raw) {
@@ -2386,12 +2457,14 @@ function hit(src, t, raw, ctx, dodgeable) {
   const L = links();
   if (dodgeable && roll(pct(t, 'dodge', L))) { ctx.pops.push({ hex: t.pos, text: 'dodge', cls: 'info' }); ctx.notes.push(`${nm(t)} <em>dodges</em>`); STATS.procs++; return -1; }
   let less = 0; if (src && src.team !== t.team && RULES.passives) { const m = psDamage(src, t, raw); raw = m.raw; less = m.less; }
+  const crx = reactionOn(src, t); if (crx) raw = Math.ceil(raw * crx.r.mult);   // a combo: this hit detonates a mark
   const d = Math.max(1, raw - eff(t, L).armor - less), ab = Math.min(t.shield, d), before = t.hp;
   if (ab > 0 && G.flashes) G.flashes.push({ id: t.id, k: 'shield' });
-  t.shield -= ab; t.hp -= d - ab; t.hurt = G.pulse; if (src && src.team !== t.team && G.pd) G.pd[src.team] += d;
+  t.shield -= ab; t.hp -= d - ab; t.hurt = G.pulse; if (src && src.team !== t.team && G.pd) { G.pd[src.team] += d; STATS.pdTot = (STATS.pdTot || 0) + d; }
   ctx.pops.push({ hex: t.pos, text: '−' + d, cls: 'bad' });
   if (src && src.team !== t.team && !src.dead && !src.broken && dist(src.pos, t.pos) === 1) { const p = hasPs(t, 'burnback'); if (p && !t.broken) { src.poison += p.n; src.poisonTurns = RULES.poisonTurns; psCount('burnback'); } }
   rxEmit('hit', { src, t, d: d - ab, ab: !!src && G.casting === src, before });
+  if (crx) comboReact(src, t, crx, d, ctx); else if (src && G.casting === src && t.hp > 0) setMark(t, src.def.els[0], src);   // an ability hit leaves a mark
   if (t.hp <= 0) kill(t, src, ctx.notes);
   return d;
 }
@@ -2811,7 +2884,7 @@ function aiChoose(team, planOv) {
 function toBeats(events) {
   const out = [];
   for (const e of events) { const last = out[out.length - 1];
-    if (last && e.actor != null && last.actors.length && last.init === e.init && !e.cast && !last.cast && !e.reflex && !last.reflex) { last.flash = [...(last.flash || []), ...(e.flash || [])]; last.pops.push(...e.pops); last.lines.push(...e.lines); last.fx.push(...(e.fx || [])); last.snap = e.snap; last.actors.push(e.actor); last.special = last.special || e.special; }
+    if (last && e.actor != null && last.actors.length && last.init === e.init && !e.cast && !last.cast && !e.reflex && !last.reflex && !e.combo && !last.combo && !e.follow && !last.follow) { last.flash = [...(last.flash || []), ...(e.flash || [])]; last.pops.push(...e.pops); last.lines.push(...e.lines); last.fx.push(...(e.fx || [])); last.snap = e.snap; last.actors.push(e.actor); last.special = last.special || e.special; }
     else out.push({ ...e, pops: [...e.pops], lines: [...e.lines], fx: [...(e.fx || [])], flash: [...(e.flash || [])], actors: e.actor != null ? [e.actor] : [] }); }
   return out;
 }
@@ -2825,7 +2898,7 @@ function animate(events, done, replay) {
     const play = () => { G.display = e.snap; G.actors = e.actors; G.ev = e; vfxSpawn(e); render();
       const head = feed(e.cue || []), big = e.cast && e.cast.k !== 'q';
       const slid = UI.slideAt && performance.now() - UI.slideAt < 60 ? SLIDE_MS + 150 : 0;   // a beat that moved someone waits for the walk
-      UI.timer = setTimeout(() => { G.castFx = null; zoomTo(null); step(); }, Math.max(slid, head ? (fast ? 650 : 1150) : 0, e.cast ? (big ? (fast ? 700 : 1300) : (fast ? 550 : 950)) : delay(e.special))); };   // a headline holds the board a moment
+      UI.timer = setTimeout(() => { G.castFx = null; zoomTo(null); step(); }, Math.max(slid, head ? (fast ? 650 : 1150) : 0, e.cast ? (big ? (fast ? 700 : 1300) : (fast ? 550 : 950)) : delay(e.special), e.combo ? (fast ? 900 : 1600) : 0)); };   // a headline holds the board a moment
     if (e.cast && e.pre) {   // the wind-up: the board leans toward the caster, which grows and names its ability, before anything happens
       G.castFx = e.cast; G.display = e.pre; G.actors = [e.cast.id]; G.ev = { ...e, pops: [], lines: [], fx: [], flash: [], windup: true }; zoomTo(e.cast.k === 'q' ? null : e.pre.champs[e.cast.id].pos); render();
       UI.timer = setTimeout(play, e.cast.k === 'q' ? (fast ? 250 : 450) : (fast ? 450 : 850)); }
@@ -3202,6 +3275,10 @@ function famSvg(id, size = 18) {
   const rings = f === 'spread' ? [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([x, y]) => `<circle cx="${m + x * u * 1.1}" cy="${m + y * u * 1.1}" r="${u * .45}" fill="none" stroke="#ff6b6b" stroke-width=".8"></circle>`).join('') : '';
   return `<svg class="fam" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><title>${FAM_TEXT[f]}</title>${rings}${dots}</svg>`;
 }
+// A champion's place in combos: the mark its abilities leave, and the marks it detonates (by its elements).
+function comboRole(d) { if (!RULES.combos) return '';
+  const leaves = d.els[0], det = Object.entries(REACT).filter(([m, r]) => r.by !== '*' && d.els.includes(r.by));
+  return `<span class="famline" style="color:#ffe07a" title="${esc(`Its ability hits leave ${MARK[leaves][1]} (${REACT[leaves].by} allies detonate it: ${REACT[leaves].name}, ${REACT[leaves].t}).${det.map(([m, r]) => ` It detonates ${MARK[m][1]}: ${r.name}, ${r.t}.`).join('')} Anyone punishes Off-balance.`)}">⚡ Combo: leaves ${MARK[leaves][0]} ${MARK[leaves][1]}${det.length ? ` · detonates ${det.map(([m, r]) => `${MARK[m][0]} → <b>${r.name}</b>`).join(', ')}` : ''}</span>`; }
 const famChip = id => FAMILY[id] && RULES.spread ? `<span class="famc" title="${esc('Wants: ' + FAM_TEXT[FAMILY[id]])}">${famSvg(id, 16)}</span>` : '';
 // How many abilities a team has lit (patterns complete, any cooldown) and how many W/R are lit and ready.
 function litCount(team) { let n = 0, ready = 0; for (const c of alive(team)) { if (c.broken) continue;
@@ -3325,7 +3402,7 @@ function tipHtml(c0) {
   const L = links(), e = eff(c0, L), sp = c0.def.special, ps = c0.def.paths[c0.path];
   const procs = Object.keys(PROCS).filter(k => (c0.procs[k] || 0) > 0).map(k => `<li>${PICON[k]} <b>${esc(PROCS[k].name)} ${pct(c0, k, L)}%</b>: ${esc(PROCS[k].text)}</li>`).join('');
   const items = c0.items.map(id => { const it = ITEMS.find(x => x.id === id); return `<li>🎒 <b>${esc(it.name)}</b>: ${esc(it.t)}</li>`; }).join('');
-  return `<div class="tiphd">${UI.art ? `<img src="art/${c0.def.id}.png" alt="">` : ''}<div><b>${esc(c0.def.name)}</b><span>${c0.role} · ${c0.def.els.join(' + ')} · Lv ${c0.level}</span>${FAMILY[c0.def.id] && RULES.spread ? `<span class="famline">${famSvg(c0.def.id, 18)} ${esc(FAM_TEXT[FAMILY[c0.def.id]])}</span>` : ''}<span class="tstats">${ico('hp')} ${Math.max(0, c0.hp)}/${c0.maxHp} ${ico('atk')} ${e.atk} ${ico('range')} ${e.range} ${ico('init')} ${e.init}${e.armor ? ` ${ico('armor')} ${e.armor}` : ''}${c0.dive ? ` ${ico('leap')} ${c0.dive}` : ''}</span></div></div>
+  return `<div class="tiphd">${UI.art ? `<img src="art/${c0.def.id}.png" alt="">` : ''}<div><b>${esc(c0.def.name)}</b><span>${c0.role} · ${c0.def.els.join(' + ')} · Lv ${c0.level}</span>${FAMILY[c0.def.id] && RULES.spread ? `<span class="famline">${famSvg(c0.def.id, 18)} ${esc(FAM_TEXT[FAMILY[c0.def.id]])}</span>` : ''}${comboRole(c0.def)}<span class="tstats">${ico('hp')} ${Math.max(0, c0.hp)}/${c0.maxHp} ${ico('atk')} ${e.atk} ${ico('range')} ${e.range} ${ico('init')} ${e.init}${e.armor ? ` ${ico('armor')} ${e.armor}` : ''}${c0.dive ? ` ${ico('leap')} ${c0.dive}` : ''}</span></div></div>
     <div class="stats"><span class="chip rule">basic attack targets: ${RULE_TEXT[c0.def.target]}</span></div>
     ${abList(c0.ab, c0)}
     <ul>${procs}${items}</ul>
@@ -3528,6 +3605,13 @@ function renderBoard() {
   if (G.castFx && G.display) { const c0 = G.champs[G.castFx.id], c = view(c0), [cx, cy] = px(...c.pos), big = G.castFx.k !== 'q';   // the ability's name above its caster
     const y = cy - HEX * (ART ? (big ? 2.75 : 2.2) : 1.05), txt = `${G.castFx.k.toUpperCase()} · ${G.castFx.name}`, w = txt.length * (big ? 10.5 : 8) + 18;
     svg.appendChild(sv(`<g style="pointer-events:none"><rect x="${cx - w / 2}" y="${y - (big ? 19 : 15)}" width="${w}" height="${big ? 27 : 21}" rx="8" fill="#0b0f16e0" stroke="${c0.team === 'A' ? 'var(--a)' : 'var(--b)'}" stroke-width="2"></rect><text class="castlbl" x="${cx}" y="${y}" style="font-size:${big ? 18 : 14}px;fill:${big ? '#ffe07a' : '#f3f6fb'}">${esc(txt)}</text></g>`)); }
+  if (RULES.combos) for (const c0 of G.champs) { const c = view(c0); if (c.dead || !(G.display ? c.mark : markOn(c0))) continue; const el = G.display ? c.mark : c0.mark.el, [cx, cy] = px(...c.pos), y = cy - HEX * (ART ? 1.95 : .95);   // marks waiting to be detonated
+    svg.appendChild(sv(`<g style="pointer-events:none" class="cmark"><circle cx="${cx + HEX * .55}" cy="${y}" r="9.5" fill="#0b0f16e6" stroke="${el === 'off' ? '#ffe07a' : (ELS[el] || ['', '#fff'])[1]}" stroke-width="2"></circle><text x="${cx + HEX * .55}" y="${y + 4}" text-anchor="middle" style="font-size:11px">${MARK[el][0]}</text><title>${MARK[el][1]}: ${REACT[el].by === '*' ? 'any ally' : 'a ' + REACT[el].by + ' ally'} hitting it sets off ${REACT[el].name}</title></g>`)); }
+  if (G.display && G.ev && G.ev.combo) { const cb = G.ev.combo, T = view(G.champs[cb.t]), [tx, ty] = px(...T.pos);   // the chain: lines from every champion in it to the enemy, and a banner
+    for (const id of cb.ids) { const a = view(G.champs[id]); if (a.dead) continue; const [ax, ay] = px(...a.pos);
+      svg.appendChild(sv(`<line x1="${ax}" y1="${ay - HEX * .4}" x2="${tx}" y2="${ty - HEX * .4}" style="stroke:#ffe07a;stroke-width:3.5;stroke-dasharray:2 6;stroke-linecap:round;opacity:.9;pointer-events:none" class="cchain"></line>`)); }
+    const vb = svg.viewBox.baseVal, txt = `COMBO ×${cb.n} · ${cb.name.toUpperCase()}!`, hw = txt.length * 8.5, bx = Math.min(vb.x + vb.width - hw - 8, Math.max(vb.x + hw + 8, tx)), by = Math.max(vb.y + 34, ty - HEX * (ART ? 2.9 : 1.6));   // above the enemy it hit
+    svg.appendChild(sv(`<g class="cbanner" style="pointer-events:none"><rect x="${bx - txt.length * 8.5}" y="${by - 26}" width="${txt.length * 17}" height="40" rx="12" fill="#1a1205e8" stroke="#ffd66b" stroke-width="3"></rect><text x="${bx}" y="${by + 2}" text-anchor="middle" style="font:400 26px var(--display, sans-serif);fill:#ffe07a;letter-spacing:.04em;paint-order:stroke;stroke:#3a2400;stroke-width:4px">${txt}</text></g>`)); }
   deadMarks(svg); lastMoves(svg);
   if (UI.cardHi && (G.phase === 'regroup' || G.phase === 'move')) { for (const id of UI.cardHi.who) { const c = G.champs[id]; if (c.dead) continue; const [cx, cy] = px(...c.pos);
       svg.appendChild(sv(`<ellipse cx="${cx}" cy="${cy + HEX * .16}" rx="${HEX * .78}" ry="${HEX * .78 * isoK()}" style="fill:none;stroke:#ffe07a;stroke-width:3;pointer-events:none"></ellipse>`)); }
@@ -3929,6 +4013,8 @@ function renderOverlay() {
       <h3>Draft</h3><p>Bans first (switch on the draft screen; default: each team bans one champion before the picks and one more once both teams have two picks; a banned champion is out for both). Then a snake draft, one champion per role. Every champion has one or two elements and three abilities. Look for champions whose elements complete each other's patterns.</p>
       <h3>Opening</h3><p>${RULES.openCards < 5 ? `<b>Each team plays only ${RULES.openCards} cards</b> (one per champion); ${RULES.openBack ? 'the champions that played none start the fight beside their own nexus. ' : 'the others stay where they started. '}` : ''}Every champion has two movement cards. Teams alternate${RULES.openCards < 5 ? '' : ', and each champion plays exactly one card'}. A card moves one or more of your roles one hex at a time, in your team's direction. A blocked step is skipped. A team levels up one champion of its choice after its ${RULES.openLevels.join(', ')} card.</p>
       <h3>A turn</h3><p>The team on turn moves one champion up to ${RULES.spd} hexes, or holds. Then the pulse: every champion acts once, highest initiative first, ties to the team that just moved. Each round both teams take one turn; the first mover alternates.</p>
+      ${RULES.combos ? `<h3>Combos</h3><p>An ability that hits an enemy leaves its champion's first element on it as a <b>mark</b> (a badge over the enemy); a pull, push or knock-up leaves <b>Off-balance</b> 💫. Marks last until the end of the pulse. When a <b>different</b> ally with the right element hits a marked enemy, it sets off a <b>reaction</b>, and that hit leaves its own mark, so chains go on. The first ally who can detonate a fresh mark <b>acts at once</b> (it spends its action for the pulse) and goes for that enemy.</p>
+      <p>${Object.entries(REACT).map(([m, r]) => `${MARK[m][0]} <b>${MARK[m][1]}</b> + ${r.by === '*' ? 'anyone' : r.by} → <b>${r.name}</b>: ${r.t}`).join('<br>')}</p>` : ''}
       <h3>Abilities and patterns</h3><p>Each champion has a basic attack and three abilities: Q (easy), W (harder), R (hardest). An ability can fire only while its <b>pattern</b> is complete: allies standing in the right hexes around the champion, sometimes of a given element. The small diagram shows the champion in the middle with its front (toward the enemy nexus) at the top: a filled dot must hold an ally, ringed dots mean "one of these", the colour is the element needed (gold = any ally), red rings must stay empty.</p>
       <p>When a champion acts it uses the hardest ability that is lit (pattern complete, off cooldown, with a target); otherwise it makes its basic attack by its own rule (nearest, lowest HP, highest HP, back line, highest attack, most crowded). After firing, an ability rests for its cooldown, counted in pulses. At the start of the match they come online one after another: Q in the first pulse, W from the second, R from the third. Some abilities move champions: push or pull an enemy, swap places with an ally, step aside after the hit, pull a wounded ally to safety. These moves are certain, never a chance, and dashed arrows on the board show them before they happen. The letters Q W R under each champion show the state: bright = fires next pulse, dull gold = pattern complete but cooling down, grey = pattern not complete. Hover a destination before you move to see them change.</p>
       ${RULES.passives || RULES.rare || RULES.deathPhase ? `<h3>Passives, rare abilities, broken champions</h3><p>${RULES.passives ? (RULES.qCast ? `Every champion also has a <b>passive</b> (✦, before Q W R): it is never cast and works on its own (hover a champion to read it). Some change numbers, some move champions, a few save an ally or finish an enemy. Q needs one specific spot or an ally of one element beside it, and rests ${RULES.qCd} pulses. ` : 'The Q slot (✦) holds a <b>passive</b>: it is never cast and works on its own (hover a champion to read it). Some change numbers, some move champions, a few save an ally or finish an enemy. ') : ''}${RULES.moreEls ? 'Oriel, Brook, Ash, Moss, Shiver, Pyra and Umbra have a second element, so they complete more of their teammates&#39; patterns. ' : ''}${RULES.rare ? `W and R are <b>rare</b>: their patterns are harder, often with one extra condition shown as a badge on the diagram (⚔ enemies close, ≈ standing in the river, the middle row, ➚ standing in the enemy half, ♥ an ally at half HP or less). They hit, heal and shield ${RULES.rareMult}× as much and rest ${RULES.rareCd.w} and ${RULES.rareCd.r} pulses. A shield never grows past half the champion's max HP. ` : ''}${RULES.deathPhase ? `At 0 HP a champion is <b>broken</b> (greyed out, 💀), not dead: it stays on its hex and still counts for its allies' patterns, takes no more damage, acts with half attack and casts nothing. At the end of the round every broken champion still at 0 HP dies; an ally's heal before then saves it. <b>Finishers</b> (Ember W, Viper R, Gale W, Fang W, Wisp W, Flint W, Dusk R, and Viper's basic attack) go for a broken enemy in reach and end it on the spot.` : ''}</p>` : ''}
@@ -3996,7 +4082,7 @@ function renderOverlay() {
 // The draft hover card: everything about a roster entry.
 function defTipHtml(d, mine) {
   const fits = mine.length ? fitNotes(d, mine) : [];
-  return `<div class="tiphd">${UI.art ? `<img src="art/${d.id}.png" alt="">` : ''}<div><b>${esc(d.name)}</b><span>${d.role} · ${elIcons(d)} ${d.els.join(' + ')}</span>${FAMILY[d.id] && RULES.spread ? `<span class="famline">${famSvg(d.id, 18)} ${esc(FAM_TEXT[FAMILY[d.id]])}</span>` : ''}<span class="tstats">${ico('hp')} ${Math.round(d.hp * RULES.hpScale)} ${ico('atk')} ${d.atk} ${ico('range')} ${d.range} ${ico('init')} ${d.init}${d.dive ? ` ${ico('leap')} ${d.dive}` : ''}</span></div></div>
+  return `<div class="tiphd">${UI.art ? `<img src="art/${d.id}.png" alt="">` : ''}<div><b>${esc(d.name)}</b><span>${d.role} · ${elIcons(d)} ${d.els.join(' + ')}</span>${FAMILY[d.id] && RULES.spread ? `<span class="famline">${famSvg(d.id, 18)} ${esc(FAM_TEXT[FAMILY[d.id]])}</span>` : ''}${comboRole(d)}<span class="tstats">${ico('hp')} ${Math.round(d.hp * RULES.hpScale)} ${ico('atk')} ${d.atk} ${ico('range')} ${d.range} ${ico('init')} ${d.init}${d.dive ? ` ${ico('leap')} ${d.dive}` : ''}</span></div></div>
     <div class="stats"><span class="chip rule">basic attack targets: ${RULE_TEXT[d.target]}</span>${Object.keys(d.procs).map(k => `<span class="chip">${PICON[k]} ${PROCS[k].name} ${d.procs[k]}%</span>`).join('')}</div>
     ${abList(d.ab, null, d)}
     <p class="path">Paths: ${d.paths.map(ps => `<b>${ps.ic} ${esc(ps.name)}</b> (${ps.steps.map(o => o.ic).join(' ')})`).join(' or ')}</p>
@@ -4023,6 +4109,7 @@ function simulate(n, board, seed = 1, rules = {}) {
     swingBack: S.after ? Math.round(100 * S.rev / S.after) + '%' : '-', nextKills: S.after ? `${(S.nkW / S.after).toFixed(2)} vs ${(S.nkL / S.after).toFixed(2)}` : '-', towerNextRound: S.after ? Math.round(100 * S.conv / S.after) + '%' : '-', kills2Rounds: S.after ? `${(S.k2W / S.after).toFixed(2)} vs ${(S.k2L / S.after).toFixed(2)}` : '-', swingBack2: S.after ? Math.round(100 * (S.rev + S.rev2) / S.after) + '%' : '-', goldLeadAt5Wins: S.gl ? Math.round(100 * S.glWin / S.gl) + '%' : '-', itemsPerMatch: +(S.items / n).toFixed(1), specialsPerMatch: +(S.specials / n).toFixed(1), skipsPerMatch: +(S.skips / n).toFixed(1), comeback: S.fw ? Math.round(100 - 100 * S.fwWin / S.fw) + '%' : '-', towerIn2: S.after ? Math.round(100 * S.conv2 / S.after) + '%' : '-', punished: S.after ? Math.round(100 * S.punished / S.after) + '%' : '-', stepsPerPulse: S.stancePulses ? +(S.steps / S.stancePulses).toFixed(2) : 0, dragons: +(S.dragons / n).toFixed(2), barons: +(S.barons / n).toFixed(2), baronTakerWins: S.barons ? Math.round(100 * S.baronWin / S.barons) + '%' : '-', baronWhenBehind: S.baronBehind ? `${S.baronBehind} taken, ${Math.round(100 * S.baronBehindWin / S.baronBehind)}% won` : '-', steals: S.barons + S.dragons ? Math.round(100 * S.steals / (S.barons + S.dragons)) + '%' : '-', regroups: +(S.regroups / n).toFixed(2), regroupGoals: JSON.stringify(S.rgGoal), tactics: JSON.stringify(Object.fromEntries(Object.entries(S.tac).map(([k, z]) => [k, `${z.n} (${z.early}/${z.mid}/${z.late})`]))), finals: `time ${S.final.time} · card ${S.final.card} (won ${S.final.cardWin})`, firstKillRound: +(S.fk / n).toFixed(2), rgCards: JSON.stringify(S.rgCard), litAfterRegroup: S.rgLit.n ? `${(S.rgLit.w / S.rgLit.n).toFixed(1)} winner · ${(S.rgLit.l / S.rgLit.n).toFixed(1)} loser` : '-', levelsPerMatch: +(S.levels / n).toFixed(1), healPicks: S.levels ? Math.round(100 * S.alts / S.levels) + '%' : '-', castsPerMatch: `Q ${(S.casts.q / n).toFixed(1)} · W ${(S.casts.w / n).toFixed(1)} · R ${(S.casts.r / n).toFixed(1)}`, castsPerPulse: +((S.casts.q + S.casts.w + S.casts.r) / Math.max(1, S.shape.p)).toFixed(2),
     perPulse: `reflexes ${S.rx.byPhase.map((x, i) => (x / Math.max(1, S.rx.pp[i])).toFixed(2)).join(' / ')} · W+R casts ${S.rx.casts.map((x, i) => (x / Math.max(1, S.rx.pp[i])).toFixed(2)).join(' / ')} (early / mid / late)`,
     lunges: +((S.lunges || 0) / n).toFixed(1),
+    combos: `${(S.cb.n / n).toFixed(1)} per match · marks ${(S.cb.marks / n).toFixed(0)} · follow-ups ${(S.cb.follow / n).toFixed(1)} · chain length ${JSON.stringify(Object.fromEntries(Object.entries(S.cb.len).map(([k, v]) => [k, +(v / n).toFixed(2)])))} · ${JSON.stringify(Object.fromEntries(Object.entries(S.cb.react).map(([k, v]) => [k, +(v / n).toFixed(1)])))}`, comboDamageShare: S.cb.dmg && (S.pdTot || 0) ? Math.round(100 * S.cb.dmg / S.pdTot) + '%' : S.cb.dmg,
     reflexes: `${(S.rx.n / n).toFixed(1)} per match (${S.rx.byPhase.map(x => (x / n).toFixed(1)).join(' / ')} by phase) · chains ${(S.rx.chains / n).toFixed(1)} · longest ${S.rx.longest}`, reflexBy: JSON.stringify(Object.fromEntries(Object.entries(S.rx.by).map(([k, v]) => [k, +(v / n).toFixed(1)]))), castsPerMatch: `Q ${(S.casts.q / n).toFixed(1)} · W ${(S.casts.w / n).toFixed(1)} · R ${(S.casts.r / n).toFixed(1)}`,
     maneuvers: `${(S.manvOffered / n).toFixed(1)} offered · ${(S.manvUsed / n).toFixed(1)} used · ${(S.manvSwap / n).toFixed(1)} swaps`,
     wByPhase: S.byPhase.w.map(x => +(x / n).toFixed(1)).join(' / '), rByPhase: S.byPhase.r.map(x => +(x / n).toFixed(1)).join(' / '), loosenedPerMatch: `medium ${(S.loosened[1] / n).toFixed(1)} · loose ${(S.loosened[2] / n).toFixed(1)}`,
