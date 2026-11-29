@@ -973,9 +973,19 @@ and records them.
   on a champion they never play.
 
 **A season.**
-- 7 league matches (a round robin), then playoffs for the top 4: semi-finals 1 v 4 and 2 v 3, then a final.
+- 7 league matches (a round robin), then the **league cup** for the top 4: semi-finals 1 v 4 and 2 v 3 **best
+  of 3**, and a final **best of 3** (Rookie, Challenger) or **best of 5** (Pro, Masters).
+- Then the **Grand Cup**, the season's big tournament: 8 teams from all leagues (the Masters top 4, the Pro
+  League winner and the Pro Cup winner, the Challenger Cup and Rookie Cup winners; a team that qualifies twice
+  makes room for the next best by rating), seeded by rating. Quarter-finals and semi-finals **best of 3**, the
+  final **best of 5**. Winning your league cup gets you in from any league.
+- In a series every game is a full match. The overview shows the series score and a box per game; you can play
+  each game, let the AI play it, simulate one game or simulate the rest of the series. A team that lost a game
+  in a series tends to ban the champions that beat it in the next one (more so in higher leagues).
+  The Cups tab shows both brackets.
 - The top 2 are promoted and the bottom 2 relegated (all four leagues move together).
-- Trophies: league champions, cup winners and promotions. Hall of fame per season for every league.
+- Trophies: league champions, cup winners, Grand Cup champions and promotions. Hall of fame per season: the
+  Grand Cup and every league and cup.
 - For your match you can **play it**, **let the AI play it** (you watch), or **simulate the result** (decided by
   ratings). Matches you do not play, and the other leagues, are decided by ratings, with drafts drawn from each
   team's preferences, so their pick and ban statistics keep growing.
@@ -1012,7 +1022,7 @@ a **team power** (champion HP: better players), adjusted ±3% by the team's rati
 Your own team always plays at ×1.00, so climbing is about how you play and draft. The quick match's
 Easy/Normal/Hard setting only decides the coach in career matches.
 
-**Not in yet (candidates):** best-of-three finals; player development (players improving or ageing);
+**Not in yet (candidates):** player development (players improving or ageing);
 transfers; a budget; a calendar with several cups; scouting reports that reveal "never picks" only after you
 have faced a team.
 

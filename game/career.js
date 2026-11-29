@@ -1,7 +1,8 @@
 // ═════════════ CAREER MODE (2026-11-27) ═════════════
 // You manage one team through four leagues. Every team has five named players with favourite champions and
 // champions the team refuses to play; a team forced onto one plays it "uncomfortably" (−1 attack, −10% HP).
-// A season: 7 league matches (round robin of 8), playoffs for the top 4 (semi-final, final), top 2 promoted,
+// A season: 7 league matches (round robin of 8), then the league cup for the top 4 (semi-finals best of 3, final
+// best of 3, or best of 5 in Pro and Masters), then the Grand Cup (8 teams from all leagues, best of 3, final best of 5); top 2 promoted,
 // bottom 2 relegated. Matches you do not play are decided by ratings (Elo), with drafts drawn from each team's
 // preferences so the scouting statistics fill up. Saved in localStorage (3 slots), with export / import.
 // Loaded after index.html's main script: it uses its globals (G, ROSTER, ROLES, newMatch, render, h, esc…).
@@ -76,11 +77,14 @@ function fixtures(ids) {   // round robin (circle method); with an odd count one
 }
 function startSeason() {
   const me = teamOf(0), ids = cshuffle(C.teams.filter(t => t.tier === me.tier).map(t => t.id));
-  C.season = { n: C.seasonNo, tier: me.tier, teams: ids, fx: fixtures(ids), md: 0, res: [], phase: 'league', po: null, start: Object.fromEntries(C.teams.map(t => [t.id, t.rating])) };
+  C.season = { n: C.seasonNo, tier: me.tier, teams: ids, fx: fixtures(ids), md: 0, res: [], phase: 'league', cup: null, grand: null, start: Object.fromEntries(C.teams.map(t => [t.id, t.rating])) };
 }
 const myPair = () => { const s = C.season; if (s.phase === 'league') return s.fx[s.md].find(p => p.includes(0)) || null;
-  if (s.phase === 'playoffs' && s.po) { const st = s.po.stage === 'semi' ? s.po.semis.find(p => p.includes(0)) : s.po.stage === 'final' ? s.po.final : null; return st && st.includes(0) ? st : null; } return null; };
-const stageName = () => { const s = C.season; return s.phase === 'league' ? `Matchday ${s.md + 1} of ${s.fx.length}` : s.po && s.po.stage === 'semi' ? 'Playoff semi-final' : s.po && s.po.stage === 'final' ? 'Playoff final' : 'Season over'; };
+  const sr = seriesOf(curTour(), 0); return sr ? [sr.a, sr.b] : null; };
+const mySeries = () => seriesOf(curTour(), 0);
+const stageName = () => { const s = C.season; if (s.phase === 'league') return `Matchday ${s.md + 1} of ${s.fx.length}`;
+  const t = curTour(), sr = mySeries(); if (!t) return 'Season over'; const r = curRound(t);
+  return sr ? `${t.name} ${r.name.toLowerCase()}, game ${sr.g.length + 1} (best of ${r.bo})` : `${t.name} ${r.name.toLowerCase()}`; };
 function table(s = C.season) {
   const row = {}; for (const id of s.teams) row[id] = { id, p: 0, w: 0, d: 0, l: 0, pts: 0, kf: 0, ka: 0, form: [] };
   for (const md of s.res) for (const r of md) for (const [x, y, kx, ky] of [[r.a, r.b, r.ka, r.kb], [r.b, r.a, r.kb, r.ka]]) { const o = row[x]; o.p++; o.kf += kx; o.ka += ky;
@@ -127,50 +131,88 @@ function simMatch(a, b) {
   elo(a, b, w); return { a, b, w, ka: w === a ? kw : kl, kb: w === b ? kw : kl, sim: true };
 }
 
-// ── advancing the season ──
-function storeResult(r) {
-  const s = C.season;
-  if (s.phase === 'league') { (s.res[s.md] || (s.res[s.md] = [])).push(r); }
-  else if (s.phase === 'playoffs') (s.po.res || (s.po.res = [])).push({ ...r, stage: s.po.stage });
+// ── advancing the season: league → league cup → Grand Cup → done ──
+// Knockout rounds are series: best of 3, and best of 5 for the big finals (owner, 2026-11-29).
+const CUP_BO = tier => tier <= 1 ? [3, 5] : [3, 3];   // league cups: semi-finals, final
+const GRAND_BO = [3, 3, 5];                            // Grand Cup: quarter-finals, semi-finals, final
+function storeResult(r) { const s = C.season; (s.res[s.md] || (s.res[s.md] = [])).push(r); }
+function finishRound() {   // everyone else's matches of this matchday, then move on
+  const s = C.season; if (s.phase !== 'league') return;
+  const done = new Set((s.res[s.md] || []).flatMap(r => [r.a, r.b]));
+  for (const [a, b] of s.fx[s.md]) if (!done.has(a)) storeResult(simMatch(a, b));
+  s.md++; if (s.md >= s.fx.length) startCup();
 }
-function finishRound() {   // everyone else's matches of this matchday / playoff stage, then move on
-  const s = C.season;
-  if (s.phase === 'league') { const done = new Set((s.res[s.md] || []).flatMap(r => [r.a, r.b]));
-    for (const [a, b] of s.fx[s.md]) if (!done.has(a)) storeResult(simMatch(a, b));
-    s.md++; if (s.md >= s.fx.length) startPlayoffs(); return; }
-  if (s.phase === 'playoffs') { const po = s.po;
-    if (po.stage === 'semi') { const ws = po.semis.map(p => { const r = (po.res || []).find(x => x.stage === 'semi' && p.includes(x.a) && p.includes(x.b)) || (storeResult(simMatch(...p)), po.res[po.res.length - 1]); return r.w; });
-      po.final = ws; po.stage = 'final'; if (!po.final.includes(0)) finishRound(); return; }
-    if (po.stage === 'final') { if (!(po.res || []).some(x => x.stage === 'final')) storeResult(simMatch(...po.final)); po.stage = 'done'; endSeasonPhase(); } }
+// A tournament: rounds of series; the bracket keeps seed order (1 v 8, 4 v 5, 2 v 7, 3 v 6).
+function makeTour(key, name, seeded, bos, names) {
+  const n = seeded.length, order = n === 8 ? [0, 7, 3, 4, 1, 6, 2, 5] : [0, 3, 1, 2], pairs = [];
+  for (let i = 0; i < n; i += 2) pairs.push([seeded[order[i]], seeded[order[i + 1]]]);
+  const ser = (a, b) => ({ a, b, g: [], wa: 0, wb: 0, w: null });
+  return { key, name, seeds: seeded, rounds: names.map((nm, i) => ({ name: nm, bo: bos[i], series: i === 0 ? pairs.map(([a, b]) => ser(a, b)) : [] })), ri: 0, w: null };
 }
-function startPlayoffs() {
-  const s = C.season, t = table(s).map(r => r.id); s.phase = 'playoffs'; s.po = { stage: 'semi', semis: [[t[0], t[3]], [t[1], t[2]]], final: null, res: [] };
-  news(`League over: ${teamOf(t[0]).name} top the ${TIERS[s.tier].name}. ${t.indexOf(0) < 4 ? `You are in the playoffs (${t.indexOf(0) + 1}${['st', 'nd', 'rd', 'th'][Math.min(3, t.indexOf(0))]}).` : 'You missed the playoffs.'}`);
-  if (t.indexOf(0) >= 4) { finishRound(); finishRound(); }
+const curRound = t => t.rounds[t.ri];
+const seriesOf = (t, id) => { const r = t && t.w == null && curRound(t); return r ? r.series.find(x => x.w == null && (x.a === id || x.b === id)) || null : null; };
+const winsNeeded = bo => Math.ceil(bo / 2);
+function addGame(t, sr, g, bo) { sr.g.push(g); if (g.w === sr.a) sr.wa++; else if (g.w === sr.b) sr.wb++;
+  if (sr.wa >= winsNeeded(bo)) sr.w = sr.a; else if (sr.wb >= winsNeeded(bo)) sr.w = sr.b;
+  else if (sr.g.length >= bo + 2) sr.w = teamOf(sr.a).rating >= teamOf(sr.b).rating ? sr.a : sr.b; }   // only draws could get here
+function simSeries(t, sr, bo) { while (sr.w == null) { const r = simMatch(sr.a, sr.b); addGame(t, sr, { w: r.w, ka: r.ka, kb: r.kb, sim: true }, bo); } }
+function advanceTour(t) {   // plays out every series without you; stops while your series is unfinished
+  for (;;) { if (t.w != null) return; const r = curRound(t);
+    for (const sr of r.series) if (sr.w == null && sr.a !== 0 && sr.b !== 0) simSeries(t, sr, r.bo);
+    if (r.series.some(sr => sr.w == null)) return;
+    const ws = r.series.map(sr => sr.w); if (ws.length === 1) { t.w = ws[0]; return; }
+    t.ri++; const nr = curRound(t); nr.series = []; for (let i = 0; i < ws.length; i += 2) nr.series.push({ a: ws[i], b: ws[i + 1], g: [], wa: 0, wb: 0, w: null }); } }
+function reached(t, id) {   // how far a team got: 'winner', the round it lost in, or null if it was not in
+  if (!t || !t.seeds.includes(id)) return null; if (t.w === id) return 'winner';
+  for (let i = t.rounds.length - 1; i >= 0; i--) if (t.rounds[i].series.some(sr => sr.a === id || sr.b === id)) return t.w == null && i === t.ri && seriesOf(t, id) ? 'playing' : t.rounds[i].name === 'Final' ? 'runner-up' : t.rounds[i].name.toLowerCase();
+  return null; }
+function startCup() {
+  const s = C.season, t = table(s).map(r => r.id), top = t.slice(0, 4); s.phase = 'cup';
+  s.cup = makeTour('cup', TIERS[s.tier].cup, top, CUP_BO(s.tier), ['Semi-finals', 'Final']);
+  news(`League over: ${teamOf(t[0]).name} top the ${TIERS[s.tier].name}. ${top.includes(0) ? `You are in the ${TIERS[s.tier].cup} as seed ${t.indexOf(0) + 1}.` : `You missed the ${TIERS[s.tier].cup}.`}`);
+  advanceTour(s.cup); if (s.cup.w != null) cupDone();
 }
-function endSeasonPhase() {
-  const s = C.season; s.phase = 'done'; const fin = s.po.res.find(r => r.stage === 'final'), cupW = fin.w, lt = table(s), leagueW = lt[0].id, pos = lt.findIndex(r => r.id === 0) + 1;
-  if (leagueW === 0) trophy(`${TIERS[s.tier].name} champions`, 'league');
-  if (cupW === 0) trophy(`${TIERS[s.tier].cup} winners`, 'cup');
-  s.summary = { pos, leagueW, cupW, tier: s.tier, playoff: s.po.res.filter(r => r.a === 0 || r.b === 0).map(r => r.w === 0 ? 'W' : 'L').join('') };
-  news(`${TIERS[s.tier].cup}: ${teamOf(cupW).name} win the final.`);
+function cupDone() {
+  const s = C.season, lt = table(s);
+  if (lt[0].id === 0) trophy(`${TIERS[s.tier].name} champions`, 'league');
+  if (s.cup.w === 0) trophy(`${TIERS[s.tier].cup} winners`, 'cup');
+  news(`${TIERS[s.tier].cup}: ${teamOf(s.cup.w).name} win the final.`);
+  // the other leagues play their seasons and cups now, so the Grand Cup knows who qualified
+  s.others = {};
+  for (let tier = 0; tier < 4; tier++) { if (tier === s.tier) { s.others[tier] = { order: lt.map(r => r.id), cupW: s.cup.w }; continue; }
+    const ids = C.teams.filter(t => t.tier === tier).map(t => t.id), ss = { teams: ids, res: [] };
+    for (const md of fixtures(ids)) ss.res.push(md.map(([a, b]) => simMatch(a, b)));
+    const order = table(ss).map(r => r.id), cup = makeTour('cup', TIERS[tier].cup, order.slice(0, 4), CUP_BO(tier), ['Semi-finals', 'Final']); advanceTour(cup);
+    s.others[tier] = { order, cupW: cup.w }; }
+  startGrand();
 }
+function startGrand() {   // 8 teams: Masters top 4, the Pro league and cup winners, the Challenger and Rookie cup winners
+  const s = C.season, o = s.others, q = [];
+  for (const id of [...o[0].order.slice(0, 4), o[1].order[0], o[1].cupW, o[2].cupW, o[3].cupW]) if (!q.includes(id)) q.push(id);
+  for (const t of ladder()) { if (q.length >= 8) break; if (!q.includes(t.id)) q.push(t.id); }   // a team qualified twice: the next best by rating
+  const seeded = [...q].sort((a, b) => teamOf(b).rating - teamOf(a).rating);
+  s.phase = 'grand'; s.grand = makeTour('grand', 'Grand Cup', seeded, GRAND_BO, ['Quarter-finals', 'Semi-finals', 'Final']);
+  news(`Grand Cup: ${seeded.map(id => teamOf(id).short).join(', ')}.${seeded.includes(0) ? ` You qualified as seed ${seeded.indexOf(0) + 1}!` : ''}`);
+  advanceTour(s.grand); if (s.grand.w != null) grandDone();
+}
+function grandDone() {
+  const s = C.season; if (s.grand.w === 0) trophy('Grand Cup champions', 'grand');
+  news(`Grand Cup: ${teamOf(s.grand.w).name} are the champions of the season.`);
+  const lt = table(s); s.phase = 'done';
+  s.summary = { pos: lt.findIndex(r => r.id === 0) + 1, leagueW: lt[0].id, cupW: s.cup.w, grandW: s.grand.w, tier: s.tier, cup: reached(s.cup, 0), grand: reached(s.grand, 0) };
+}
+const curTour = () => { const s = C.season; return s.phase === 'cup' ? s.cup : s.phase === 'grand' ? s.grand : null; };
 const trophy = (name, kind) => { C.trophies.push({ season: C.seasonNo, name, kind }); news(`🏆 ${teamOf(0).name}: ${name}!`); };
-// The whole world's season ends: the other leagues are decided, then promotion and relegation (2 up, 2 down).
+// The season ends for everyone: promotion and relegation (2 up, 2 down), hall of fame, ratings settle.
 function nextSeason() {
-  const s = C.season, fame = { season: C.seasonNo, tiers: [] }, final = {};
-  for (let tier = 0; tier < 4; tier++) { let order, cupW;
-    if (tier === s.tier) { order = table(s).map(r => r.id); cupW = s.summary.cupW; }
-    else { const ids = C.teams.filter(t => t.tier === tier).map(t => t.id), ss = { teams: ids, res: [] };
-      for (const md of fixtures(ids)) ss.res.push(md.map(([a, b]) => simMatch(a, b)));
-      order = table(ss).map(r => r.id); const s1 = simMatch(order[0], order[3]).w, s2 = simMatch(order[1], order[2]).w; cupW = simMatch(s1, s2).w; }
-    final[tier] = order; fame.tiers.push({ tier, league: teamOf(order[0]).name, cup: teamOf(cupW).name }); }
+  const s = C.season, fame = { season: C.seasonNo, tiers: [], grand: teamOf(s.grand.w).name };
+  for (let tier = 0; tier < 4; tier++) fame.tiers.push({ tier, league: teamOf(s.others[tier].order[0]).name, cup: teamOf(s.others[tier].cupW).name });
   C.fame.push(fame);
   const me = teamOf(0), before = me.tier;
-  for (let tier = 0; tier < 4; tier++) { const o = final[tier];
+  for (let tier = 0; tier < 4; tier++) { const o = s.others[tier].order;
     if (tier > 0) for (const id of o.slice(0, 2)) teamOf(id).tier = tier - 1;
     if (tier < 3) for (const id of o.slice(-2)) teamOf(id).tier = tier + 1; }
-  C.seasons.push({ season: C.seasonNo, tier: before, pos: s.summary.pos, playoff: s.summary.playoff, after: me.tier, rating: me.rating });
+  C.seasons.push({ season: C.seasonNo, tier: before, pos: s.summary.pos, cup: s.summary.cup, grand: s.summary.grand, after: me.tier, rating: me.rating });
   if (me.tier < before) { trophy(`Promoted to the ${TIERS[me.tier].name}`, 'promo'); }
   else if (me.tier > before) news(`Relegated to the ${TIERS[me.tier].name}.`);
   for (const t of C.teams) { t.rating = Math.round(t.rating * .85 + TIERS[t.tier].base * .15); if (!t.human && crng() < .3) driftPool(t); }   // ratings settle toward the new league; some teams change a favourite
@@ -186,7 +228,9 @@ function aiFor(tid) { const t = teamOf(tid), a = { ...TIERS[t.tier].ai }, off = 
   a.noise = Math.max(0, a.noise - off * .4); a.power = +(a.power + Math.max(-.03, Math.min(.03, off * .01))).toFixed(3); return a; }
 function careerPlay(mode) {
   const pair = myPair(); if (!pair) return; const opp = pair[0] === 0 ? pair[1] : pair[0];
-  NEXT_CAREER = { opp, stage: stageName(), names: { A: teamOf(0).name, B: teamOf(opp).name }, players: { A: teamOf(0).players.map(p => p.name), B: teamOf(opp).players.map(p => p.name) }, ai: { B: aiFor(opp), A: mode === 'watch' ? MY_AI : null }, power: { A: 1, B: aiFor(opp).power }, prefs: { B: prefsOf(opp, 0), A: null }, rating0: teamOf(0).rating };
+  const pr = prefsOf(opp, 0), sr = mySeries();
+  if (sr) for (const g of sr.g) if (g.w === 0 && g.mine) for (const id of g.mine) pr.banTargets[id] = (pr.banTargets[id] || 0) + 2 + 3 * TIERS[teamOf(opp).tier].scout;   // in a series, they ban what just beat them
+  NEXT_CAREER = { opp, stage: stageName(), names: { A: teamOf(0).name, B: teamOf(opp).name }, players: { A: teamOf(0).players.map(p => p.name), B: teamOf(opp).players.map(p => p.name) }, ai: { B: aiFor(opp), A: mode === 'watch' ? MY_AI : null }, power: { A: 1, B: aiFor(opp).power }, prefs: { B: pr, A: null }, rating0: teamOf(0).rating };
   C.pending = { opp, stage: stageName() }; saveCareer();
   UI.career = false; newMatch(mode, Math.floor(crng() * 2147483647));
 }
@@ -208,6 +252,7 @@ function careerAfterMatch() {   // index.html's finish() calls this once a caree
   const d = recordMine({ opp, w, ka, kb, dr, killsBy, rounds: G.round, watched: G.mode === 'watch' });
   ctx.note = `${ctx.stage} · rating ${teamOf(0).rating - d} → ${teamOf(0).rating} (${d >= 0 ? '+' : ''}${d})`;
 }
+function careerSimSeries() { let n = 0; while (mySeries() && n++ < 9) careerSimMine(); render(); }
 function careerSimMine() {   // decide your match by ratings, without playing it
   const pair = myPair(); if (!pair) return; const opp = pair[0] === 0 ? pair[1] : pair[0], dr = virtualDraft(0, opp), w = crng() < winP(0, opp, dr) ? 0 : opp;
   const kw = 8 + Math.floor(crng() * 10), kl = Math.floor(crng() * kw * .8);
@@ -224,13 +269,20 @@ function recordMine({ opp, w, ka, kb, dr, killsBy, rounds, simulated, watched })
   S.history.unshift({ s: C.seasonNo, tier: C.season.tier, stage, opp, res, ka, kb, rounds, mine: Object.values(dr.picks[0]), theirs: Object.values(dr.picks[opp]), bans: dr.bans[0], tbans: dr.bans[opp], d, sim: !!simulated, watched: !!watched });
   S.history = S.history.slice(0, 150);
   news(`${stage}: ${teamOf(0).short} ${ka}–${kb} ${teamOf(opp).short} (${res === 'W' ? 'win' : res === 'L' ? 'loss' : 'draw'}${simulated ? ', simulated' : ''})`);
-  storeResult({ a: 0, b: opp, w, ka, kb, sim: !!simulated }); C.pending = null; finishRound(); saveCareer(); return d;
+  C.pending = null;
+  if (C.season.phase === 'league') { storeResult({ a: 0, b: opp, w, ka, kb, sim: !!simulated }); finishRound(); }
+  else { const t = curTour(), sr = mySeries(), r = curRound(t), mine = sr.a === 0; addGame(t, sr, { w, ka: mine ? ka : kb, kb: mine ? kb : ka, sim: !!simulated, mine: Object.values(dr.picks[0]) }, r.bo);
+    if (sr.w != null) { news(`${t.name} ${r.name.toLowerCase()}: ${sr.w === 0 ? 'you win' : 'you lose'} the series ${Math.max(sr.wa, sr.wb)}–${Math.min(sr.wa, sr.wb)} against ${teamOf(opp).name}.`);
+      advanceTour(t); if (t.w != null) (t.key === 'cup' ? cupDone : grandDone)(); } }
+  saveCareer(); return d;
 }
 
 // ── saving ──
 function saveCareer() { if (!C) return; try { localStorage.setItem(CSLOT(C.slot), JSON.stringify(C)); localStorage.setItem(CLAST, String(C.slot)); } catch (e) { console.warn('career save failed', e); } }
 function readSlot(n) { try { const s = localStorage.getItem(CSLOT(n)); const c = s && JSON.parse(s); return c && c.v === CAREER_V ? c : null; } catch (e) { return null; } }
-function loadCareer(n) { if (n == null) { try { n = +localStorage.getItem(CLAST) || null; } catch (e) { n = null; } } const c = n && readSlot(n); C = c || null; return C; }
+function loadCareer(n) { if (n == null) { try { n = +localStorage.getItem(CLAST) || null; } catch (e) { n = null; } } const c = n && readSlot(n); C = c || null;
+  if (C && C.season && (C.season.phase === 'playoffs' || (C.season.phase === 'done' && !C.season.grand))) { delete C.season.po; startCup(); saveCareer(); }   // saves from before series: play the cups again
+  return C; }
 function exportCareer() { const blob = new Blob([JSON.stringify(C, null, 1)], { type: 'application/json' }), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `augury-career-${teamOf(0).short}-s${C.seasonNo}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 function importCareer(file, slot) { const r = new FileReader(); r.onload = () => { try { const c = JSON.parse(r.result); if (c.v !== CAREER_V || !c.teams || !c.season) throw new Error('not a career save'); c.slot = slot; C = c; saveCareer(); UI.ctab = 'home'; render(); } catch (e) { alert('That file is not an Augury career save.'); } }; r.readAsText(file); }
@@ -249,17 +301,18 @@ function careerView() {
   const box = h(`<div class="box career"></div>`);
   if (!C || UI.ctab === 'saves') box.innerHTML = savesHtml();
   else { const me = teamOf(0), s = C.season, rank = ladder().findIndex(t => t.id === 0) + 1;
-    const tabs = [['home', 'Overview'], ['league', 'League'], ['ladder', 'Ladder'], ['scout', 'Scouting'], ['stats', 'Statistics'], ['trophies', 'Trophies'], ['saves', 'Saves']];
+    const tabs = [['home', 'Overview'], ['league', 'League'], ['ladder', 'Ladder'], ['scout', 'Scouting'], ['cups', 'Cups'], ['stats', 'Statistics'], ['trophies', 'Trophies'], ['saves', 'Saves']];
     box.innerHTML = `<div class="chead">${crest(me, 52)}<div class="chn"><h2>${esc(me.name)}</h2><span>Manager ${esc(C.manager)} · Season ${C.seasonNo} · ${tierTag(s.tier)} ${esc(TIERS[s.tier].name)} · ${esc(stageName())}</span></div>
       <div class="cstat"><b>${me.rating}</b><span>rating</span></div><div class="cstat"><b>#${rank}</b><span>ladder</span></div><div class="cstat"><b>${C.stats.w}–${C.stats.l}</b><span>career</span></div>
       <button data-act="menu" class="cmenu">Main menu</button></div>
       <div class="ctabs">${tabs.map(([k, n]) => `<button data-act="tab" data-v="${k}" class="${UI.ctab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-      <div class="cbody">${({ home: homeHtml, league: leagueHtml, ladder: ladderHtml, scout: scoutHtml, stats: statsHtml, trophies: trophiesHtml }[UI.ctab] || homeHtml)()}</div>`; }
+      <div class="cbody">${({ home: homeHtml, cups: cupsHtml, league: leagueHtml, ladder: ladderHtml, scout: scoutHtml, stats: statsHtml, trophies: trophiesHtml }[UI.ctab] || homeHtml)()}</div>`; }
   box.addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, v = b.dataset.v;
     if (a === 'tab') { UI.ctab = v; render(); }
     else if (a === 'menu') { UI.career = false; UI.title = true; render(); }
     else if (a === 'play') careerPlay('play');
     else if (a === 'watch') careerPlay('watch');
+    else if (a === 'simseries') { if (confirm('Decide the rest of this series by ratings?')) careerSimSeries(); }
     else if (a === 'sim') { if (confirm('Decide this match by ratings, without playing it?')) careerSimMine(); }
     else if (a === 'scout') { UI.scoutId = +v; UI.ctab = 'scout'; render(); }
     else if (a === 'next') { nextSeason(); render(); }
@@ -275,16 +328,20 @@ function homeHtml() {
   const s = C.season, pair = myPair(), t = table();
   let next = '';
   if (s.phase === 'done') { const sm = s.summary;
-    next = `<div class="cnext done"><h3>Season ${C.seasonNo} is over</h3><p>You finished <b>${sm.pos}${['st', 'nd', 'rd'][sm.pos - 1] || 'th'}</b> in the ${esc(TIERS[s.tier].name)}${sm.playoff ? `; playoffs: ${sm.playoff.split('').map(x => x === 'W' ? 'won' : 'lost').join(', then ')}` : ', outside the playoffs'}.
+    const rr = x => x == null ? 'did not qualify' : x === 'winner' ? '<b>won it</b> 🏆' : x === 'runner-up' ? 'lost the final' : 'out in the ' + x;
+    next = `<div class="cnext done"><h3>Season ${C.seasonNo} is over</h3><p>You finished <b>${sm.pos}${['st', 'nd', 'rd'][sm.pos - 1] || 'th'}</b> in the ${esc(TIERS[s.tier].name)}. ${esc(TIERS[s.tier].cup)}: ${rr(sm.cup)}. Grand Cup: ${rr(sm.grand)}.</p>
+      <p>Grand Cup champions: ${tname(teamOf(sm.grandW))}.
       League winners: ${tname(teamOf(sm.leagueW))}. ${esc(TIERS[s.tier].cup)}: ${tname(teamOf(sm.cupW))}.</p>
       <p>${s.tier > 0 && sm.pos <= 2 ? `🎉 Top two: you go up to the <b>${esc(TIERS[s.tier - 1].name)}</b>.` : s.tier < 3 && sm.pos >= 7 ? `Bottom two: you go down to the <b>${esc(TIERS[s.tier + 1].name)}</b>.` : `You stay in the ${esc(TIERS[s.tier].name)}.`}</p>
       <button class="primary big" data-act="next">Start season ${C.seasonNo + 1}</button></div>`; }
   else if (pair) { const opp = teamOf(pair[0] === 0 ? pair[1] : pair[0]), r = opp.rec, top = Object.entries(r.picks).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => pic(id)).join('');
     const p = Math.round(100 * expect(teamOf(0).rating, opp.rating));
-    next = `<div class="cnext"><div class="cnl">${esc(stageName())}${C.pending ? ' · <span class="cwarn">started, not finished: it will be replayed</span>' : ''}</div>
+    const sr = mySeries(), bo = sr ? curRound(curTour()).bo : 0, mineA = sr && sr.a === 0;
+    const pips = sr ? `<div class="cser"><b>Series ${mineA ? sr.wa : sr.wb}–${mineA ? sr.wb : sr.wa}</b> <span>first to ${winsNeeded(bo)}</span> ${Array.from({ length: bo }, (_, i) => { const g = sr.g[i]; return `<i class="cg ${g ? (g.w === 0 ? 'W' : g.w == null ? 'D' : 'L') : ''}">${g ? (g.w === 0 ? 'W' : g.w == null ? 'D' : 'L') : i + 1}</i>`; }).join('')}</div>` : '';
+    next = `<div class="cnext"><div class="cnl">${esc(stageName())}${C.pending ? ' · <span class="cwarn">started, not finished: it will be replayed</span>' : ''}</div>${pips}
       <div class="cvs">${crest(teamOf(0), 56)}<span class="vs">VS</span>${crest(opp, 56)}<div><h3>${esc(opp.name)}</h3><span>${tierTag(opp.tier)} rating <b>${opp.rating}</b> · season ${tableRow(opp.id)} · you win about ${p}% on ratings</span>
       <div class="cfav">Most picked: ${top}</div><div class="cfav">Never picks: ${neverPicks(opp).map(id => pic(id, 'no')).join('') || '–'}</div></div></div>
-      <div class="crow"><button class="primary big" data-act="play">Play the match</button><button data-act="scout" data-v="${opp.id}">Scout ${esc(opp.short)}</button><button data-act="watch">Let the AI play it</button><button data-act="sim">Simulate the result</button></div></div>`; }
+      <div class="crow"><button class="primary big" data-act="play">Play the match</button><button data-act="scout" data-v="${opp.id}">Scout ${esc(opp.short)}</button><button data-act="watch">Let the AI play it</button><button data-act="sim">Simulate ${sr ? 'this game' : 'the result'}</button>${sr ? '<button data-act="simseries">Simulate the rest of the series</button>' : ''}</div></div>`; }
   else next = `<div class="cnext"><p>No match for you in this round.</p></div>`;
   return `<div class="cgrid"><div>${next}<h3>${esc(TIERS[s.tier].name)}</h3>${tableHtml(t, true)}</div>
     <div><h3>Your team</h3><div class="croster">${teamOf(0).players.map(p => { const y = C.stats.players[p.name] || { g: 0, w: 0, champs: {} }, fav = Object.entries(y.champs).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => pic(id)).join('');
@@ -295,14 +352,13 @@ const tableRow = id => { const r = table().find(x => x.id === id); return r ? `$
 function tableHtml(t, short) {
   return `<table class="ctab"><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>Pts</th>${short ? '' : '<th>Kills</th>'}<th>Form</th><th>Rating</th></tr>${t.map((r, i) => { const tm = teamOf(r.id);
     return `<tr class="${r.id === 0 ? 'me' : ''} ${i < 2 && C.season.tier > 0 ? 'up' : ''} ${i >= 6 && C.season.tier < 3 ? 'down' : ''} ${i === 3 ? 'cut' : ''}"><td>${i + 1}</td><td><a data-act="scout" data-v="${r.id}">${tname(tm)}</a></td><td>${r.p}</td><td>${r.w}</td><td>${r.l}</td><td><b>${r.pts}</b></td>${short ? '' : `<td>${r.kf}–${r.ka}</td>`}<td>${cformHtml(r.form)}</td><td>${tm.rating}</td></tr>`; }).join('')}</table>
-    <p class="cnote">Top 4 go to the playoffs. ${C.season.tier > 0 ? 'Top 2 are promoted. ' : ''}${C.season.tier < 3 ? 'Bottom 2 are relegated.' : ''}</p>`;
+    <p class="cnote">Top 4 play the ${esc(TIERS[C.season.tier].cup)}. ${C.season.tier > 0 ? 'Top 2 are promoted. ' : ''}${C.season.tier < 3 ? 'Bottom 2 are relegated.' : ''}</p>`;
 }
 function leagueHtml() {
   const s = C.season, res = (md, a, b) => (s.res[md] || []).find(r => r.a === a && r.b === b || r.a === b && r.b === a);
   const fx = s.fx.map((md, i) => `<div class="cmd ${i === s.md && s.phase === 'league' ? 'now' : ''}"><b>Matchday ${i + 1}</b>${md.map(([a, b]) => { const r = res(i, a, b);
     return `<div class="cfx ${a === 0 || b === 0 ? 'mine' : ''}">${tname(teamOf(a))}<span class="sc">${r ? `${r.a === a ? r.ka : r.kb}–${r.a === a ? r.kb : r.ka}${r.sim && (a === 0 || b === 0) ? '*' : ''}` : 'vs'}</span>${tname(teamOf(b))}${r ? `<i>${r.w == null ? 'draw' : esc(teamOf(r.w).short) + ' win'}</i>` : ''}</div>`; }).join('')}</div>`).join('');
-  const po = s.po ? `<h3>Playoffs</h3><div class="cpo">${s.po.semis.map(p => `<div class="cfx ${p.includes(0) ? 'mine' : ''}">${tname(teamOf(p[0]))}<span class="sc">semi</span>${tname(teamOf(p[1]))}${(() => { const r = s.po.res.find(x => x.stage === 'semi' && p.includes(x.a) && p.includes(x.b)); return r ? `<i>${esc(teamOf(r.w).short)} win</i>` : ''; })()}</div>`).join('')}
-    ${s.po.final ? `<div class="cfx final ${s.po.final.includes(0) ? 'mine' : ''}">${tname(teamOf(s.po.final[0]))}<span class="sc">FINAL</span>${tname(teamOf(s.po.final[1]))}${(() => { const r = s.po.res.find(x => x.stage === 'final'); return r ? `<i>🏆 ${esc(teamOf(r.w).name)}</i>` : ''; })()}</div>` : ''}</div>` : '';
+  const po = s.cup ? `<h3>${esc(s.cup.name)}</h3>${tourHtml(s.cup)}` : '';
   return `<div class="cgrid"><div><h3>${esc(TIERS[s.tier].name)} · season ${C.seasonNo}</h3>${tableHtml(table(), false)}${po}</div><div><h3>Fixtures</h3><div class="cfxs">${fx}</div><p class="cnote">* decided by ratings (simulated).</p></div></div>`;
 }
 function ladderHtml() {
@@ -341,6 +397,16 @@ function advice(t) {
   if (TIERS[t.tier].scout > 0) out.push(`Teams in the ${TIERS[t.tier].name} scout you: expect bans on your most-played champions.`);
   return out.length ? out : ['No clear weakness on record: draft for your own patterns.'];
 }
+function tourHtml(t) {
+  return `<div class="cbr">${t.rounds.map(r => `<div class="cbrr"><b>${esc(r.name)} <i>best of ${r.bo}</i></b>${r.series.length ? r.series.map(sr => `<div class="cbs ${sr.a === 0 || sr.b === 0 ? 'mine' : ''}">
+    ${[[sr.a, sr.wa], [sr.b, sr.wb]].map(([id, w]) => `<div class="${sr.w === id ? 'win' : sr.w != null ? 'out' : ''}">${tname(teamOf(id))}<span class="sc">${w}</span></div>`).join('')}</div>`).join('') : '<div class="cbs tbd">to be decided</div>'}</div>`).join('')}
+    ${t.w != null ? `<div class="cbrr champ"><b>Champions</b><div class="cbs win">${tname(teamOf(t.w))} 🏆</div></div>` : ''}</div>`;
+}
+function cupsHtml() {
+  const s = C.season;
+  return `<h3>${esc(TIERS[s.tier].cup)}</h3>${s.cup ? tourHtml(s.cup) : `<p class="cnote">After the league: the top 4 play semi-finals (best of 3) and a final (best of ${CUP_BO(s.tier)[1]}).</p>`}
+    <h3>Grand Cup</h3>${s.grand ? tourHtml(s.grand) : '<p class="cnote">After the league cups: 8 teams (the Masters top 4, the Pro League winner and Pro Cup winner, the Challenger Cup and Rookie Cup winners; a team that qualifies twice makes room for the next best by rating), seeded by rating. Quarter-finals and semi-finals best of 3, the final best of 5. Win your league cup to get in from any league.</p>'}`;
+}
 function statsHtml() {
   const S = C.stats, me = teamOf(0);
   const champs = Object.entries(S.champs).sort((a, b) => b[1].g - a[1].g).map(([id, z]) => `<tr><td>${pic(id)} ${esc(defOf(id).name)}</td><td>${z.g}</td><td>${cpct(z.w, z.g)}</td><td>${z.k}</td></tr>`).join('');
@@ -355,12 +421,12 @@ function statsHtml() {
     <h3>Recent matches</h3><table class="ctab"><tr><th>When</th><th>Against</th><th>Result</th><th>You picked</th><th>They picked</th><th>Rating</th></tr>${hist || '<tr><td colspan=6>No matches yet.</td></tr>'}</table><p class="cnote">* simulated · (AI) played by the AI for you.</p>`;
 }
 function trophiesHtml() {
-  const tr = C.trophies.map(x => `<div class="ctro ${x.kind}"><span>${x.kind === 'cup' ? '🏆' : x.kind === 'league' ? '🥇' : '⬆️'}</span><b>${esc(x.name)}</b><i>season ${x.season}</i></div>`).join('');
-  const seasons = C.seasons.map(x => `<tr><td>Season ${x.season}</td><td>${tierTag(x.tier)}</td><td>${x.pos}${['st', 'nd', 'rd'][x.pos - 1] || 'th'}</td><td>${x.playoff ? x.playoff.split('').join(' ') : '–'}</td><td>${x.after < x.tier ? '⬆ promoted' : x.after > x.tier ? '⬇ relegated' : '–'}</td><td>${x.rating}</td></tr>`).join('');
-  const fame = C.fame.map(f => `<tr><td>Season ${f.season}</td>${f.tiers.map(x => `<td>${esc(x.league)}<br><i>cup: ${esc(x.cup)}</i></td>`).join('')}</tr>`).join('');
+  const tr = C.trophies.map(x => `<div class="ctro ${x.kind}"><span>${x.kind === 'grand' ? '🌟' : x.kind === 'cup' ? '🏆' : x.kind === 'league' ? '🥇' : '⬆️'}</span><b>${esc(x.name)}</b><i>season ${x.season}</i></div>`).join('');
+  const seasons = C.seasons.map(x => `<tr><td>Season ${x.season}</td><td>${tierTag(x.tier)}</td><td>${x.pos}${['st', 'nd', 'rd'][x.pos - 1] || 'th'}</td><td>${esc(x.cup || x.playoff || '–')}</td><td>${esc(x.grand || '–')}</td><td>${x.after < x.tier ? '⬆ promoted' : x.after > x.tier ? '⬇ relegated' : '–'}</td><td>${x.rating}</td></tr>`).join('');
+  const fame = C.fame.map(f => `<tr><td>Season ${f.season}</td><td><b>${esc(f.grand || '–')}</b></td>${f.tiers.map(x => `<td>${esc(x.league)}<br><i>cup: ${esc(x.cup)}</i></td>`).join('')}</tr>`).join('');
   return `<h3>Your trophy cabinet</h3><div class="ctros">${tr || '<p>Nothing yet. Win a league or a cup.</p>'}</div>
-    <h3>Your seasons</h3><table class="ctab"><tr><th>Season</th><th>League</th><th>Finished</th><th>Playoffs</th><th></th><th>Rating</th></tr>${seasons || '<tr><td colspan=6>Your first season is under way.</td></tr>'}</table>
-    <h3>Hall of fame</h3><table class="ctab"><tr><th></th>${TIERS.map(t => `<th>${t.name}</th>`).join('')}</tr>${fame || '<tr><td colspan=5>–</td></tr>'}</table>`;
+    <h3>Your seasons</h3><table class="ctab"><tr><th>Season</th><th>League</th><th>Finished</th><th>League cup</th><th>Grand Cup</th><th></th><th>Rating</th></tr>${seasons || '<tr><td colspan=7>Your first season is under way.</td></tr>'}</table>
+    <h3>Hall of fame</h3><table class="ctab"><tr><th></th><th>Grand Cup</th>${TIERS.map(t => `<th>${t.name}</th>`).join('')}</tr>${fame || '<tr><td colspan=6>–</td></tr>'}</table>`;
 }
 function savesHtml() {
   const slots = [1, 2, 3].map(n => { const c = readSlot(n);
@@ -398,7 +464,11 @@ document.head.appendChild(Object.assign(document.createElement('style'), { textC
 .cnews { display: flex; flex-direction: column; gap: 4px; font-size: 13px; max-height: 430px; overflow: auto; } .cnews i { color: var(--dim); font-style: normal; font-size: 11px; margin-right: 4px; }
 .cfxs { display: flex; flex-direction: column; gap: 8px; max-height: 520px; overflow: auto; } .cmd { display: flex; flex-direction: column; gap: 2px; font-size: 12px; } .cmd.now b { color: var(--gold); }
 .cfx { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 6px; align-items: center; padding: 2px 4px; border-radius: 6px; } .cfx.mine { background: #e7b75a1a; } .cfx .sc { font-family: var(--mono, monospace); color: #fff; } .cfx i { color: var(--dim); font-size: 11px; font-style: normal; }
-.cfx.final { border: 1px solid var(--gold); } .cpo { display: flex; flex-direction: column; gap: 4px; }
+.cser { display: flex; align-items: center; gap: 6px; font-size: 13px; } .cser span { color: var(--dim); font-size: 12px; } .cg { display: inline-block; width: 20px; text-align: center; font-style: normal; font-size: 11px; font-weight: 800; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }
+.cg.W { background: #2f6b3a; color: #fff; } .cg.L { background: #7a2a2a; color: #fff; } .cg.D { background: #555; color: #fff; }
+.cbr { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 4px; } .cbrr { display: flex; flex-direction: column; gap: 8px; justify-content: space-around; min-width: 210px; } .cbrr > b { font-size: 12px; color: var(--gold); } .cbrr > b i { color: var(--dim); font-style: normal; font-weight: 400; }
+.cbs { border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; background: #0b1020aa; display: flex; flex-direction: column; gap: 2px; font-size: 13px; } .cbs.mine { border-color: var(--gold); } .cbs.tbd { color: var(--dim); font-size: 12px; }
+.cbs > div { display: flex; justify-content: space-between; align-items: center; gap: 6px; } .cbs .sc { font-family: var(--mono, monospace); font-weight: 800; } .cbs .win { color: #fff; } .cbs .win .sc { color: var(--good); } .cbs .out { opacity: .5; } .cbrr.champ .cbs { border-color: var(--gold); }
 .croster { display: flex; flex-direction: column; gap: 3px; } .cpl { display: grid; grid-template-columns: 60px 1fr auto auto; gap: 8px; align-items: center; font-size: 13px; padding: 2px 4px; border-bottom: 1px solid #ffffff0d; } .cpl .cro { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; } .cpl span { color: var(--dim); font-size: 12px; } .cfv { display: flex; gap: 2px; }
 .cnote { color: var(--dim); font-size: 12px; margin: 4px 0; }
 .cscoutbar { display: flex; flex-wrap: wrap; gap: 3px; } .cscoutbar button { font-size: 11px; padding: 2px 6px; display: inline-flex; align-items: center; gap: 3px; } .cscoutbar button.on { border-color: var(--gold); }
