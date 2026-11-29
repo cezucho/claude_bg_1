@@ -347,8 +347,8 @@ svg.pat { flex: none; }
 .banner.ban { border-color: #ff4b4b; background: #3a1418; color: #ff8b8b; }
 .banner.pick.A { border-color: var(--a); background: #10263a; color: var(--a); } .banner.pick.B { border-color: var(--b); background: #3a1a14; color: var(--b); }
 .dgrid { display: flex; flex-direction: column; gap: 6px; }
-.rrow { display: grid; grid-template-columns: 64px repeat(5, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
-@media (max-width: 560px) { .rrow { grid-template-columns: repeat(5, minmax(0, 1fr)); } .rrow .rlab { grid-column: 1 / -1; } }
+.rrow { display: grid; grid-template-columns: 64px repeat(var(--n, 5), minmax(0, 1fr)); gap: 6px; align-items: stretch; }
+@media (max-width: 560px) { .rrow { grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); } .rrow .rlab { grid-column: 1 / -1; } }
 .rlab { font-family: var(--display); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); align-self: center; }
 .tile { position: relative; background: var(--panel2); border: 2px solid var(--line); border-radius: 9px; padding: 4px; display: flex; gap: 6px; align-items: center; min-width: 0; cursor: default; }
 .tile img { width: 54px; height: 54px; object-fit: cover; object-position: 50% 0; border-radius: 7px; background: #2a3448; flex: none; }
@@ -3980,7 +3980,8 @@ function renderOverlay() {
     <div class="dgrid"></div>
     <p>Hover a portrait for its abilities and patterns. ${kind === 'ban' ? 'A banned champion is out for both teams.' : 'One champion per role; picks go in snake order.'}</p></div>`);
   const grid = box.querySelector('.dgrid');
-  for (const role of ROLES) { const row = h(`<div class="rrow"><span class="rlab">${role}</span></div>`);
+  const perRow = Math.max(...ROLES.map(r => rosterNow().filter(x => x.role === r).length));   // every row as wide as the biggest role (Top has six with Reaper)
+  for (const role of ROLES) { const row = h(`<div class="rrow" style="--n:${perRow}"><span class="rlab">${role}</span></div>`);
     for (const d of rosterNow().filter(x => x.role === role)) { const takenBy = ['A', 'B'].find(t => G.picks[t].includes(d)), isBanned = G.banned.has(d.id), can = human && opts.includes(d), fit = tip.fits.get(d.id);
       const t = h(`<div class="tile ${can ? 'can' : ''} ${takenBy ? 'taken ' + takenBy : ''} ${isBanned ? 'banned' : ''} ${can && fit ? 'fit' : ''} ${can && tip.threat === d.id ? 'threat' : ''}">${UI.art ? `<img src="art/${d.id}.png" alt="">` : ''}<div class="tn"><b>${esc(d.name)}</b><span>${elIcons(d)}${famChip(d.id)}</span></div>${can && fit ? `<span class="fitb">+${fit}</span>` : ''}</div>`);
       if (can) t.addEventListener('click', () => draftPick(d));
