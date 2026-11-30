@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**TIMELINE + ACTION QUEUE — 2026-11-30.** Owner: can't tell pulses/phases apart; wanted a time axis with flashes for empty phases; asked whether Q stays lit when an enemy pull comes first (yes, pips = positions now); proposed a flying action queue with crossed-out cancelled actions. Done (D-090): timeline, phase flashes (death check, round end), action queue (plan vs acts, fly-in, live highlight, struck letters, combo rings), next-pulse preview without dice on hover, legend text. Tested with Playwright, no errors. Next: owner plays.
+
 **COMBOS — 2026-11-29.** Owner: wanted combos that feel extraordinary (pull → strike → status → payoff, one after another); asked ideas, then chose 1+2+3 (marks/reactions, chain resolution, presentation); also Reaper's draft tile was broken. Done (D-089): draft rows sized to the largest role; combos on (MARK/REACT tables, setMark/reactionOn/comboReact in hit(), follow-up queue in runPulse, G.focus targeting, badges/banner/chain lines, hover-card combo roles, rules table). Measured 200: 7.9 combos/match, 11% damage, comebacks 22→16%; balance after 2 passes + 1,000-match check 45–53%. Next: owner plays; candidates chain preview on hover, duo techniques; manager layer may be cut (owner unsure).
 
 **CAREER SERIES + GRAND CUP — 2026-11-29.** Owner: Bo3 finals a must; bigger tournaments Bo3 knockouts + Bo5 final. Done (D-088): league cups semis Bo3 / final Bo3 (Rookie, Challenger) or Bo5 (Pro, Masters); Grand Cup (8 from all leagues) QF/SF Bo3, final Bo5; series UI (score + game boxes, sim game / sim rest), in-series adaptive bans, Cups tab brackets, save migration. Tested with Playwright (series through both cups, no errors). Next: owner plays.

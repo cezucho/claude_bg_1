@@ -1080,6 +1080,38 @@ so far), sides 46–52%, 83–93% by nexus, about 13 rounds.
 (few Light → Shadow and Earth → Fire pairs in AI drafts). Not yet built: the chain preview when you hover a
 move, and duo techniques.
 
+## The round timeline and the action queue (added 2026-11-30)
+
+**Owner's note.** It is hard to tell when a pulse ends, when the next starts, or which phase of the round it
+is: a death check where nobody died passes unseen. Wanted a time axis under the score that lights the current
+step, and a short flash for phases where nothing happens. Asked whether a Q lit by a move still shows lit when an
+enemy with higher initiative will pull that champion away first (it did: Q W R under the champions only look at
+where everyone stands now). Proposed an action queue: at the start of a pulse the ability icons fly down from the
+team panels into a red/blue queue in order, combos grouped, and an action that no longer happens crossed out.
+
+**What is in.**
+- **Timeline** above the board: Round n/18 · first team moves › Pulse 1 › second team moves › Pulse 2 › Death
+  check › Round end. The current step is lit (in the team's colour for a move; "· maneuver" and "· level-up"
+  when they apply), done steps dim. Opening, regroup and the final fight show their own line.
+- **Empty phases still show.** A death check with nobody falling lights its step and shows "DEATH CHECK ·
+  nobody falls" over the board for about 0.65 s; the end of a round shows "END OF ROUND n" (with "level-ups"
+  when they come) for about 0.75 s. Faster on fast speed.
+- **Action queue** under the timeline, during a pulse: one chip per champion that acts (portrait, team
+  colour, what it does: Q / W / R, 🗡️ basic attack, ❄️ frozen, † fell before its turn), in the real order,
+  combo follow-ups (↪) included. At the start of the pulse the chips fly in from each champion's ability chip in
+  its team panel, then the first beat plays. Each chip first shows what the champion **meant** to do as the
+  pulse began; when its beat plays it lights up, and if it did something else (pulled out of its pattern,
+  frozen, fell, target gone), the planned letter is struck through in red beside what it actually did. Combo
+  chips get a gold ring and their ×n.
+- **Next-pulse preview** during the move phase ("NEXT PULSE ≈"): the next pulse played ahead on a copy of the
+  board **without dice** (no chances, crits, dodges), so it shows the order, pulls, kills from certain damage
+  and the actions that will be cancelled, without letting you fish for lucky rolls. It updates while you hover
+  a destination, so you can see whether the Q you are lighting will really fire. Hover the label for the note.
+- Legend under the board: Q W R = lit where everyone stands now; the queue = what will actually happen.
+
+Recording the plan and the actions costs nothing in headless runs (only the screen and the preview record them);
+the preview takes about 5 ms and is cached per board state.
+
 ## What the numbers cannot tell
 
 - Whether finding shapes is fun or fiddly. The AI looks one move ahead and values a complete

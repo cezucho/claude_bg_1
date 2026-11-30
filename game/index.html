@@ -315,6 +315,30 @@ svg#board.art { max-height: calc(100vh - 110px); }
 .famc { display: inline-flex; vertical-align: middle; margin-left: 3px; } .famc svg { display: block; } .famline { display: flex; align-items: center; gap: 4px; color: #ffd66b; font-size: 11px; }
 @keyframes cbpop { 0% { transform: scale(.6); opacity: 0; } 40% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } } .cbanner { transform-box: fill-box; transform-origin: center; animation: cbpop .45s ease-out; }
 @keyframes cchain { to { stroke-dashoffset: -32; } } .cchain { animation: cchain .6s linear infinite; }
+.tline { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; padding: 3px 8px; margin: 0 0 4px; font-size: 12px; }
+.tline .tlr { font-family: var(--display); color: var(--gold); margin-right: 6px; font-size: 14px; }
+.tls { padding: 2px 9px; border-radius: 999px; border: 1px solid #3a4560; background: #0b1020cc; color: #8f9bb5; white-space: nowrap; transition: all .25s; }
+.tls.A { border-color: #2d5f8f; } .tls.B { border-color: #8f3d2d; } .tls.done { opacity: .45; }
+.tls.now { color: #fff; background: linear-gradient(180deg, #5a4416, #2a1f0a); border-color: var(--gold); box-shadow: 0 0 8px #f7c54f88; font-weight: 800; }
+.tls.now.A { background: linear-gradient(180deg, #1d4a78, #0d2340); border-color: #5ab4ff; box-shadow: 0 0 8px #5ab4ff88; } .tls.now.B { background: linear-gradient(180deg, #7a2a1a, #3a1008); border-color: #ff7a59; box-shadow: 0 0 8px #ff7a5988; }
+@keyframes tlflash { 0%, 100% { box-shadow: 0 0 4px #9fd8ff; } 50% { box-shadow: 0 0 18px #9fd8ff; transform: scale(1.08); } } .tls.flash { animation: tlflash .6s ease-in-out; border-color: #9fd8ff; }
+.tla { color: #55607a; font-style: normal; }
+.aqueue { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 5px 8px 7px; margin: 0 auto 5px; border-radius: 12px; background: #070b16d9; border: 1px solid #3a4560; width: fit-content; max-width: 100%; min-height: 44px; }
+.aqh { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); white-space: nowrap; cursor: help; }
+.aqs { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+.aq { position: relative; width: 34px; height: 34px; border-radius: 8px; border: 2px solid; background: #0b1020; overflow: visible; cursor: help; }
+.aq.A { border-color: #5ab4ff; } .aq.B { border-color: #ff7a59; }
+.aq img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 6px; }
+.aq .ak { position: absolute; right: -5px; bottom: -6px; min-width: 15px; height: 15px; padding: 0 2px; border-radius: 8px; background: #0b0f16; border: 1px solid #ffe07a; color: #ffe07a; font: 800 10px var(--mono, monospace); display: flex; align-items: center; justify-content: center; }
+.aq .apk { position: absolute; left: -5px; bottom: -6px; height: 15px; padding: 0 3px; border-radius: 8px; background: #3a0d0d; color: #ff8a8a; font: 800 10px var(--mono, monospace); text-decoration: line-through 2px; }
+.aq.changed img { filter: grayscale(.6); } .aq.done { opacity: .55; } .aq.now { transform: scale(1.18); opacity: 1; box-shadow: 0 0 12px #ffe07a; z-index: 2; }
+.aq.combo { box-shadow: 0 0 0 2px #ffd66b, 0 0 10px #ffd66b88; } .aq .acb { position: absolute; top: -9px; right: -7px; font: 800 9.5px sans-serif; color: #1a1205; background: #ffd66b; border-radius: 6px; padding: 0 3px; font-style: normal; }
+.aqlink { color: #ffd66b; font-style: normal; font-weight: 800; margin: 0 -1px; }
+.centre:has(#tline:not([hidden])) svg#board { max-height: calc(100vh - 175px); }
+.centre:has(#aqueue:not([hidden])) svg#board { max-height: calc(100vh - 230px); }
+.centre:has(#tline:not([hidden])):has(.hand:not([hidden])) svg#board { max-height: max(300px, calc(100vh - 345px)); }
+.centre:has(#tline:not([hidden])):has(.handrow.lv) svg#board, .centre:has(#tline:not([hidden])):has(.rgcards) svg#board { max-height: max(280px, calc(100vh - 410px)); }
+.tline { margin-bottom: -4px; } .aqueue { margin-bottom: -4px; }
 .ab.rx { border-color: #3fc4b4aa; opacity: .95; gap: 1px; } .ab.rx .rxi { font-style: normal; font-size: 11px; color: #7fe8da; position: static; } .ab.rx.hot { opacity: 1; box-shadow: 0 0 8px #3fe0cc; border-color: #7fe8da; }
 .abl.rx .rxbig { display: inline-flex; width: 30px; justify-content: center; color: #7fe8da; font-size: 13px; line-height: 30px; white-space: nowrap; } .abl.rx .lz { color: #7fe8da; }
 .abl.ps .psbig { display: inline-block; text-align: center; color: #c49bff; font-size: 20px; line-height: 30px; }
@@ -682,10 +706,12 @@ header.hud .tools button { font-size: 12px; padding: 3px 9px; border-radius: 8px
 <main class="table">
   <section class="rail" id="rail-A"></section>
   <section class="centre">
+    <div class="tline" id="tline" hidden></div>
+    <div class="aqueue" id="aqueue" hidden></div>
     <div class="boardwrap"><svg id="board" role="img" aria-label="Hex board"></svg><div class="feed" id="feed" aria-live="polite"></div><div class="movetag" id="movetag"></div><div class="recap" id="recap"></div></div>
     <div class="hand" id="hand" hidden></div>
     <div class="prompt"><p id="prompt">Loading…</p><div class="btns" id="btns"></div></div>
-    <div class="legend"><span><b style="color:#ffe07a">Q W R</b> bright = fires next pulse</span><span><b style="color:#a8853a">dull</b> = pattern complete, cooling down</span><span><b style="color:#66708a">grey</b> = pattern not complete</span><span>letters on hexes = where the selected champion wants an ally (? = one of these)</span><span>dashed arrows = moves the lit abilities will force in the next pulse (in the caster's colour)</span><span>badge = initiative</span></div>
+    <div class="legend"><span><b style="color:#ffe07a">Q W R</b> bright = lit where everyone stands now (the queue above the board shows what will actually happen)</span><span><b style="color:#a8853a">dull</b> = pattern complete, cooling down</span><span><b style="color:#66708a">grey</b> = pattern not complete</span><span>letters on hexes = where the selected champion wants an ally (? = one of these)</span><span>dashed arrows = moves the lit abilities will force in the next pulse (in the caster's colour)</span><span>badge = initiative</span></div>
     <div class="log" id="log" aria-live="polite"></div>
     <div class="stat-strip" id="strip"></div>
   </section>
@@ -1443,7 +1469,7 @@ const later = (fn, ms) => { if (HEADLESS) fn(); else UI.timer = setTimeout(fn, m
 // pulse rhythm: plain hits blur past, chances and kills get a full beat
 const delay = special => (special ? 1100 : 650) * (UI.speed === 'fast' ? 0.45 : 1);   // 850 / 380 before 2026-11-23 (animations need the time)
 function rng() { G.seed = (G.seed + 0x6D2B79F5) | 0; let t = G.seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
-const roll = pct => pct > 0 && rng() * 100 < pct;
+const roll = pct => pct > 0 && !G.noDice && rng() * 100 < pct;   // G.noDice: the next-pulse preview plays without dice
 
 let NEXT_CAREER = null;   // career mode hands its match setup to the next newMatch
 function newMatch(mode, seed) {
@@ -1904,7 +1930,7 @@ function startEndgame() {
   beginTurn();
 }
 function beginTurn() {
-  G.phase = 'move'; UI.sel = null; UI.hover = null;
+  G.phase = 'move'; UI.sel = null; UI.hover = null; G.tlStep = G.turnNo === 0 ? 0 : 2; if (G.turnNo === 0 && !G.inManv) G.tlFirst = G.turnTeam;
   render();
   if (!G.humans.includes(G.turnTeam)) later(aiTurn, G.humans.length ? 650 : 200); else coachMove();
 }
@@ -1937,6 +1963,7 @@ function doMove(c, to) {
     G.inManv = false; G.manv[team] = false;
     if (RULES.onePulse && G.turnNo === 0) { G.turnNo = 1; G.turnTeam = other(G.turnTeam); beginTurn(); return; }
     const events = runPulse(RULES.onePulse ? G.token : team);   // with one pulse, ties go to the team that moved first
+    if (!HEADLESS) { UI.queue = { plan: G.plan, acts: G.acts, pulse: G.pulse, fly: true }; UI.qDone = new Set(); UI.qNow = []; }
     if (HEADLESS) afterPulse();
     else { G.phase = 'pulse'; animate(events, afterPulse); }
   };
@@ -1975,14 +2002,19 @@ function afterPulse() {
   if (checkWin()) return;
   const go = () => { if (checkWin()) return; bonusLevels(() => { if (rgCheck()) return; advanceTurn(); }); };
   const ev = G.turnNo === 1 ? reap() : null;   // the round's last pulse is over: the death check
+  if (G.turnNo === 1) G.tlStep = 4;
+  if (!ev && G.turnNo === 1 && !HEADLESS) return phaseFlash('Death check', 'nobody falls', 650, go);   // an empty phase still shows for a moment
   if (!ev || HEADLESS) return go();
   G.phase = 'pulse'; animate([ev], () => { G.display = null; G.actors = null; G.ev = null; go(); }, true);
 }
 function advanceTurn() {
   G.phase = 'move'; G.turnNo++;
   if (G.turnNo === 1) { G.turnTeam = other(G.turnTeam); beginTurn(); return; }
+  if (!HEADLESS) { G.tlStep = 5; return phaseFlash(`End of round ${G.round}`, RULES.levelRounds.includes(G.round) ? 'level-ups' : 'next round', 750, endRound); }
   endRound();
 }
+// A phase in which nothing happens still lights its step on the timeline and shows a line over the board.
+function phaseFlash(text, sub, ms, next) { if (HEADLESS) return next(); UI.flash = { text, sub }; render(); UI.timer = setTimeout(() => { UI.flash = null; next(); }, ms * (UI.speed === 'fast' ? .6 : 1)); }
 function endRound() {
   // siege: a champion beside the enemy nexus damages it
   // fight bookkeeping (for measuring): a round won by 2+ kills, and the first big fight (3+ kills against at most 1)
@@ -2332,12 +2364,15 @@ function runPulse(mover) {
   const L0 = links();
   const order = alive().sort((a, b) => (eff(b, L0).init - eff(a, L0).init) || ((b.team === mover) - (a.team === mover)) || (ROLES.indexOf(a.role) - ROLES.indexOf(b.role)));
   const queue = [...order]; G.newMarks = []; G.focus = null;
+  const track = !HEADLESS || G.wantQueue; G.tlStep = G.turnNo === 0 ? 1 : 3;
+  if (track) { const Lp = links(); G.acts = []; G.plan = order.map(c => { if (c.frozen || c.air) return { id: c.id, k: 'skip' }; const a = nextAbility(c, Lp); return { id: c.id, k: a ? a.k : aimOf(c, Lp).target ? 'atk' : 'idle' }; }); }   // what everyone would do as the pulse starts
   while (queue.length) { const c = queue.shift();
     if (c.dead || c.actedAt === G.pulse) continue; c.actedAt = G.pulse;
+    const ai = track ? G.acts.push({ id: c.id, team: c.team, k: 'idle', follow: c.follow != null }) - 1 : -1;   // what it actually does
     const fol = c.follow != null ? G.champs[c.follow] : null; c.follow = null; G.focus = fol && !fol.dead && !fol.broken ? fol : null;
     const L = links(), pops = [], lines = [], notes = [], ch0 = c.charge, pre = HEADLESS ? null : snap();
     if (c.frozen || c.air) { const why = c.frozen ? 'frozen' : 'airborne'; G.flashes.push({ id: c.id, k: c.frozen ? 'frozen' : 'air' }); c.frozen = false; c.air = false; c.steadfast = true; STATS.skips++;
-      logLine(c.team, `${nm(c)} [${eff(c, L).init}] is ${why} and skips its action (steadfast until it acts again)`); push({ actor: c.id, init: eff(c, L).init, special: false, pops: [{ hex: c.pos, text: why, cls: 'info' }], lines, snap: snap() }); continue; }   // a skipped turn is a quick beat
+      logLine(c.team, `${nm(c)} [${eff(c, L).init}] is ${why} and skips its action (steadfast until it acts again)`); if (ai >= 0) G.acts[ai].k = 'skip'; push({ actor: c.id, init: eff(c, L).init, special: false, pops: [{ hex: c.pos, text: why, cls: 'info' }], lines, snap: snap(), acts: ai >= 0 ? [ai] : [] }); continue; }   // a skipped turn is a quick beat
     // support chances roll on every action
     if (roll(pct(c, 'mend', L))) { const w = alive(c.team).filter(a => dist(a.pos, c.pos) <= 2 && a.hp < a.maxHp).sort((a, b) => (b.maxHp - b.hp) - (a.maxHp - a.hp))[0];
       if (w) { const g = Math.min(c.mendAmt, w.maxHp - w.hp); w.hp += g; pops.push({ hex: w.pos, text: '+' + g, cls: 'good' }); notes.push(`<em>Mend</em> ${nm(w)} +${g} (${pct(c, 'mend', L)}%)`); STATS.procs++; } }
@@ -2347,16 +2382,17 @@ function runPulse(mover) {
     const sp = null, act = G.focus ? followAbility(c, L, G.focus) : nextAbility(c, L); let cast = null;
     if (G.focus) notes.push(`follows up on ${nm(G.focus)}`);
     const sieging = structure() && RULES.siegeAdjacent && nexusOpen(other(c.team)) && dist(c.pos, NEXUS[other(c.team)][0]) === 1 && !c.berserk;
-    if (sieging) { hitNexus(c, L, ctx); if (sp) c.charge = Math.min(sp.n, c.charge + 1); }
+    if (sieging) { ctx.atk = true; hitNexus(c, L, ctx); if (sp) c.charge = Math.min(sp.n, c.charge + 1); }
     else if (act) { castAbility(c, act, L, ctx); cast = act.ab.look; }
     else {
       const aim = aimOf(c, L);
       if (aim.leap) { lines.push({ from: c.pos, to: aim.leap, cls: 'leap' }); c.pos = aim.leap; notes.push(`leaps beside ${nm(aim.target)}`); }
-      if (aim.target) { if (aim.target.team === c.team) notes.push('<em>berserk</em>'); STATS.basics++; attack(c, aim.target, links(), ctx, true); if (sp) c.charge = Math.min(sp.n, c.charge + 1); }
-      else if (nexusInRange(c, L)) { hitNexus(c, L, ctx); if (sp) c.charge = Math.min(sp.n, c.charge + 1); }
-      else { const T = towerInRange(c, L); if (T) { hitTower(c, T, L, ctx); if (sp) c.charge = Math.min(sp.n, c.charge + 1); }
-        else { const M = monsterInRange(c, L); if (M) { hitMonster(c, M, L, ctx); if (sp) c.charge = Math.min(sp.n, c.charge + 1); } } }
+      if (aim.target) { ctx.atk = true; if (aim.target.team === c.team) notes.push('<em>berserk</em>'); STATS.basics++; attack(c, aim.target, links(), ctx, true); if (sp) c.charge = Math.min(sp.n, c.charge + 1); }
+      else if (nexusInRange(c, L)) { ctx.atk = true; hitNexus(c, L, ctx); if (sp) c.charge = Math.min(sp.n, c.charge + 1); }
+      else { const T = towerInRange(c, L); if (T) { ctx.atk = true; hitTower(c, T, L, ctx); if (sp) c.charge = Math.min(sp.n, c.charge + 1); }
+        else { const M = monsterInRange(c, L); if (M) { ctx.atk = true; hitMonster(c, M, L, ctx); if (sp) c.charge = Math.min(sp.n, c.charge + 1); } } }
     }
+    if (ai >= 0) { const A = G.acts[ai]; A.k = ctx.castInfo ? ctx.castInfo.k : ctx.atk ? 'atk' : 'idle'; if (ctx.combo) A.combo = ctx.combo.n; }
     if (RULES.deathPhase) mendBroken(notes);
     capShields();
     if (ctx.cast) { G.pulseCasts++; if (ctx.castInfo.k !== 'q') STATS.rx.casts[G.round <= 6 ? 0 : G.round <= 12 ? 1 : 2]++; }
@@ -2365,7 +2401,7 @@ function runPulse(mover) {
     talkAfterAction(c, ch0, order);
     const head = `${nm(c)} [${eff(c, L).init}]`;
     logLine(c.team, `${head}${notes.length ? ': ' + notes.join(' · ') : ' has nobody in range'}`);
-    if (pops.length || lines.length || ctx.castInfo) push({ actor: c.id, init: eff(c, L).init, special: notes.some(n => n.includes('<em>') || n.includes('kill')), pops, lines, fx: cast ? [{ id: c.id, fx: cast }] : [], snap: snap(), cast: ctx.castInfo ? { id: c.id, ...ctx.castInfo } : null, pre, combo: ctx.combo || null, follow: !!fol });   // an idle champion gets no beat
+    if (pops.length || lines.length || ctx.castInfo) push({ actor: c.id, init: eff(c, L).init, special: notes.some(n => n.includes('<em>') || n.includes('kill')), pops, lines, fx: cast ? [{ id: c.id, fx: cast }] : [], snap: snap(), cast: ctx.castInfo ? { id: c.id, ...ctx.castInfo } : null, pre, combo: ctx.combo || null, follow: !!fol, acts: ai >= 0 ? [ai] : [] });   // an idle champion gets no beat
     G.focus = null; rxFlush(push); comboFollow(queue);
     if (G.nexus.A <= 0 || G.nexus.B <= 0) break;
   }
@@ -2884,7 +2920,7 @@ function aiChoose(team, planOv) {
 function toBeats(events) {
   const out = [];
   for (const e of events) { const last = out[out.length - 1];
-    if (last && e.actor != null && last.actors.length && last.init === e.init && !e.cast && !last.cast && !e.reflex && !last.reflex && !e.combo && !last.combo && !e.follow && !last.follow) { last.flash = [...(last.flash || []), ...(e.flash || [])]; last.pops.push(...e.pops); last.lines.push(...e.lines); last.fx.push(...(e.fx || [])); last.snap = e.snap; last.actors.push(e.actor); last.special = last.special || e.special; }
+    if (last && e.actor != null && last.actors.length && last.init === e.init && !e.cast && !last.cast && !e.reflex && !last.reflex && !e.combo && !last.combo && !e.follow && !last.follow) { last.flash = [...(last.flash || []), ...(e.flash || [])]; last.pops.push(...e.pops); last.lines.push(...e.lines); last.fx.push(...(e.fx || [])); last.snap = e.snap; last.actors.push(e.actor); last.special = last.special || e.special; last.acts = [...(last.acts || []), ...(e.acts || [])]; }
     else out.push({ ...e, pops: [...e.pops], lines: [...e.lines], fx: [...(e.fx || [])], flash: [...(e.flash || [])], actors: e.actor != null ? [e.actor] : [] }); }
   return out;
 }
@@ -2895,7 +2931,7 @@ function animate(events, done, replay) {
     if (!UI.anim || UI.anim.events !== events) return;
     if (i >= beats.length) { UI.anim = null; if (!replay) UI.pulses.push({ s: (performance.now() - t0) / 1000, beats: beats.length }); showRecap(UI.lastPulse && UI.lastPulse.recap); done(); return; }
     const e = beats[i++], fast = UI.speed === 'fast';
-    const play = () => { G.display = e.snap; G.actors = e.actors; G.ev = e; vfxSpawn(e); render();
+    const play = () => { G.display = e.snap; G.actors = e.actors; G.ev = e; vfxSpawn(e); UI.qNow = e.acts || []; for (const i of UI.qNow) UI.qDone.add(i); render();
       const head = feed(e.cue || []), big = e.cast && e.cast.k !== 'q';
       const slid = UI.slideAt && performance.now() - UI.slideAt < 60 ? SLIDE_MS + 150 : 0;   // a beat that moved someone waits for the walk
       UI.timer = setTimeout(() => { G.castFx = null; zoomTo(null); step(); }, Math.max(slid, head ? (fast ? 650 : 1150) : 0, e.cast ? (big ? (fast ? 700 : 1300) : (fast ? 550 : 950)) : delay(e.special), e.combo ? (fast ? 900 : 1600) : 0)); };   // a headline holds the board a moment
@@ -2904,7 +2940,8 @@ function animate(events, done, replay) {
       UI.timer = setTimeout(play, e.cast.k === 'q' ? (fast ? 250 : 450) : (fast ? 450 : 850)); }
     else play();
   };
-  step();
+  const lead = !replay && UI.queue && UI.queue.fly ? (UI.speed === 'fast' ? 400 : 800) : 0;   // the queue flies in before the first beat
+  if (lead) { render(); UI.timer = setTimeout(step, lead); } else step();
 }
 // Leans the board toward a hex (a W or R cast), or back to the whole board (null).
 function zoomTo(hex) {
@@ -3103,7 +3140,58 @@ function render() {
   document.getElementById('movetag').innerHTML = G.phase === 'draft' || G.phase === 'paths' ? '' : UI.moveTag;
   document.getElementById('b-nexus').textContent = structure() ? 'Nexus: destroy it' : 'Nexus: score';
   document.getElementById('b-pulse').textContent = RULES.onePulse ? 'Pulse: once per round' : 'Pulse: after every move';
-  renderRail('A'); renderRail('B'); renderHand(); renderBoard(); renderPrompt(); renderLog(); renderStrip(); renderOverlay();
+  renderRail('A'); renderRail('B'); renderHand(); renderBoard(); renderTimeline(); renderPrompt(); renderLog(); renderStrip(); renderOverlay();
+}
+// ═════════════ the timeline and the action queue (2026-11-30) ═════════════
+// Timeline: where the round is (first team's move, pulse 1, second team's move, pulse 2, death check, round end).
+function renderTimeline() {
+  const el = document.getElementById('tline'); if (!el) return;
+  if (!G || ['draft', 'paths', 'over'].includes(G.phase) && !G.round) { el.hidden = true; return; }
+  el.hidden = false;
+  let steps, cur = G.tlStep ?? 0, label = G.final ? `Final fight · pulse ${G.final.pulses + 1}` : `Round ${G.round}/${RULES.rounds}`;
+  if (G.phase === 'opening' || (!G.round && !G.final)) { el.innerHTML = `<span class="tlr">Opening</span><span class="tls now">${esc(TEAMN[G.openTurn] || '')} plays a card</span>`; return; }
+  if (G.phase === 'regroup') { el.innerHTML = `<span class="tlr">${esc(label)}</span><span class="tls now">Regroup · ${esc(TEAMN[rgTeam()] || '')} places</span>`; return; }
+  const f = G.tlFirst || G.token || 'A', s2 = other(f);
+  steps = [[`${TEAMN[f]} moves`, f], ['Pulse 1', ''], [`${TEAMN[s2]} moves`, s2], ['Pulse 2', ''], ['Death check', ''], ['Round end', '']];
+  if (G.phase === 'levelup') cur = Math.max(cur, 5);
+  el.innerHTML = `<span class="tlr">${esc(label)}</span>${steps.map(([t, team], i) => `<span class="tls ${team} ${i < cur ? 'done' : i === cur ? 'now' : ''} ${i === cur && UI.flash ? 'flash' : ''}">${esc(t)}${i === cur && G.inManv && (i === 0 || i === 2) ? ' · maneuver' : ''}${i === cur && G.phase === 'levelup' ? ' · level-up' : ''}</span>`).join('<i class="tla">›</i>')}`;
+}
+// The next pulse, played ahead on a copy of the board without dice: who will act, in what order, and with what.
+const QK = { q: 'Q', w: 'W', r: 'R', atk: '🗡️', skip: '❄️', idle: '–', gone: '†' };
+function predictQueue() {
+  const key = [G.pulse, G.turnTeam, G.inManv, G.champs.map(c => c.dead ? 'x' : `${c.pos}:${c.hp}:${c.shield}:${ABK.map(k => c.ab[k].cdLeft).join('')}${c.frozen ? 'f' : ''}${c.rooted ? 'r' : ''}`).join(';')].join('|');
+  if (UI.qPrevKey === key) return UI.qPrevVal;
+  const val = dry(() => { G.noDice = true; G.wantQueue = true; G.inManv = false; runPulse(G.turnTeam); return { plan: G.plan, acts: G.acts }; });
+  UI.qPrevKey = key; UI.qPrevVal = val; return val;
+}
+function queueEntries(q) {
+  const planOf = id => (q.plan.find(p => p.id === id) || {}).k;
+  const out = q.acts.map((a, i) => ({ ...a, i, pk: planOf(a.id) })).filter(e => !(e.k === 'idle' && (e.pk === 'idle' || !e.pk)));
+  for (const p of q.plan) if (!q.acts.some(a => a.id === p.id) && p.k !== 'idle') out.push({ id: p.id, team: G.champs[p.id].team, k: 'gone', pk: p.k, i: -1 });   // fell before its turn
+  return out;
+}
+function renderQueue() {
+  const el = document.getElementById('aqueue'); if (!el) return;
+  const live = G.phase === 'pulse' && UI.queue && UI.queue.pulse === G.pulse && UI.queue.acts, prev = !live && !UI.flash && G.phase === 'move' && !G.display && G.round > 0 && !G.final ? UI.qPrev : null;
+  const q = live ? UI.queue : prev; if (!q) { el.hidden = true; el.dataset.key = ''; return; }
+  el.hidden = false;
+  const es = queueEntries(q), key = (live ? 'L' + q.pulse : 'P') + ':' + es.map(e => e.id + e.k + e.pk).join(',');
+  const chip = (e, n) => { const done = !live || e.i < 0 ? true : UI.qDone.has(e.i), now = live && UI.qNow.includes(e.i), changed = e.pk && e.k !== e.pk && done;
+    const k = done ? e.k : e.pk || e.k, c = G.champs[e.id];
+    const tip = `${nm(c)}: ${changed ? `meant to use ${QK[e.pk]} but ${e.k === 'gone' ? 'fell first' : e.k === 'skip' ? 'was frozen' : `did ${e.k === 'atk' ? 'a basic attack' : QK[e.k] === '–' ? 'nothing' : QK[e.k]}`}` : k === 'atk' ? 'basic attack' : k === 'skip' ? 'frozen, skips' : k === 'gone' ? 'falls before acting' : `${QK[k]} ${c.ab[k] ? c.ab[k].name : ''}`}${e.follow ? ' (combo follow-up: acts at once)' : ''}${e.combo ? ` · COMBO ×${e.combo}` : ''}`;
+    return `${e.follow ? '<i class="aqlink" title="combo: acts right after">↪</i>' : ''}<div class="aq ${e.team} ${done && live ? 'done' : ''} ${now ? 'now' : ''} ${changed ? 'changed' : ''} ${e.combo ? 'combo' : ''}" data-n="${n}" data-cid="${e.id}" data-k="${e.pk || e.k}" title="${esc(tip)}">
+      <img src="art/${c.def.id}.png" alt=""><b class="ak">${QK[k] || '–'}</b>${changed ? `<s class="apk">${QK[e.pk]}</s>` : ''}${e.combo ? `<i class="acb">×${e.combo}</i>` : ''}</div>`; };
+  const head = live ? `<span class="aqh">Pulse ${G.turnNo + 1} · order of play</span>` : `<span class="aqh" title="Played ahead on a copy of the board, without dice (chances, crits, dodges). Q W R under the champions show positions now; this shows what will actually happen.">Next pulse ≈</span>`;
+  const html = head + `<div class="aqs">${es.map(chip).join('')}</div>`;
+  if (el.dataset.key === key) { // same queue: update the chips in place so a running fly-in is not cut off
+    const fresh = h(`<div>${html}</div>`), olds = el.querySelectorAll('.aq'), news = fresh.querySelectorAll('.aq');
+    if (olds.length === news.length) { olds.forEach((o, i) => { o.className = news[i].className; o.innerHTML = news[i].innerHTML; o.title = news[i].title; }); return; } }
+  el.dataset.key = key; el.innerHTML = html;
+  if (live && UI.queue.fly) { UI.queue.fly = false;   // the planned actions fly down from the team panels into the queue
+    el.querySelectorAll('.aq').forEach((a, n) => { const card = document.querySelector(`#rail-${a.classList.contains('A') ? 'A' : 'B'} .card[data-cid="${a.dataset.cid}"]`); if (!card) return;
+      const src = card.querySelector(`.ab[data-k="${a.dataset.k}"]`) || card.querySelector('.pt') || card, r1 = src.getBoundingClientRect(), r2 = a.getBoundingClientRect();
+      a.style.transition = 'none'; a.style.opacity = '.2'; a.style.transform = `translate(${r1.left + r1.width / 2 - r2.left - r2.width / 2}px, ${r1.top + r1.height / 2 - r2.top - r2.height / 2}px) scale(.7)`;
+      void a.offsetWidth; a.style.transition = `transform .55s cubic-bezier(.2,.8,.2,1) ${n * 45}ms, opacity .3s ${n * 45}ms`; a.style.transform = ''; a.style.opacity = ''; }); }
 }
 function procRows(c, L) {
   return Object.keys(PROCS).filter(k => (c.procs[k] || 0) > 0).map(k => { const p = pct(c, k, L), up = p > c.procs[k];
@@ -3379,7 +3467,7 @@ function renderRail(team) {
       c.poison || fl.includes('poison') ? `<span class="ic st${fc('poison')}" title="poisoned ×${c.poison}">☠️<b>${c.poison}</b></span>` : '', c.shield || fl.includes('shield') ? `<span class="ic st${fc('shield')}" title="shield ${c.shield}">🛡️<b>+${c.shield}</b></span>` : '',
 c0.bounty ? `<span class="ic st" title="bounty: +${c0.bounty} attack, worth more gold">⭐<b>${c0.bounty}</b></span>` : '',
       c0.items.length ? `<span class="ic st" title="${esc(c0.items.map(id => ITEMS.find(x => x.id === id).name).join(', '))}">🎒<b>${c0.items.length}</b></span>` : ''].join('');
-    const card = h(`<div class="card ${team} ${UI.sel === c0.id ? 'sel' : ''} ${c.dead ? 'dead' : ''} ${canSel ? 'can' : ''}">
+    const card = h(`<div data-cid="${c0.id}" class="card ${team} ${UI.sel === c0.id ? 'sel' : ''} ${c.dead ? 'dead' : ''} ${canSel ? 'can' : ''}">
       <div class="hd">${UI.art ? `<img class="pt" src="art/${c0.def.id}.png" alt="">` : ''}<div class="nm"><div class="row1"><b>${esc(c0.def.name)}</b><span class="els">${elIcons(c0.def)}</span>${famChip(c0.def.id)}${c0.uncomfy ? `<span title="${esc(TEAMN[team])} dislikes playing ${esc(c0.def.name)}: −1 attack, −10% HP" style="margin-left:2px">😣</span>` : ''}<span class="role">${c0.role}</span>${G.career && G.career.players ? `<span class="plr" title="${esc(G.career.players[team][ROLES.indexOf(c0.role)])} plays ${c0.role}">${esc(G.career.players[team][ROLES.indexOf(c0.role)])}</span>` : ''}<span class="lv">${c.dead ? (G.final ? '† out' : `† back R${c0.respawnAt}`) : c.broken ? '💀 broken' : `${c0.def.paths[c0.path].ic} Lv ${c0.level}`}</span></div>
         <div class="hp"><i style="width:${Math.max(0, 100 * c.hp / c0.maxHp)}%"></i><span class="sh" style="left:${Math.max(0, 100 * c.hp / c0.maxHp)}%;width:${Math.min(100, 100 * c.shield / c0.maxHp)}%"></span><em>${Math.max(0, c.hp)}/${c0.maxHp}</em></div></div></div>
       <div class="icons">${stat(ico('atk'), e.atk, e.atk > c0.atk, 'attack')}${stat(ico('range'), e.range, e.range > c0.range, 'range')}${stat(ico('init'), e.init, e.init > c0.init, 'initiative')}${e.armor ? stat(ico(e.home ? 'home' : 'armor'), e.armor, true, e.home ? 'armour, including 1 for standing in its home zone' : 'armour: less damage per hit') : ''}${c0.dive ? stat(ico('leap'), c0.dive, false, 'leap') : ''}${chances}${sts}</div>
@@ -3612,6 +3700,8 @@ function renderBoard() {
       svg.appendChild(sv(`<line x1="${ax}" y1="${ay - HEX * .4}" x2="${tx}" y2="${ty - HEX * .4}" style="stroke:#ffe07a;stroke-width:3.5;stroke-dasharray:2 6;stroke-linecap:round;opacity:.9;pointer-events:none" class="cchain"></line>`)); }
     const vb = svg.viewBox.baseVal, txt = `COMBO ×${cb.n} · ${cb.name.toUpperCase()}!`, hw = txt.length * 8.5, bx = Math.min(vb.x + vb.width - hw - 8, Math.max(vb.x + hw + 8, tx)), by = Math.max(vb.y + 34, ty - HEX * (ART ? 2.9 : 1.6));   // above the enemy it hit
     svg.appendChild(sv(`<g class="cbanner" style="pointer-events:none"><rect x="${bx - txt.length * 8.5}" y="${by - 26}" width="${txt.length * 17}" height="40" rx="12" fill="#1a1205e8" stroke="#ffd66b" stroke-width="3"></rect><text x="${bx}" y="${by + 2}" text-anchor="middle" style="font:400 26px var(--display, sans-serif);fill:#ffe07a;letter-spacing:.04em;paint-order:stroke;stroke:#3a2400;stroke-width:4px">${txt}</text></g>`)); }
+  if (UI.flash) { const vb = svg.viewBox.baseVal, bx = vb.x + vb.width / 2, by = vb.y + vb.height * .42, t = UI.flash.text.toUpperCase(), w = Math.max(t.length * 16, 220);
+    svg.appendChild(sv(`<g class="cbanner" style="pointer-events:none"><rect x="${bx - w / 2}" y="${by - 30}" width="${w}" height="58" rx="14" fill="#0b1226e8" stroke="#9fd8ff" stroke-width="2.5"></rect><text x="${bx}" y="${by}" text-anchor="middle" style="font:400 26px var(--display, sans-serif);fill:#e8f4ff;letter-spacing:.05em">${esc(t)}</text><text x="${bx}" y="${by + 19}" text-anchor="middle" style="font:700 12px sans-serif;fill:#9fb3cf;letter-spacing:.1em">${esc(UI.flash.sub.toUpperCase())}</text></g>`)); }
   deadMarks(svg); lastMoves(svg);
   if (UI.cardHi && (G.phase === 'regroup' || G.phase === 'move')) { for (const id of UI.cardHi.who) { const c = G.champs[id]; if (c.dead) continue; const [cx, cy] = px(...c.pos);
       svg.appendChild(sv(`<ellipse cx="${cx}" cy="${cy + HEX * .16}" rx="${HEX * .78}" ry="${HEX * .78 * isoK()}" style="fill:none;stroke:#ffe07a;stroke-width:3;pointer-events:none"></ellipse>`)); }
@@ -3627,8 +3717,10 @@ function renderBoard() {
   if (G.display && G.ev) { const stack = {}; for (const p of G.ev.pops) { const k = K(p.hex), n = stack[k] = (stack[k] || 0) + 1, [cx, cy] = px(...p.hex);
     svg.appendChild(sv(`<text class="pop ${p.cls}" x="${cx}" y="${cy - HEX * (ART ? 1.6 : .8) - (n - 1) * 13}">${esc(p.text)}</text>`)); } }
   // undo the preview
+  UI.qPrev = G.phase === 'move' && !G.display && G.round > 0 && !G.final ? predictQueue() : null;   // with the hovered move applied
   if (prevAll) G.champs.forEach((x, i) => x.pos = prevAll[i]);
   if (prevPos) sel.pos = prevPos;
+  renderQueue();
 }
 
 // ═════════════ effects (art view, D-076) ═════════════
