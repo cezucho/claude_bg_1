@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Augury · Placement</title>
+<meta name="claude:search" content="A turn-based hex tactics game prototype: draft five champions, then place them on three small hex maps in turn and watch a deterministic chain of abilities resolve. Dark fantasy board with champion portraits, towers, a dragon and a baron; plays against an AI. Similar to Neuroshima Hex placement puzzles crossed with a MOBA draft.">
+<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -25,7 +27,8 @@ header h1 small { font-family: 'Nunito'; font-size: 12px; color: var(--dim); fon
 .nbar b { position: absolute; inset: 0; text-align: center; font: 800 11px var(--mono); line-height: 13px; }
 .nex .tl { font-family: var(--display); font-size: 15px; } .nex .tl.A { color: var(--a); } .nex .tl.B { color: var(--b); }
 main { display: grid; grid-template-columns: 300px minmax(0, 1fr) 300px; gap: 12px; padding: 0 12px 12px; }
-@media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { main { grid-template-columns: 1fr; } .centre { order: -1; } }
+
 .side { display: flex; flex-direction: column; gap: 6px; } .side h2 { font-family: var(--display); font-weight: 400; margin: 0; font-size: 18px; display: flex; justify-content: space-between; align-items: baseline; }
 .side.A h2 { color: var(--a); } .side.B h2 { color: var(--b); } .side h2 span { font: 800 12px 'Nunito'; color: var(--dim); }
 .ap { display: flex; gap: 3px; align-items: center; font-size: 12px; color: var(--dim); } .ap i { width: 13px; height: 13px; border-radius: 50%; background: #2a3350; border: 1px solid #4a5780; } .ap i.on { background: radial-gradient(circle at 35% 30%, #fff3c4, #f1c35a 55%, #a7741a); border-color: #ffe08a; }
@@ -60,10 +63,15 @@ svg#board { display: block; width: 100%; height: auto; max-height: calc(100vh - 
 .tile img { width: 46px; height: 46px; object-fit: cover; object-position: top; border-radius: 8px; } .tile b { font-family: var(--display); font-weight: 400; font-size: 16px; } .tile span { display: block; font-size: 11px; color: var(--dim); }
 .tile.can { cursor: pointer; } .tile.can:hover { border-color: var(--gold); } .tile.taken { opacity: .35; } .tile.A { border-color: var(--a); } .tile.B { border-color: var(--b); } .tile.ban { opacity: .3; filter: grayscale(1); }
 .picks { display: flex; gap: 14px; justify-content: space-between; flex-wrap: wrap; } .picks div { font-size: 13px; } .picks .A b { color: var(--a); } .picks .B b { color: var(--b); }
-.tip { position: fixed; z-index: 30; max-width: 380px; background: #10172b; border: 1px solid var(--gold); border-radius: 12px; padding: 8px 10px; pointer-events: none; font-size: 12.5px; }
+.tip { position: fixed; z-index: 30; max-width: min(380px, calc(100vw - 16px)); background: #10172b; border: 1px solid var(--gold); border-radius: 12px; padding: 8px 10px; pointer-events: none; font-size: 12.5px; }
 .sum { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .sum div { background: #0b1020aa; border: 1px solid var(--line); border-radius: 12px; padding: 10px; } .sum .A h3 { color: var(--a); } .sum .B h3 { color: var(--b); }
 .sum ul { margin: 4px 0 0; padding-left: 18px; color: var(--dim); }
 .help ul { margin: 0; padding-left: 18px; color: var(--dim); } .help li { margin: 3px 0; }
+@media (max-width: 640px) { header, main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  header { gap: 8px; } header h1 { font-size: 20px; } .stages { flex-wrap: wrap; } .tools { margin-left: 0; } .tools button { padding: 6px 9px; font-size: 12px; }
+  .nbar { width: 110px; } .rrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); } .rrow .rlab { grid-column: 1 / -1; }
+  .tile { flex-direction: column; text-align: center; gap: 3px; } .tile img { width: 42px; height: 42px; } .tile span { display: none; } .tile b { font-size: 14px; }
+  .box { padding: 12px; } .overlay { padding: 10px max(8px, env(safe-area-inset-left, 0px)); } .mapname span { display: none; } svg#board { max-height: none; } }
 </style>
 </head>
 <body>
@@ -477,7 +485,8 @@ function renderSide(t) {
     const card = h(`<div class="card ${t} ${UI.sel === u0.id ? 'sel' : ''} ${can ? 'can' : ''} ${u.dead ? 'dead' : ''} ${!u0.pos && !u.dead ? 'bench' : ''}">
       <div class="chd"><img src="${ART}${d.id}.png" alt=""><div class="nm"><b>${esc(d.name)}</b><span>${d.role} · ❤ ${Math.max(0, u.hp)}/${u.maxHp} · 🗡️ ${d.atk} · ◎ ${d.rng} · ⚡ ${d.init}${u.shield ? ` · 🛡 ${u.shield}` : ''}</span><div class="hp"><i style="width:${100 * Math.max(0, u.hp) / u.maxHp}%"></i></div></div><span class="tag">${st}</span></div>
       <div class="abs">${abs}</div></div>`);
-    if (can) card.addEventListener('click', () => { UI.sel = UI.sel === u0.id ? null : u0.id; render(); });
+    if (can) card.addEventListener('click', () => { UI.sel = UI.sel === u0.id ? null : u0.id; render();
+      const bw = document.querySelector('.boardwrap'), r = bw.getBoundingClientRect(); if (UI.sel != null && (r.top < 0 || r.bottom > innerHeight + r.height * .3)) bw.scrollIntoView({ block: 'start' }); });   // on a phone the cards sit below the board: bring the board back
     el.appendChild(card); }
 }
 function renderBoard() {
@@ -496,8 +505,8 @@ function renderBoard() {
     const dA = depth('A', x), tint = wall ? '#2a2320' : dA < 2 ? '#1f3550' : dA > 2 ? '#4a2622' : '#2a3346';
     const can = sel && canPlace(sel, x), cost = sel && !occupied(x) ? costOf(sel, x) : null;
     const p = sv(`<polygon points="${hexPts(cx, cy, .96)}" style="fill:${tint};stroke:${can ? '#f1c35a' : '#46557a'};stroke-width:${can ? 3 : 1.5};cursor:${can ? 'pointer' : 'default'}"></polygon>`);
-    if (can) { p.addEventListener('pointerdown', ev => { ev.preventDefault(); act(G.turn, sel, x); });   // on press: a re-render between press and release must not lose the click
-      p.addEventListener('mouseenter', () => { if (same(UI.hover, x)) return; UI.hover = x; renderBoard(); }); p.addEventListener('mouseleave', () => { if (same(UI.hover, x)) { UI.hover = null; renderBoard(); } }); }
+    if (can) { p.addEventListener('pointerdown', ev => { ev.preventDefault(); if (ev.pointerType === 'touch' && !same(UI.hover, x)) { UI.hover = x; renderBoard(); return; } act(G.turn, sel, x); });   // touch: the first tap shows the forecast, the second places   // on press: a re-render between press and release must not lose the click
+      p.addEventListener('mouseenter', () => { if (UI.touchMode || same(UI.hover, x)) return; UI.hover = x; renderBoard(); }); p.addEventListener('mouseleave', () => { if (!UI.touchMode && same(UI.hover, x)) { UI.hover = null; renderBoard(); } }); }   // a touch screen sends imitation mouse events: ignore them
     svg.appendChild(p);
     if (wall) svg.appendChild(sv(`<text x="${cx}" y="${cy + 8}" text-anchor="middle" style="font-size:26px;pointer-events:none">🪨</text>`));
     if (cost != null && !wall) svg.appendChild(sv(`<text x="${cx}" y="${cy + HEXR * .62}" text-anchor="middle" style="font:800 13px var(--mono);fill:${can ? '#f1c35a' : '#56607a'};pointer-events:none">${cost} AP</text>`)); }
@@ -552,7 +561,7 @@ function renderPrompt() {
   if (G.phase === 'battle') { p.textContent = `Stage ${G.stage + 1}: every champion acts once per battle, highest initiative first, firing the ability its two hexes light (each ability once per stage). Another battle follows while anyone has a lit, unused ability.`; btn('Skip', () => { clearTimeout(UI.timer); UI.anim = null; endBattle(); }); return; }
   if (G.phase === 'place') { const mine = G.humans.includes(G.turn);
     if (!mine) { p.textContent = `${TEAMN[G.turn]} is thinking…`; return; }
-    p.textContent = G.stage === 0 ? `Place a champion: click it on the left, then a gold hex. Placing costs AP by how far forward (your back row is free). ${G.ap[G.turn]} AP left.` : `Move one champion (cost = distance), or finish. Each champion moves at most once. ${G.ap[G.turn]} AP left.`;
+    p.textContent = G.stage === 0 ? `Place a champion: pick its card, then a gold hex (on a touch screen tap the hex twice: the first tap shows the forecast). Placing costs AP by how far forward (your back row is free). ${G.ap[G.turn]} AP left.` : `Move one champion: pick its card, then a gold hex (cost = distance; on a touch screen tap the hex twice), or finish. Each champion moves at most once. ${G.ap[G.turn]} AP left.`;
     if (G.stage > 0) btn('Done placing', () => act(G.turn, null), 'primary'); return; }
   if (G.phase === 'stageEnd') { p.textContent = `Stage ${G.stage + 1} is over.`; btn(`Next: stage ${G.stage + 2}`, nextStage, 'primary'); return; }
   if (G.phase === 'over') { p.textContent = `${TEAMN[G.winner]} wins.`; btn('Play again', () => newMatch(G.mode), 'primary'); }
@@ -576,9 +585,11 @@ function renderOverlay() {
         return `<div class="tile ${mine && opts.includes(d) ? 'can' : ''} ${own ? 'taken ' + own : ''} ${D.bans.has(d.id) ? 'ban' : ''}" data-id="${d.id}"><img src="${ART}${d.id}.png" alt=""><div><b>${d.name}</b><span>❤ ${d.hp} · 🗡️ ${d.atk} · ◎ ${d.rng} · ⚡ ${d.init}</span></div></div>`; }).join('')}</div>`).join('')}</div>
       <p>Hover a champion for its Q, W, E and R and the two hexes it looks at.</p></div>`);
     box.querySelectorAll('.tile').forEach(el => { const d = DEF[el.dataset.id];
-      el.addEventListener('mouseenter', ev => showTip(ev, `<b>${d.name}</b> · ${d.role} · ❤ ${d.hp} 🗡️ ${d.atk} ◎ ${d.rng} ⚡ ${d.init}<br><div style="margin-top:4px;color:#93a0bd">Looks at ${CN[d.pivot[0]]} and ${CN[d.pivot[1]]}.</div>${KS.map(k => `<div style="display:flex;gap:6px;align-items:center;margin-top:4px">${pivotSvg(d, k, 26)}<div><b>${k.toUpperCase()} ${d.ab[k].name}</b> (stage ${STAGE_K.findIndex(s => s.includes(k)) + 1}+): when ${esc(litText(d, k))}; ${esc(fxText(d.ab[k]))}.</div></div>`).join('')}`));
+      el.addEventListener('mouseenter', ev => { if (!UI.touch) showTip(ev, tipOf(d)); });
       el.addEventListener('mouseleave', hideTip);
-      if (mine && opts.includes(d)) el.addEventListener('click', () => { hideTip(); draftChoose(d); }); });
+      el.addEventListener('pointerdown', ev => { UI.touch = ev.pointerType === 'touch'; });
+      if (mine && opts.includes(d)) el.addEventListener('click', ev => { if (UI.touch && UI.tipFor !== d.id) { UI.tipFor = d.id; showTip({ currentTarget: el }, tipOf(d)); return; } UI.tipFor = null; hideTip(); draftChoose(d); });   // touch: the first tap shows the champion, the second picks it
+      else el.addEventListener('click', () => { if (UI.touch) { UI.tipFor = d.id; showTip({ currentTarget: el }, tipOf(d)); } }); });
     ov.appendChild(box); return; }
   if ((G.phase === 'stageEnd' || G.phase === 'over') && !UI.closed) { ov.hidden = false; ov.innerHTML = ''; const H = G.hist[G.hist.length - 1];
     const side = t => `<div class="${t}"><h3>${TEAMN[t]} nexus −${H.loss[t]}</h3><ul><li>${H.deaths[t]} champion${H.deaths[t] === 1 ? '' : 's'} fell</li>${H.objLoss[t] ? `<li>objectives: −${H.objLoss[t]}</li>` : ''}<li>nexus now ${Math.max(0, G.nexus[t])}</li></ul></div>`;
@@ -590,13 +601,15 @@ function renderOverlay() {
     ov.appendChild(box); return; }
   ov.hidden = true; ov.innerHTML = ''; hideTip();
 }
-function showTip(ev, html) { const t = document.getElementById('tip'); t.innerHTML = html; t.hidden = false; const r = ev.currentTarget.getBoundingClientRect(); t.style.left = Math.min(innerWidth - 390, r.right + 8) + 'px'; t.style.top = Math.max(8, Math.min(innerHeight - t.offsetHeight - 8, r.top)) + 'px'; }
+const tipOf = d => `<b>${d.name}</b> · ${d.role} · ❤ ${d.hp} 🗡️ ${d.atk} ◎ ${d.rng} ⚡ ${d.init}<br><div style="margin-top:4px;color:#93a0bd">Looks at ${CN[d.pivot[0]]} and ${CN[d.pivot[1]]}.</div>${KS.map(k => `<div style="display:flex;gap:6px;align-items:center;margin-top:4px">${pivotSvg(d, k, 26)}<div><b>${k.toUpperCase()} ${d.ab[k].name}</b> (stage ${STAGE_K.findIndex(s => s.includes(k)) + 1}+): when ${esc(litText(d, k))}; ${esc(fxText(d.ab[k]))}.</div></div>`).join('')}`;   // a champion's card in the draft
+function showTip(ev, html) { const t = document.getElementById('tip'); t.innerHTML = html; t.hidden = false; const r = ev.currentTarget.getBoundingClientRect(); t.style.left = Math.max(8, Math.min(innerWidth - Math.min(390, innerWidth - 16), r.right + 8 > innerWidth - 200 ? r.left : r.right + 8)) + 'px'; t.style.top = Math.max(8, Math.min(innerHeight - t.offsetHeight - 8, r.top)) + 'px'; }
 function hideTip() { document.getElementById('tip').hidden = true; }
 document.getElementById('b-play').addEventListener('click', () => newMatch('play'));
 document.getElementById('b-watch').addEventListener('click', () => newMatch('watch'));
 document.getElementById('b-fc').addEventListener('click', () => { UI.fc = !UI.fc; render(); });
 document.getElementById('b-speed').addEventListener('click', () => { UI.speed = UI.speed === 'normal' ? 'fast' : 'normal'; render(); });
 document.getElementById('b-rules').addEventListener('click', () => { UI.rules = true; render(); });
+document.addEventListener('pointerdown', e => { UI.touchMode = e.pointerType === 'touch'; }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { UI.sel = null; UI.hover = null; render(); } });
 
 // ═════════════ measuring: AI vs AI without the screen ═════════════
