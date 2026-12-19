@@ -108,6 +108,32 @@ the time after making them "on or next to".
 - Fights are bloody: 5.1 of 10 champions fall per match, mostly in stage 2. HP was raised ×1.4 for that; more
   may be needed if the owner wants more champions alive for stage 3.
 
+### Skill depth (2026-12-19; AI levels against each other, 200 matches per pair, sides swapped)
+
+Five players, from weakest to strongest:
+
+- **Random:** any legal hex.
+- **Letters:** reads only the lit letters and maximises its own lit abilities, never looks at the forecast numbers.
+- **Old AI:** the AI in the game until now, which looks at the opponent's worst reply.
+- **Forecast:** takes the hex with the best forecast number, which is what a player hovering every hex does.
+- **Forecast + reply:** forecast's six best hexes, each judged after the opponent's own best forecast answer.
+
+| Winner | vs Random | vs Letters | vs Old AI | vs Forecast |
+|---|---|---|---|---|
+| Letters | 89% | – | – | – |
+| Old AI | 97% | 73% | – | – |
+| Forecast | 100% | 94% | 68% | – |
+| Forecast + reply | – | 97% | 85% | 62% |
+
+- **The game has depth:** each step up the ladder wins clearly, and the gaps are large (Random 0% → Forecast
+  100%; Forecast + reply still beats Forecast 62%, margin +13).
+- **The forecast does most of the work.** Reading the letters alone loses 94% of matches to a player who
+  hovers every hex and takes the best number. A human with the forecast on plays at least at the Forecast
+  level for free; skill above that comes only from anticipating the answer (62%).
+- **The old AI was weak:** assuming the opponent's worst reply made it passive (it rarely moved in stages
+  2-3); the plain forecast player beat it 68%. Not changed yet (the owner asked for the measurement only).
+  Old AI vs itself: 49%, so the harness is fair.
+
 ### Version 2 (repeated battles, pivots; AI vs AI, 1,000 matches; superseded)
 
 | | Stage 1 (Q W) | Stage 2 (Q W E) | Stage 3 (Q W E R) |
