@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17, version 3 on 2026-12-19. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -16,6 +16,30 @@ much easier to learn and every decision is a visible, deliberate one.
 Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install.
 "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
+
+## What version 4 adds (2026-12-19, owner's answers to the critique)
+
+- **AI levels**, chosen at the top and remembered: easy (the old AI, which assumes the opponent's worst reply
+  and so plays passively), medium (takes the best forecast), hard (the best forecast after the opponent's own
+  best answer). A ranked ladder (bronze → higher tiers, harder opponents) is the natural next step.
+- **Forecast by level.** Easy: every battle of the stage with its numbers, as before. Medium and hard: only
+  the **plan of battle 1**: a dashed arrow from each champion to whom it will hit (team colour) or help (green),
+  with the ability letter, and the order bar for battle 1. No HP numbers; the player judges the consequences.
+  The letters on the gold hexes stay at every level.
+- **Champions that move enemies when placed (🌀)**, few on purpose, so that keeping one for the last placement
+  is a trade-off: Anchor hooks the nearest enemy within 3 one hex closer, Seer shoves the nearest enemy within 2
+  one hex away, Gunner (as before) pushes every adjacent enemy away.
+- **Stage bonus.** The team that lost less nexus in a stage wins it; the loser's nexus loses **5 / 5 / 10** more
+  (stages 1 / 2 / 3). Still a nexus sum, as the owner preferred, but every stage has a winner.
+- **Raising the stakes before stage 3.** The team behind may raise first, then the team ahead. Stage 3 then
+  counts double (nexus losses and its bonus, 10 → 20). The price: the raiser places first in stage 3 and the
+  other team gets 1 more AP.
+- **One rule per map** (to see it in practice): Lane towers 🏰 basic attacks on towers deal double; River ♨️
+  champions in water heal 3 at each battle start; Jungle 🌲 champions in forest +2 initiative; Dragon and
+  Baron pits 👑 basic attacks on the monster deal double and whoever slays it wins the stage; Base 🛡️ champions
+  in their own half take 1 less per hit.
+- **Fairness:** with a good AI, placing *last* is the edge (the team placing first won 37–45%). Battle-1
+  initiative ties now go to the team that placed first; extra AP did not help.
 
 ## The rules (version 3, 2026-12-19: conditions, terrain, deploys, items)
 
@@ -68,6 +92,23 @@ dealt minus taken, deaths weighted by the stages still to come, +1 per lit abili
 whose condition is most likely to hold. About 0.2 s per match headless.
 
 ## Findings
+
+### Version 4 (hard AI against hard AI, 200–400 matches)
+
+| | v3 rules, hard AI | + stage bonus 5 / 5 / 10 + raising |
+|---|---|---|
+| Team behind after stage 2 still wins | 25% | 32–41% |
+| Average final margin (nexus points) | 26 | 50 |
+
+- **Raising:** the AI raises when more of its HP is standing (behind: 5% more; ahead: 20% more). It raised
+  in about 70% of matches, mostly the team ahead (85%), and the raiser won 57–65%. The first heuristic
+  (the team behind always raises) was a bad bet: raisers won 10%, because the team behind is usually the one
+  with fewer champions left. So raising is a real decision: it pays only when the board, not the score, favours you.
+- **The hunt** rule makes the monsters matter: slain in about 55% of monster stages (before: rarely), and the
+  slay overturns the damage result in about 10%.
+- **Placing first in stage 1** wins 44–51% with ties to the first placer (37–45% before).
+- Champions 42–61% (Flint 61%, Ranger 42%) after Thorn −2 HP and Bulwark +1 damage on Q and W; deaths 4.3 per
+  match. A hard-AI match takes about 0.35 s headless.
 
 ### Version 3 (conditions, terrain, deploys, items; AI vs AI, 400 matches)
 
