@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, version 3 on 2026-12-19. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -17,59 +17,98 @@ Open `index.html` in a browser (it loads the champion art from `../../game/art/`
 "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
 
-## The rules (version 2, 2026-12-17: repeated battles, one lit ability at a time)
+## The rules (version 3, 2026-12-19: conditions, terrain, deploys, items)
 
-- **Draft:** each team bans one champion (never two from the same role), then picks one per role in the
-  order A B B A A B B A A B. 15 champions, three per role.
-- **Three stages**, each on a random small piece of the map: a 19-hex board (radius 2, like Neuroshima's).
-  Stage 1 is a lane, an open field or the jungle; stage 2 the Dragon pit, the jungle or a lane; stage 3 the
-  Baron pit or the base inhibitors. 60% of maps get an extra random pair of walls. Every map is mirror
-  symmetric.
-- **Four abilities, unlocked as the owner first proposed:** stage 1 Q and W, stage 2 adds E, stage 3 adds R.
-- **One position lights one ability at most.** Each champion looks at *two* hexes beside it (its pivot, read
-  toward the enemy; e.g. front left and front right, both sides, both behind, or a diagonal pair). An ally only
-  on the first lights Q, only on the second W, on both R, on neither but somewhere else beside it E. So a
-  champion that stands still never lights a second ability.
-- **Placing:** the teams take turns, one champion at a time, everything in the open (Neuroshima-style).
-  - Stage 1 (5 action points): place every champion from the bench; a hex costs its depth (your back row free,
-    the enemy back row 4).
-  - Stages 2 and 3 (4 AP): your champions start where the last battle left them (moved aside if a new wall or
-    objective is there); move each at most once, paying the distance, then press Done.
-  - Who places first: in stage 1 a coin; in stages 2 and 3 the team that is **ahead** places first and the team
-    behind answers. The team placing second gets 1 more AP.
-  - If a team runs out of AP with champions still on the bench, its cheapest free hexes become free.
-- **Battles** (no dice at all): every champion acts once per battle, highest initiative first. It fires the
-  ability its pivot lights if that ability is unlocked, has not fired yet *this stage* and has a target;
-  otherwise it makes a basic attack (on an enemy objective beside it, +1, if there is one, else on the nearest
-  enemy in range). **Another battle follows while any champion has a lit, unused ability with a target** (at
-  most 5). Since a position lights one ability and each fires once per stage, a new battle only happens when
-  the last one moved someone: a pull, a push, a dash, a swap, or a death that empties a pivot hex. That is
-  where combos come from.
-  - Initiative ties alternate battle by battle; the team that placed second wins them in battle 1.
-  - Effects: damage, splash, pierce, push (into a wall or a unit: crushed, +2), pull, dash, stun (loses its
-    next action), root (cannot be moved), shield, heal, swap. Objectives act each battle at their own
-    initiative: towers first (hit the weakest enemy beside them), Dragon and Baron last (hit everyone beside
-    them).
-- **The nexus** (80 each) loses the HP its champions lose, 4 more per death (a fallen champion is out for the
-  rest of the match), 6 for a fallen tower, 10 for an inhibitor; slaying the Dragon (6) or Baron (10) takes
-  points off the *enemy* nexus and heals the slayer's team. After stage 3 the higher nexus wins.
-- **On screen:** each card shows the pivot diagram per ability (gold = an ally needed there, red ring = must be
-  empty), the lit ability glows, a ✓ marks one already fired this stage; over each champion the letter its
-  position lights ("(E)" = lit but not unlocked yet). Battles are announced ("BATTLE 2: something moved") and
-  separated in the order bar.
-- **Forecast** (on by default): the whole stage's battles as the board stands, shown on the champions (−5,
-  +3, ✖ = falls) and as the order of play; it updates while you hover a hex with a champion selected.
+What changed from version 2, at the owner's request: the three-dot pivot diagrams were unreadable, every AI
+setup looked the same, there were too few action points to bring melee forward, and too few champions had
+anything lit. Version 2 is in git history (commit 9418ba7).
+
+- **Draft:** unchanged (one ban each, never two from the same role; picks A B B A A B B A A B; 15 champions).
+- **Three stages** on random small maps (19 hexes), now with **terrain**: 🌲 forest (cover: enemies more than
+  1 hex away cannot target a champion standing there), 💧 water and ⛰️ hills (+1 range when standing on one).
+  Stage 1: lane towers, river crossing or jungle; stage 2: Dragon pit, jungle or river; stage 3: Baron pit or
+  base inhibitors. 60% of maps get one extra random terrain pair. Mirror symmetric. Q W → Q W E → Q W E R.
+- **Conditions instead of pivots:** every ability names one condition in words with an icon (R: two), e.g.
+  "⬆️ an ally in front", "⚔️ an enemy beside it", "🌲 forest on or next to its hex", "🔥 fire on or next to its
+  hex", "🩸 itself at half HP or less", "➡️ in the enemy half". 15 conditions in all (Rules screen).
+  **Several abilities may be lit at once**; the champion fires the best one (R, then E, W, Q) that is unlocked,
+  unused this stage and has a target. Nothing lit: a basic attack, as before.
+- **On placing (deploy):** every champion does something each time it is placed or moved, so even a weak
+  placement does something: Ember sets the two hexes in front on fire, Pyra the nearest enemy's hex, Ranger lays
+  snares, Thorn grows forest behind itself, Viper on its own hex, Brook floods the hexes in front (water), Lens
+  raises a hill, Gunner pushes adjacent enemies away, Seer curses (+1 damage taken), Flint marks (+3 on the next
+  hit), Rime slows (−2 initiative), Fang hastes allies beside it, Anchor shields them, Bulwark shields itself,
+  Oriel blesses the hexes around it. Hex effects: 🔥 fire (2 at the start of each battle and when moved onto),
+  🪤 snare (the first enemy there is rooted and takes 2), ✨ blessing (heals an ally 2 at battle start).
+- **Movement in abilities:** dashes, pulls, pushes, swaps and now steps after acting (Claw and Hunter's Boots
+  step forward; Shadowstep, Buckshot and Kickback step back).
+- **Armory:** before each stage each team is offered 3 of 12 items and gives one to a champion (two at most
+  each). An item is a condition plus an effect: Flame Tongue (enemy beside: hits ignite), Warhorn (ally in
+  front: +2), Stoneskin (enemy beside: shield 4 each battle), Hunter's Boots (always: step toward the enemy after
+  acting), Grapnel (no enemy beside: hits pull), Vampiric Edge (hurt: lifesteal half), Forest Cloak (forest: +2
+  and shield 2), Tide Charm (water: +1 range, +1), Snare Kit (also lays snares when placed), Rune of Fury (2+
+  allies beside: +3), Shadow Cowl (no ally beside: +3), Shock Gauntlet (enemy beside: hits push).
+- **Battles** repeat **only when some champion has an ability that has newly lit up** since the last battle
+  started (something moved, fell, burned, got hurt), at most 5. Each ability fires at most once per stage.
+- **Action points:** 9 in stage 1, 6 in stages 2 and 3 (was 5 / 4); the team placing second gets +1. Champion
+  HP ×1.4. Fairness rules unchanged (coin in stage 1, then the leader places first; battle-1 ties to the second
+  placer).
+- **The nexus** starts at 120 and **all three stages are always played** (it may go below zero); the higher
+  nexus wins.
+- **On screen:** condition chips on every ability (green = holds now); select a champion and every gold hex
+  shows the letters of the abilities that would light there, plus its AP cost; hovering (or the first tap on a
+  phone) shows the deploy's fire, snares or terrain and the full forecast. Terrain and hex effects are drawn on
+  the board and explained under it.
 
 ## The AI
 
-For every legal placement it plays the whole stage out (all its battles) and scores it (damage dealt minus
-taken, deaths weighted by the stages still to come, a small bonus for lit pivots, minus AP spent), then checks
-the opponent's best reply for its six best candidates. In stages 2 and 3 it only moves a champion when that is
-clearly worth it. A whole match takes about 30 ms headless.
+For every legal placement it applies the deploy and plays the whole stage out (all battles), scores it (damage
+dealt minus taken, deaths weighted by the stages still to come, +1 per lit ability, −0.2 per AP spent, was
+−0.45), then checks the opponent's best reply for its six best candidates. Items: it picks the item and holder
+whose condition is most likely to hold. About 0.2 s per match headless.
 
 ## Findings
 
-### Version 2 (repeated battles, pivots; AI vs AI, 1,000 matches)
+### Version 3 (conditions, terrain, deploys, items; AI vs AI, 400 matches)
+
+Measured with the owner's three questions in mind.
+
+**Do the champions come forward? (action points.)** Stage 1, depth 0 = own back row, 2 = the middle row:
+
+| | v2 (5 / 4 AP) | v3 at 5 / 4 AP | v3 at 9 / 6 AP (chosen) | v3 at 12 / 8 AP |
+|---|---|---|---|---|
+| Melee depth | 1.18 | 1.10 | 1.54 | 1.35 |
+| Ranged depth | 0.74 | 0.85 | 1.22 | 1.21 |
+| Melee touching an enemy at the battle | 46% | 57% | 73% | 69% |
+| AP left unspent | 2.2 | 1.8 | 3.5 | 5.9 |
+
+More than 9 AP changes nothing: the board is only 5 rows deep, and both teams now meet in the middle.
+
+**Does almost everyone have something lit?** At the start of each stage's first battle, 82% of champions
+have at least one unlocked ability lit (1.35 on average). The hardest conditions are the ones meant for later
+battles: "a wounded enemy in range" (9%), "in the enemy half" (18%); terrain conditions are met 37–62% of
+the time after making them "on or next to".
+
+| | Stage 1 (Q W) | Stage 2 (Q W E) | Stage 3 (Q W E R) |
+|---|---|---|---|
+| Battles (average) | 1.72 | 2.83 | 1.94 |
+| Nexus lost (both teams) | 56 | 75 | 42 |
+| Champions fallen | 0.7 | 2.6 | 1.8 |
+| Q / W / E / R fired | 3.8 / 5.3 / – / – | 3.7 / 4.4 / 3.8 / – | 1.1 / 1.7 / 1.9 / 1.6 |
+| Basic attacks | 5.1 | 6.5 | 1.6 |
+| Item effects used | 1.7 | 4.3 | 3.0 |
+| Hazard hits (fire, snares) | 2.6 | 1.5 | 0.8 |
+
+- Abilities now outnumber basic attacks in every stage (v2: basic attacks were the most common action), and R
+  fires 1.6 times per match (v2: 0.5).
+- Sides 49%, the team that places first in stage 1 wins 54% (v2: 52%, an edge of a few points remains; extra
+  AP for the second placer did not change it). Margin 34 of 120.
+- Champions 44–56% (Flint and Seer 56%, Ranger 44%). Items 39–57% except Shock Gauntlet (28%, small sample:
+  pushing the enemy away breaks the melee contact it was bought for) and Flame Tongue (39%).
+- Fights are bloody: 5.1 of 10 champions fall per match, mostly in stage 2. HP was raised ×1.4 for that; more
+  may be needed if the owner wants more champions alive for stage 3.
+
+### Version 2 (repeated battles, pivots; AI vs AI, 1,000 matches; superseded)
 
 | | Stage 1 (Q W) | Stage 2 (Q W E) | Stage 3 (Q W E R) |
 |---|---|---|---|
@@ -103,6 +142,7 @@ Blue 53%, deaths by stage 0.1 / 1.1 / 1.5, champions 38–59%, objectives barely
 3. Should the forecast stay, become an easy-mode aid, or go?
 4. How should objectives earn their place (see above)?
 5. ~~Ability progression?~~ Now Q W → Q W E → Q W E R, as first proposed.
-6. Basic attacks dominate (one lit ability, once per stage). Should a champion with nothing lit do less (no
-   basic attack after battle 1), so that only abilities extend the fight?
-7. Should the pivot pairs be printed on the board as well (two small marks on the hexes each champion watches)?
+6. ~~Basic attacks dominate?~~ The owner: keep the basic attack, but light abilities more often (version 3).
+7. ~~Pivot marks on the board?~~ Replaced by worded conditions and lit letters on the hexes (version 3).
+8. Items: one per stage from three is the current pace. More items, a gold economy, or upgrades?
+9. Fewer deaths (more HP) so all five champions matter in stage 3?
