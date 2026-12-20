@@ -552,6 +552,8 @@ function battle(st, record) {
   for (; nb < MAX_BATTLES; nb++) {
     const back = nb === 1 ? U.filter(u => u.late && !u.dead) : []; for (const u of back) u.late = false;
     const litNow = new Map(live().map(c => [c.id, new Set(litKeys(c, W, ks))]));
+    if (record && typeof window !== 'undefined' && window.PROBE) window.PROBE.start(nb, live().map(c => ({ id: c.id, team: c.team, pos: [...c.pos], hp: c.hp, lit: [...litNow.get(c.id)],   // measurement hook only (no effect on play)
+      fresh: [...litNow.get(c.id)].filter(k => !(prevLit.get(c.id) || new Set()).has(k) && !usedAb.has(c.id + k) && targets(c, c.def.ab[k])) })), U.filter(u => u.dead).map(u => u.id));
     // another battle only when an ability has newly lit up since the last one started (so standing still does not repeat)
     if (nb > 0 && !live().some(c => [...litNow.get(c.id)].some(k => !(prevLit.get(c.id) || new Set()).has(k) && !usedAb.has(c.id + k) && targets(c, c.def.ab[k])))) break;
     prevLit = litNow;
@@ -684,6 +686,7 @@ function setupStage(s) {
   G.ap = { A: CFG.ap[s], B: CFG.ap[s] }; G.ap[other(G.first)] += CFG.secondAp; if (s === 2 && G.raised) G.ap[other(G.raised)] += CFG.raiseAp; G.turn = G.first; G.phase = 'place';
   logLine('s', `Stage ${s + 1}: ${m.name}. ${s ? 'Re-place your champions' : 'Place your champions'}; ${STAGE_K[s].map(k => k.toUpperCase()).join(' ')} are unlocked. ${TEAMN[G.first]} goes first.`);
   if (!HEADLESS) castStageStart();
+  if (window.ONSTAGE) window.ONSTAGE();   // measurement hook only
   for (const t of ['A', 'B']) checkDone(t);
   if (G.done[G.turn]) G.turn = other(G.turn);
   turnStep();

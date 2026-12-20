@@ -17,6 +17,59 @@ Open `index.html` in a browser (it loads the champion art from `../../game/art/`
 "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
 
+## Measurement: how much geometry does the game ask for? (2026-12-20)
+
+The owner's question: between battles the champions stay where they are and abilities keep firing, so
+stages 2–3 often run to 5 battles without much thought. Is that true?
+
+Method: a measurement hook (`window.PROBE`, `window.ONSTAGE`; no effect on play, `simulate()`
+unchanged). It ran 400 matches of hard AI against hard AI (`measure/geo.js`, aggregated by
+`measure/geoagg.py`). In a second test, team A moves nobody in stages 2–3 and only places returning
+champions (`measure/lazy.js`, 200 matches against 200 normal ones).
+
+| | Stage 1 | Stage 2 | Stage 3 |
+|---|---|---|---|
+| Battles, average | 1.76 | 2.69 | 2.98 |
+| 4–5 battles | 7% | 26% | 28% |
+| 5 battles | 1% | 8% | 9% |
+| Extra battle started because a champion moved *during* the previous battle | 70% | 68% | 58% |
+| …because only someone died | 17% | 21% | 29% |
+| …because only HP changed | 13% | 12% | 12% |
+| Newly lit ability whose owner itself moved | 25% | 21% | 13% |
+| Champions the AI re-places | — | 60% | 73% |
+| Abilities fired by champions that did not move | — | 38% | 27% |
+| …already lit where they stood at the stage start | — | 25% | 17% |
+| Abilities lit at battle 1, AI placement | 48% | 49% | 46% |
+| Abilities lit at battle 1, **random** placement | 36% | 40% | 41% |
+
+**Lit rate of each condition under random placement.** Two conditions are almost free:
+
+- *2+ enemies in range*: 92–100% (13 abilities use it);
+- *an enemy beside it*: 77–81% (19 abilities).
+
+The positional ones are harder: *ally in front / behind / at its side* 26–41%, *2+ allies beside* 22–38%,
+*no enemy beside* 21–24%.
+
+**Standing still** (team A moves nobody in stages 2–3):
+
+| | A wins | A abilities fired (stages 1/2/3) | B abilities fired | Battles per stage (1/2/3) |
+|---|---|---|---|---|
+| Normal (both re-place) | 50% | 4.0 / 5.9 / 6.4 | 4.0 / 5.9 / 5.7 | 1.69 / 2.79 / 2.88 |
+| A never re-places | **0%** | 4.0 / 4.9 / 4.3 | 3.7 / 8.2 / 8.5 | 1.69 / 3.62 / 3.37 |
+
+**Reading.**
+
+1. **The conditions are too easy.** A random placement lights about 40% of abilities, and the AI's
+   careful placement only 46–49%. Geometry adds only about 8 points over chance.
+2. **Standing still still fires most abilities.** A team that never moves keeps 70–80% of its ability
+   output, so abilities do not demand repositioning.
+3. **Standing still still loses every game.** The punishment comes from the opponent's better geometry,
+   not from your own abilities going dark.
+4. **The extra battles are not mainly the players' doing.** Most come from movement *inside* the
+   previous battle: 16 dashes, 9 pushes and 10 knock-ups in the roster, plus deaths and HP thresholds.
+   In most cases the champion whose ability lights up has not moved itself (75–87%). The chain runs on
+   its own, which is why it feels undemanding.
+
 ## What version 10 adds (2026-12-20: landscape phone layout)
 
 On a phone held sideways (landscape, at most 520 px tall), the page uses one screen with no scrolling,
