@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–8 on 2026-12-20. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–11 on 2026-12-20. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -16,6 +16,63 @@ much easier to learn and every decision is a visible, deliberate one.
 Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install.
 "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
+
+## What version 11 changes (2026-12-20: harder conditions, a step after the attack)
+
+The owner chose two of the fixes proposed after the geometry measurement: make the conditions harder,
+and let more abilities move their caster after the hit.
+
+**New conditions about enemy geometry** (they replace *2+ enemies in range*, and take over most uses of
+*an enemy beside it*):
+
+| Condition | Icon | Lit when |
+|---|---|---|
+| *an enemy in front* | ⏫ | an enemy stands on one of its two front hexes |
+| *an enemy at its side* | ⇆ | an enemy stands on its left or right hex |
+| *exactly one enemy beside it* | 🤺 | exactly one enemy is adjacent (a duel, not a crowd) |
+| *2+ enemies beside it* | 👊 | two or more enemies are adjacent (R only, with a second condition) |
+| *a clear shot* | 🏹 | an enemy 2+ hexes straight ahead on a front diagonal, nothing in between |
+| *3+ enemies within 2 hexes* | 🎯 | three or more enemies within 2 hexes (R only, with a second condition) |
+
+**A step after the attack.** 26 abilities now end with a step of their caster (`then` in the roster):
+toward the nearer side edge (↤, 14 abilities) or toward the middle column (↦, 12); Bulwark and Reaper
+step forward after their Q, Lens steps back after its W.
+The step happens only if the hex is on the board and free. It breaks the champion's own geometry after it
+acts, so the next battle needs a new arrangement. The card text says it ("…, then ↤ steps toward the
+nearer side edge").
+
+**Measured with the same scripts** (400 hard-vs-hard matches; lazy test 200 + 200):
+
+| | v10 | v11 |
+|---|---|---|
+| Abilities lit at battle 1, random placement (stages 1/2/3) | 36 / 40 / 41% | **28 / 33 / 33%** |
+| Abilities lit at battle 1, AI placement | 48 / 49 / 46% | 40 / 43 / 38% |
+| Battles per stage | 1.76 / 2.69 / 2.98 | 1.85 / 2.88 / 2.98 |
+| Extra battle started by in-battle movement | 58–70% | 62–71% |
+| A team that never re-places: abilities fired in stages 2/3, share of normal | 83% / 67% | 77% / 71% |
+| A team that never re-places: wins | 0% | 0% |
+| Champion win rates, random drafts (1,000 matches) | 43–59% (SD 4.1) | 41–56% (SD 3.5) |
+| Blue / coin side, hard vs hard (800 matches) | 47–49% | 48% / 47% |
+
+Per condition under random placement: *a clear shot* 10–17%, *exactly one enemy beside* 39–44%,
+*enemy in front* 35–37%, *enemy at its side* 34–40%, *2+ enemies beside* 41%, *3+ enemies within 2*
+66% (R, always paired with a positional condition).
+
+**Reading.**
+
+1. **Conditions are harder:** random placement lights about a third of abilities instead of two fifths,
+   close to the 25–30% target.
+2. **Standing still is barely more costly.** A team that never re-places still fires about three
+   quarters of its abilities. Most enemy-geometry conditions are lit *by the opponent*, who walks into
+   your champions; the step after the attack moves the champion but the enemy follows.
+3. **The number of battles did not fall.** More movement inside a battle (the new steps) starts new
+   battles as often as the harder conditions prevent them.
+4. **The AI places only about 5–10 points better than chance.** Its placement search values the battle
+   result, not lit abilities, so it does not chase the new conditions on its own (for *exactly one enemy
+   beside* it is below chance).
+
+Next lever, if the owner wants standing still to cost more: an ability cannot fire again from the hex
+where it fired in the previous stage (or "moved this stage" as a condition), and a stricter battle cap.
 
 ## Measurement: how much geometry does the game ask for? (2026-12-20)
 

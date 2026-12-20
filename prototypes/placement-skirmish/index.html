@@ -207,8 +207,13 @@ const COND = {
   pack: { ic: '👥', t: '2+ allies beside it', f: (c, W) => W.mates(c).filter(a => dist(a.pos, c.pos) === 1).length >= 2 },
   alone: { ic: '🚶', t: 'no ally beside it', f: (c, W) => !W.mates(c).some(a => dist(a.pos, c.pos) === 1) },
   foeAdj: { ic: '⚔️', t: 'an enemy beside it', f: (c, W) => W.foes(c).some(x => dist(x.pos, c.pos) === 1) },
+  foeFront: { ic: '⏫', t: 'an enemy in front', f: (c, W) => ['FL', 'FR'].some(x => W.foeAt(c, x)) },
+  foeSide: { ic: '⇆', t: 'an enemy at its side', f: (c, W) => ['L', 'R'].some(x => W.foeAt(c, x)) },
+  foeOne: { ic: '🤺', t: 'exactly one enemy beside it', f: (c, W) => W.foes(c).filter(x => dist(x.pos, c.pos) === 1).length === 1 },
+  foes2adj: { ic: '👊', t: '2+ enemies beside it', f: (c, W) => W.foes(c).filter(x => dist(x.pos, c.pos) === 1).length >= 2 },
+  foeLine: { ic: '🏹', t: 'a clear shot: an enemy 2+ hexes straight ahead on a front diagonal, nothing between', f: (c, W) => ['FL', 'FR'].some(d => { const v = frame(c.team, CELL[d]); for (let k = 1; k <= 4; k++) { const h = [c.pos[0] + v[0] * k, c.pos[1] + v[1] * k], u = W.unitAt(h); if (u) return k >= 2 && u.team !== c.team; } return false; }) },
+  foes3: { ic: '🎯', t: '3+ enemies within 2 hexes', f: (c, W) => W.foes(c).filter(x => dist(x.pos, c.pos) <= 2).length >= 3 },
   noFoeAdj: { ic: '🛡️', t: 'no enemy beside it', f: (c, W) => !W.foes(c).some(x => dist(x.pos, c.pos) === 1) },
-  foes2: { ic: '🎯', t: '2+ enemies in range', f: (c, W) => W.foes(c).filter(x => dist(x.pos, c.pos) <= W.range(c)).length >= 2 },
   foeHurt: { ic: '💢', t: 'a wounded enemy in range', f: (c, W) => W.foes(c).some(x => x.hp <= x.maxHp / 2 && dist(x.pos, c.pos) <= W.range(c)) },
   hurt: { ic: '🩸', t: 'itself at half HP or less', f: (c) => c.hp <= c.maxHp / 2 },
   forest: { ic: '🌲', t: 'forest on or next to its hex', f: (c, W) => near(c, W, 'forest') },
@@ -219,6 +224,7 @@ const COND = {
   home: { ic: '🏠', t: 'in its own half', f: (c) => depth(c.team, c.pos) <= 1 },
   none: { ic: '✔️', t: 'always', f: () => true },
 };
+const inLine = (a, b) => a[0] === b[0] || a[1] === b[1] || a[0] + a[1] === b[0] + b[1];   // on one of the three hex axes
 const near = (c, W, t) => [c.pos, ...DIRS.map(d => add(c.pos, d))].some(h => W.terr(h) === t);
 const conds = x => Array.isArray(x) ? x : [x];
 const condOk = (c, x, W) => conds(x).every(k => COND[k].f(c, W));
@@ -315,93 +321,93 @@ const A = (name, cond, fx) => ({ name, cond, ...fx });
 const ROSTER = [
   { id: 'anchor', name: 'Anchor', role: 'Top', hp: 20, atk: 2, rng: 1, init: 2, deploy: 'hookFoe', ab: {
     q: A('Shield Bash', 'behind', { tg: 'near', dmg: 3, stun: 1 }), w: A('Anchor Chain', 'side', { tg: 'near', pull: 2, dmg: 2, root: 1 }),
-    e: A('Riptide', 'pack', { tg: 'around', rad: 1, dmg: 3, chill: 1 }), r: A('Bastion', ['behind', 'foeAdj'], { tg: 'around', rad: 1, dmg: 4, allyShield: 3 }) } },
+    e: A('Riptide', 'pack', { tg: 'around', rad: 1, dmg: 3, chill: 1 }), r: A('Bastion', ['behind', 'foes2adj'], { tg: 'around', rad: 1, dmg: 4, allyShield: 3 }) } },
   { id: 'bulwark', name: 'Bulwark', role: 'Top', hp: 22, atk: 2, rng: 1, init: 1, deploy: 'selfShield', ab: {
-    q: A('Shove', 'foeAdj', { tg: 'near', dmg: 4, push: 1 }), w: A('Brace', 'side', { tg: 'around', rad: 1, dmg: 3, selfShield: 3 }),
-    e: A('Mudslide', 'water', { tg: 'around', rad: 1, dmg: 2, push: 1 }), r: A('Avalanche', ['pack', 'foeAdj'], { tg: 'around', rad: 1, dmg: 4, air: 1 }) } },
+    q: A('Shove', 'foeFront', { fwd: 1, tg: 'near', dmg: 4, push: 1 }), w: A('Brace', 'side', { tg: 'around', rad: 1, dmg: 3, selfShield: 3 }),
+    e: A('Mudslide', 'water', { tg: 'around', rad: 1, dmg: 2, push: 1 }), r: A('Avalanche', ['pack', 'foes2adj'], { tg: 'around', rad: 1, dmg: 4, air: 1 }) } },
   { id: 'thorn', name: 'Thorn', role: 'Top', hp: 16, atk: 3, rng: 1, init: 3, deploy: 'forestBehind', ab: {
-    q: A('Vines', 'side', { tg: 'near', dmg: 3, root: 1 }), w: A('Hook', 'behind', { tg: 'near', pull: 2, dmg: 3 }),
+    q: A('Vines', 'side', { then: 'edge', tg: 'near', dmg: 3, root: 1 }), w: A('Hook', 'behind', { tg: 'near', pull: 2, dmg: 3 }),
     e: A('Bramble', 'forest', { tg: 'around', rad: 1, dmg: 2, root: 1, poison: 1 }), r: A('Overgrowth', ['forest', 'pack'], { tg: 'allies', rad: 2, heal: 4 }) } },
   { id: 'ember', name: 'Ember', role: 'Jungle', hp: 15, atk: 3, rng: 1, init: 4, deploy: 'fireFront', ab: {
-    q: A('Flare', 'foeAdj', { tg: 'near', dmg: 3, burn: 1 }), w: A('Leap', 'behind', { tg: 'low', dash: 2, dmg: 5 }),
-    e: A('Ignite', 'fire', { tg: 'near', dmg: 4, splash: 1, ignite: 1 }), r: A('Inferno', ['alone', 'foeAdj'], { tg: 'around', rad: 1, dmg: 5, burn: 1, ignite: 1 }) } },
+    q: A('Flare', 'foeSide', { then: 'mid', tg: 'near', dmg: 3, burn: 1 }), w: A('Leap', 'behind', { tg: 'low', dash: 2, dmg: 5 }),
+    e: A('Ignite', 'fire', { tg: 'near', dmg: 4, splash: 1, ignite: 1 }), r: A('Inferno', ['alone', 'foes2adj'], { tg: 'around', rad: 1, dmg: 5, burn: 1, ignite: 1 }) } },
   { id: 'viper', name: 'Viper', role: 'Jungle', hp: 13, atk: 4, rng: 1, init: 5, deploy: 'forestSelf', ab: {
-    q: A('Ambush', 'alone', { tg: 'near', dash: 1, dmg: 4, poison: 1 }), w: A('Backstab', 'foeHurt', { tg: 'low', dash: 2, dmg: 6 }),
+    q: A('Ambush', 'alone', { then: 'edge', tg: 'near', dash: 1, dmg: 4, poison: 1 }), w: A('Backstab', 'foeHurt', { tg: 'low', dash: 2, dmg: 6 }),
     e: A('Shadowstep', 'forest', { tg: 'low', dash: 3, dmg: 3, poison: 2, back: 1 }), r: A('Execute', ['deep', 'foeHurt'], { tg: 'low', dash: 3, dmg: 9 }) } },
   { id: 'fang', name: 'Fang', role: 'Jungle', hp: 16, atk: 3, rng: 1, init: 4, deploy: 'hasteAllies', ab: {
-    q: A('Claw', 'foeAdj', { tg: 'near', dmg: 3, fwd: 1 }), w: A('Pounce', 'side', { tg: 'near', dash: 2, dmg: 4, air: 1 }),
-    e: A('Howl', 'pack', { tg: 'around', rad: 1, dmg: 3 }), r: A('Frenzy', ['deep', 'foeAdj'], { tg: 'around', rad: 1, dmg: 5 }) } },
+    q: A('Claw', 'foeFront', { tg: 'near', dmg: 3, fwd: 1 }), w: A('Pounce', 'side', { tg: 'near', dash: 2, dmg: 4, air: 1 }),
+    e: A('Howl', 'pack', { tg: 'around', rad: 1, dmg: 3 }), r: A('Frenzy', ['deep', 'foeOne'], { tg: 'around', rad: 1, dmg: 5 }) } },
   { id: 'lens', name: 'Lens', role: 'Mid', hp: 11, atk: 3, rng: 3, init: 3, deploy: 'hillSelf', ab: {
-    q: A('Beam', 'front', { tg: 'near', dmg: 3, behind: 1 }), w: A('Prism', 'noFoeAdj', { tg: 'near', n: 2, dmg: 2, blind: 1 }),
+    q: A('Beam', 'front', { tg: 'near', dmg: 3, behind: 1 }), w: A('Prism', 'noFoeAdj', { back: 1, tg: 'near', n: 2, dmg: 2, blind: 1 }),
     e: A('Focus', 'hill', { tg: 'far', r: 4, dmg: 5 }), r: A('Lance', ['hill', 'front'], { tg: 'near', r: 4, dmg: 6, behind: 1 }) } },
   { id: 'rime', name: 'Rime', role: 'Mid', hp: 13, atk: 3, rng: 3, init: 2, deploy: 'slowFoe', ab: {
-    q: A('Frostbolt', 'home', { tg: 'near', dmg: 3, chill: 2 }), w: A('Freeze', 'front', { tg: 'near', dmg: 3, stun: 1 }),
-    e: A('Chill', 'water', { tg: 'near', dmg: 2, push: 1, root: 1 }), r: A('Blizzard', ['front', 'foes2'], { tg: 'near', dmg: 4, splash: 1, stun: 1 }) } },
+    q: A('Frostbolt', 'home', { then: 'edge', tg: 'near', dmg: 3, chill: 2 }), w: A('Freeze', 'front', { tg: 'near', dmg: 3, stun: 1 }),
+    e: A('Chill', 'water', { tg: 'near', dmg: 2, push: 1, root: 1 }), r: A('Blizzard', ['front', 'foeLine'], { tg: 'near', dmg: 4, splash: 1, stun: 1 }) } },
   { id: 'pyra', name: 'Pyra', role: 'Mid', hp: 12, atk: 3, rng: 2, init: 3, deploy: 'fireFoe', ab: {
-    q: A('Fireball', 'noFoeAdj', { tg: 'near', dmg: 3, splash: 1 }), w: A('Blast', 'behind', { tg: 'near', dmg: 5, push: 1 }),
-    e: A('Kindle', 'fire', { tg: 'near', n: 2, dmg: 2, burn: 1 }), r: A('Meteor', ['foes2', 'behind'], { tg: 'low', r: 3, dmg: 7, splash: 1, ignite: 1 }) } },
+    q: A('Fireball', 'noFoeAdj', { then: 'mid', tg: 'near', dmg: 3, splash: 1 }), w: A('Blast', 'behind', { tg: 'near', dmg: 5, push: 1 }),
+    e: A('Kindle', 'fire', { tg: 'near', n: 2, dmg: 2, burn: 1 }), r: A('Meteor', ['foes3', 'behind'], { tg: 'low', r: 3, dmg: 7, splash: 1, ignite: 1 }) } },
   { id: 'ranger', name: 'Ranger', role: 'Bottom', hp: 12, atk: 3, rng: 3, init: 4, deploy: 'snareFront', ab: {
-    q: A('Volley', 'noFoeAdj', { tg: 'near', n: 2, dmg: 2 }), w: A('Snipe', 'front', { tg: 'far', r: 4, dmg: 5 }),
-    e: A('Trapline', 'forest', { tg: 'near', dmg: 3, root: 1 }), r: A('Arrow Rain', ['side', 'foes2'], { tg: 'near', n: 4, dmg: 4 }) } },
+    q: A('Volley', 'noFoeAdj', { then: 'edge', tg: 'near', n: 2, dmg: 2 }), w: A('Snipe', 'front', { tg: 'far', r: 4, dmg: 5 }),
+    e: A('Trapline', 'forest', { tg: 'near', dmg: 3, root: 1 }), r: A('Arrow Rain', ['side', 'foes3'], { tg: 'near', n: 4, dmg: 4 }) } },
   { id: 'gunner', name: 'Gunner', role: 'Bottom', hp: 15, atk: 4, rng: 2, init: 2, deploy: 'pushAdj', ab: {
-    q: A('Buckshot', 'foeAdj', { tg: 'near', dmg: 4, push: 1, back: 1 }), w: A('Cannon', 'behind', { tg: 'near', dmg: 5, air: 1 }),
+    q: A('Buckshot', 'foeFront', { tg: 'near', dmg: 4, push: 1, back: 1 }), w: A('Cannon', 'behind', { then: 'mid', tg: 'near', dmg: 5, air: 1 }),
     e: A('Grapeshot', 'hill', { tg: 'around', rad: 2, dmg: 2 }), r: A('Barrage', ['pack', 'noFoeAdj'], { tg: 'around', rad: 3, dmg: 3 }) } },
   { id: 'flint', name: 'Flint', role: 'Bottom', hp: 13, atk: 4, rng: 3, init: 3, deploy: 'markFoe', ab: {
-    q: A('Headshot', 'side', { tg: 'low', dmg: 5 }), w: A('Kickback', 'foeAdj', { tg: 'near', dmg: 5, back: 1 }),
+    q: A('Headshot', 'side', { then: 'mid', tg: 'low', dmg: 5 }), w: A('Kickback', 'foeSide', { then: 'edge', tg: 'near', dmg: 5 }),
     e: A('Quickdraw', 'hill', { tg: 'near', n: 2, dmg: 3 }), r: A('Deadeye', ['side', 'noFoeAdj'], { tg: 'low', r: 4, n: 2, dmg: 6 }) } },
   { id: 'oriel', name: 'Oriel', role: 'Support', hp: 14, atk: 2, rng: 2, init: 2, deploy: 'blessAround', ab: {
-    q: A('Mend', 'front', { tg: 'allyLow', r: 2, heal: 4 }), w: A('Rescue', 'noFoeAdj', { tg: 'allyLow', r: 3, shield: 4, fetch: 1, cleanse: 1 }),
+    q: A('Mend', 'front', { then: 'mid', tg: 'allyLow', r: 2, heal: 4 }), w: A('Rescue', 'noFoeAdj', { tg: 'allyLow', r: 3, shield: 4, fetch: 1, cleanse: 1 }),
     e: A('Blessing', 'pack', { tg: 'allies', rad: 1, shield: 3 }), r: A('Halo', ['pack', 'home'], { tg: 'allies', rad: 2, heal: 5, cleanse: 1 }) } },
   { id: 'seer', name: 'Seer', role: 'Support', hp: 13, atk: 2, rng: 3, init: 3, deploy: 'shoveFoe', ab: {
-    q: A('Hex', 'front', { tg: 'near', dmg: 2, berserk: 1 }), w: A('Displace', 'foes2', { tg: 'near', r: 2, dmg: 2, swap: 1 }),
-    e: A('Mind Spike', 'alone', { tg: 'near', n: 2, dmg: 2, silence: 1 }), r: A('Nightfall', ['front', 'foes2'], { tg: 'around', rad: 2, dmg: 2, stun: 1 }) } },
+    q: A('Hex', 'front', { then: 'edge', tg: 'near', dmg: 2, berserk: 1 }), w: A('Displace', 'foeLine', { tg: 'near', r: 2, dmg: 2, swap: 1 }),
+    e: A('Mind Spike', 'alone', { tg: 'near', n: 2, dmg: 2, silence: 1 }), r: A('Nightfall', ['front', 'foes3'], { tg: 'around', rad: 2, dmg: 2, stun: 1 }) } },
   { id: 'brook', name: 'Brook', role: 'Support', hp: 16, atk: 3, rng: 2, init: 1, deploy: 'waterFront', ab: {
-    q: A('Ward', 'side', { tg: 'allyLow', r: 2, shield: 5 }), w: A('Wave', 'water', { tg: 'around', rad: 1, dmg: 2, push: 1 }),
-    e: A('Spring', 'pack', { tg: 'allyLow', r: 2, heal: 4, cleanse: 1 }), r: A('Tide', ['water', 'foeAdj'], { tg: 'around', rad: 2, dmg: 2, push: 1, allyHeal: 3 }) } },
+    q: A('Ward', 'side', { then: 'edge', tg: 'allyLow', r: 2, shield: 5 }), w: A('Wave', 'water', { tg: 'around', rad: 1, dmg: 2, push: 1 }),
+    e: A('Spring', 'pack', { tg: 'allyLow', r: 2, heal: 4, cleanse: 1 }), r: A('Tide', ['water', 'foeFront'], { tg: 'around', rad: 2, dmg: 2, push: 1, allyHeal: 3 }) } },
   { id: 'talon', name: 'Talon', role: 'Jungle', hp: 14, atk: 3, rng: 1, init: 5, deploy: 'markFoe', ab: {
-    q: A('Dive', 'alone', { tg: 'low', dash: 2, dmg: 3, air: 1 }), w: A('Rend', 'foeHurt', { tg: 'low', dmg: 5 }),
+    q: A('Dive', 'alone', { tg: 'low', dash: 2, dmg: 3, air: 1 }), w: A('Rend', 'foeHurt', { then: 'edge', tg: 'low', dmg: 5 }),
     e: A('Updraft', 'hill', { tg: 'near', dash: 1, dmg: 3, air: 1 }), r: A('Skyfall', ['deep', 'alone'], { tg: 'low', dash: 3, dmg: 7, air: 1 }) } },
   { id: 'mirage', name: 'Mirage', role: 'Mid', hp: 12, atk: 3, rng: 3, init: 3, deploy: 'silenceFoe', ab: {
-    q: A('Daze', 'noFoeAdj', { tg: 'near', dmg: 2, silence: 1 }), w: A('Delusion', 'front', { tg: 'near', dmg: 2, berserk: 1 }),
-    e: A('Mirror Image', 'water', { tg: 'near', n: 2, dmg: 2, blind: 1 }), r: A('Mass Hysteria', ['foes2', 'home'], { tg: 'near', n: 3, dmg: 2, berserk: 1 }) } },
+    q: A('Daze', 'noFoeAdj', { then: 'mid', tg: 'near', dmg: 2, silence: 1 }), w: A('Delusion', 'front', { tg: 'near', dmg: 2, berserk: 1 }),
+    e: A('Mirror Image', 'water', { tg: 'near', n: 2, dmg: 2, blind: 1 }), r: A('Mass Hysteria', ['foes3', 'home'], { tg: 'near', n: 3, dmg: 2, berserk: 1 }) } },
   { id: 'blaze', name: 'Blaze', role: 'Bottom', hp: 12, atk: 4, rng: 3, init: 3, deploy: 'fireFoe', ab: {
-    q: A('Fire Arrow', 'side', { tg: 'near', dmg: 3, burn: 1 }), w: A('Scatter Shot', 'noFoeAdj', { tg: 'near', n: 2, dmg: 2, ignite: 1 }),
-    e: A('Flare Shot', 'fire', { tg: 'far', r: 4, dmg: 5, burn: 1 }), r: A('Firestorm', ['behind', 'foes2'], { tg: 'near', n: 3, dmg: 3, burn: 1, ignite: 1 }) } },
+    q: A('Fire Arrow', 'side', { then: 'edge', tg: 'near', dmg: 3, burn: 1 }), w: A('Scatter Shot', 'noFoeAdj', { tg: 'near', n: 2, dmg: 2, ignite: 1 }),
+    e: A('Flare Shot', 'fire', { tg: 'far', r: 4, dmg: 5, burn: 1 }), r: A('Firestorm', ['behind', 'foeLine'], { tg: 'near', n: 3, dmg: 3, burn: 1, ignite: 1 }) } },
   { id: 'nimbus', name: 'Nimbus', role: 'Support', hp: 14, atk: 2, rng: 2, init: 3, deploy: 'hasteAllies', ab: {
-    q: A('Zephyr', 'front', { tg: 'near', dmg: 2, push: 1 }), w: A('Tailwind', 'pack', { tg: 'allies', rad: 1, shield: 2, cleanse: 1 }),
-    e: A('Cyclone', 'foeAdj', { tg: 'near', dmg: 2, air: 1 }), r: A('Eye of the Storm', ['side', 'noFoeAdj'], { tg: 'around', rad: 2, dmg: 2, air: 1 }) } },
+    q: A('Zephyr', 'front', { then: 'mid', tg: 'near', dmg: 2, push: 1 }), w: A('Tailwind', 'pack', { tg: 'allies', rad: 1, shield: 2, cleanse: 1 }),
+    e: A('Cyclone', 'foeOne', { tg: 'near', dmg: 2, air: 1 }), r: A('Eye of the Storm', ['side', 'noFoeAdj'], { tg: 'around', rad: 2, dmg: 2, air: 1 }) } },
   { id: 'cinder', name: 'Cinder', role: 'Top', hp: 19, atk: 3, rng: 1, init: 2, deploy: 'fireFront', ab: {
-    q: A('Magma Punch', 'foeAdj', { tg: 'near', dmg: 3, burn: 1 }), w: A('Magma Hook', 'noFoeAdj', { tg: 'near', pull: 2, dmg: 2, burn: 1 }),
-    e: A('Scorch', 'fire', { tg: 'around', rad: 1, dmg: 3, ignite: 1 }), r: A('Eruption', ['foeAdj', 'hurt'], { tg: 'around', rad: 2, dmg: 4, burn: 1 }) } },
+    q: A('Magma Punch', 'foeFront', { then: 'edge', tg: 'near', dmg: 3, burn: 1 }), w: A('Magma Hook', 'noFoeAdj', { tg: 'near', pull: 2, dmg: 2, burn: 1 }),
+    e: A('Scorch', 'fire', { tg: 'around', rad: 1, dmg: 3, ignite: 1 }), r: A('Eruption', ['foes2adj', 'hurt'], { tg: 'around', rad: 2, dmg: 4, burn: 1 }) } },
   { id: 'gale', name: 'Gale', role: 'Top', hp: 17, atk: 3, rng: 1, init: 4, deploy: 'pushAdj', ab: {
-    q: A('Gust', 'foeAdj', { tg: 'near', dmg: 3, push: 1 }), w: A('Uplift', 'side', { tg: 'near', dmg: 3, air: 1 }),
-    e: A('Slipstream', 'alone', { tg: 'low', dash: 2, dmg: 4, back: 1 }), r: A('Tempest', ['foes2', 'front'], { tg: 'around', rad: 1, dmg: 4, air: 1 }) } },
+    q: A('Gust', 'foeSide', { then: 'mid', tg: 'near', dmg: 3, push: 1 }), w: A('Uplift', 'side', { tg: 'near', dmg: 3, air: 1 }),
+    e: A('Slipstream', 'alone', { tg: 'low', dash: 2, dmg: 4, back: 1 }), r: A('Tempest', ['foes2adj', 'front'], { tg: 'around', rad: 1, dmg: 4, air: 1 }) } },
   { id: 'reaper', name: 'Reaper', role: 'Top', hp: 18, atk: 3, rng: 1, init: 3, deploy: 'silenceFoe', ab: {
-    q: A('Scythe', 'foeAdj', { tg: 'near', dmg: 4, drain: 1 }), w: A('Reap', 'hurt', { tg: 'around', rad: 1, dmg: 3, drain: 1 }),
-    e: A('Soul Rend', 'foeHurt', { tg: 'low', dash: 1, dmg: 5 }), r: A('Final Harvest', ['foeHurt', 'foeAdj'], { tg: 'low', dash: 2, dmg: 8, drain: 1 }) } },
+    q: A('Scythe', 'foeOne', { fwd: 1, tg: 'near', dmg: 4, drain: 1 }), w: A('Reap', 'hurt', { tg: 'around', rad: 1, dmg: 3, drain: 1 }),
+    e: A('Soul Rend', 'foeHurt', { tg: 'low', dash: 1, dmg: 5 }), r: A('Final Harvest', ['foeHurt', 'foeFront'], { tg: 'low', dash: 2, dmg: 8, drain: 1 }) } },
   { id: 'shiver', name: 'Shiver', role: 'Jungle', hp: 15, atk: 3, rng: 1, init: 4, deploy: 'chillAdj', ab: {
-    q: A('Chill Claw', 'foeAdj', { tg: 'near', dmg: 3, chill: 2 }), w: A('Ice Fang', 'behind', { tg: 'near', dash: 2, dmg: 4, root: 1 }),
-    e: A('Frost Pounce', 'water', { tg: 'low', dash: 2, dmg: 4, stun: 1 }), r: A('Glacial Rush', ['deep', 'foes2'], { tg: 'around', rad: 1, dmg: 4, stun: 1 }) } },
+    q: A('Chill Claw', 'foeFront', { then: 'edge', tg: 'near', dmg: 3, chill: 2 }), w: A('Ice Fang', 'behind', { tg: 'near', dash: 2, dmg: 4, root: 1 }),
+    e: A('Frost Pounce', 'water', { tg: 'low', dash: 2, dmg: 4, stun: 1 }), r: A('Glacial Rush', ['deep', 'foes2adj'], { tg: 'around', rad: 1, dmg: 4, stun: 1 }) } },
   { id: 'wisp', name: 'Wisp', role: 'Jungle', hp: 12, atk: 3, rng: 2, init: 5, deploy: 'forestSelf', ab: {
-    q: A('Flash', 'alone', { tg: 'near', dmg: 2, blind: 1 }), w: A('Blink Strike', 'foeHurt', { tg: 'low', dash: 2, dmg: 4, silence: 1 }),
+    q: A('Flash', 'alone', { then: 'mid', tg: 'near', dmg: 2, blind: 1 }), w: A('Blink Strike', 'foeHurt', { tg: 'low', dash: 2, dmg: 4, silence: 1 }),
     e: A('Glimmer', 'forest', { tg: 'near', dmg: 2, blind: 1 }), r: A('Sunbeam', ['alone', 'deep'], { tg: 'near', r: 3, dmg: 6, behind: 1, blind: 1 }) } },
   { id: 'umbra', name: 'Umbra', role: 'Mid', hp: 12, atk: 3, rng: 3, init: 3, deploy: 'curseFoe', ab: {
-    q: A('Shade Bolt', 'home', { tg: 'near', dmg: 3, blind: 1 }), w: A('Blight', 'noFoeAdj', { tg: 'near', n: 2, dmg: 2, poison: 1 }),
-    e: A('Madness', 'foes2', { tg: 'near', dmg: 2, berserk: 1 }), r: A('Eclipse', ['foes2', 'behind'], { tg: 'near', n: 3, dmg: 3, silence: 1 }) } },
+    q: A('Shade Bolt', 'home', { then: 'edge', tg: 'near', dmg: 3, blind: 1 }), w: A('Blight', 'noFoeAdj', { tg: 'near', n: 2, dmg: 2, poison: 1 }),
+    e: A('Madness', 'foeLine', { tg: 'near', dmg: 2, berserk: 1 }), r: A('Eclipse', ['foes3', 'behind'], { tg: 'near', n: 3, dmg: 3, silence: 1 }) } },
   { id: 'quartz', name: 'Quartz', role: 'Mid', hp: 15, atk: 3, rng: 2, init: 2, deploy: 'shieldAllies', ab: {
-    q: A('Shard', 'front', { tg: 'near', dmg: 3, root: 1 }), w: A('Refraction', 'noFoeAdj', { tg: 'near', n: 2, dmg: 2, chill: 1 }),
-    e: A('Crystal Spike', 'side', { tg: 'near', dmg: 4, behind: 1 }), r: A('Prism Lance', ['front', 'foes2'], { tg: 'near', r: 3, dmg: 6, behind: 1, blind: 1 }) } },
+    q: A('Shard', 'front', { then: 'mid', tg: 'near', dmg: 3, root: 1 }), w: A('Refraction', 'noFoeAdj', { tg: 'near', n: 2, dmg: 2, chill: 1 }),
+    e: A('Crystal Spike', 'side', { tg: 'near', dmg: 4, behind: 1 }), r: A('Prism Lance', ['front', 'foeLine'], { tg: 'near', r: 3, dmg: 6, behind: 1, blind: 1 }) } },
   { id: 'hail', name: 'Hail', role: 'Bottom', hp: 12, atk: 3, rng: 3, init: 3, deploy: 'slowFoe', ab: {
-    q: A('Ice Arrow', 'noFoeAdj', { tg: 'near', dmg: 3, chill: 2 }), w: A('Hailstorm', 'side', { tg: 'near', dmg: 2, splash: 1, chill: 1 }),
-    e: A('Frostbite', 'foeHurt', { tg: 'low', dmg: 4, stun: 1 }), r: A('Deep Freeze', ['behind', 'foes2'], { tg: 'near', n: 3, dmg: 3, stun: 1 }) } },
+    q: A('Ice Arrow', 'noFoeAdj', { then: 'edge', tg: 'near', dmg: 3, chill: 2 }), w: A('Hailstorm', 'side', { tg: 'near', dmg: 2, splash: 1, chill: 1 }),
+    e: A('Frostbite', 'foeHurt', { tg: 'low', dmg: 4, stun: 1 }), r: A('Deep Freeze', ['behind', 'foes3'], { tg: 'near', n: 3, dmg: 3, stun: 1 }) } },
   { id: 'dusk', name: 'Dusk', role: 'Bottom', hp: 12, atk: 4, rng: 2, init: 4, deploy: 'poisonFoe', ab: {
-    q: A('Venom Dart', 'alone', { tg: 'low', dmg: 2, poison: 2 }), w: A('Smoke Step', 'foeAdj', { tg: 'near', dmg: 3, blind: 1, back: 1 }),
+    q: A('Venom Dart', 'alone', { then: 'mid', tg: 'low', dmg: 2, poison: 2 }), w: A('Smoke Step', 'foeFront', { tg: 'near', dmg: 3, blind: 1, back: 1 }),
     e: A('Toxic Cloud', 'forest', { tg: 'around', rad: 2, dmg: 1, poison: 1 }), r: A('Night Hunt', ['alone', 'foeHurt'], { tg: 'low', dash: 2, dmg: 6, poison: 2 }) } },
   { id: 'ash', name: 'Ash', role: 'Support', hp: 13, atk: 3, rng: 2, init: 3, deploy: 'hasteAllies', ab: {
-    q: A('Kindle', 'front', { tg: 'near', dmg: 2, burn: 1 }), w: A('Fan the Flames', 'fire', { tg: 'near', n: 2, dmg: 2, ignite: 1 }),
+    q: A('Kindle', 'front', { then: 'edge', tg: 'near', dmg: 2, burn: 1 }), w: A('Fan the Flames', 'fire', { tg: 'near', n: 2, dmg: 2, ignite: 1 }),
     e: A('Cauterize', 'pack', { tg: 'allyLow', r: 2, heal: 4, cleanse: 1 }), r: A('Phoenix Dance', ['behind', 'pack'], { tg: 'allies', rad: 2, heal: 5, cleanse: 1 }) } },
   { id: 'moss', name: 'Moss', role: 'Support', hp: 17, atk: 2, rng: 2, init: 1, deploy: 'forestSelf', ab: {
-    q: A('Root Snare', 'foeAdj', { tg: 'near', dmg: 2, root: 1, poison: 1 }), w: A('Barkskin', 'side', { tg: 'allies', rad: 1, shield: 4, cleanse: 1 }),
+    q: A('Root Snare', 'foeSide', { then: 'mid', tg: 'near', dmg: 2, root: 1, poison: 1 }), w: A('Barkskin', 'side', { tg: 'allies', rad: 1, shield: 4, cleanse: 1 }),
     e: A('Spore Burst', 'forest', { tg: 'around', rad: 1, dmg: 1, poison: 2 }), r: A('Grove', ['side', 'forest'], { tg: 'allies', rad: 2, heal: 4, shield: 2, cleanse: 1 }) } },
 ];
 const DEF = Object.fromEntries(ROSTER.map(d => [d.id, d]));
@@ -442,6 +448,7 @@ function fxText(a) {
   if (a.cleanse) out.push(': ✨ cleanses its statuses'); if (a.heal) out.push(`${a.cleanse ? ',' : ':'} heals ${a.heal}`); if (a.shield) out.push(`: shield ${a.shield}`); if (a.fetch) out.push(', pulls it beside itself');
   if (a.selfShield) out.push(`; shields itself ${a.selfShield}`); if (a.allyShield) out.push(`; shields allies beside it ${a.allyShield}`); if (a.allyHeal) out.push(`; heals allies within ${a.rad} for ${a.allyHeal}`);
   if (a.back) out.push(', then steps back'); if (a.fwd) out.push(', then steps forward');
+  if (a.then === 'edge') out.push(', then ↤ steps toward the nearer side edge'); if (a.then === 'mid') out.push(', then ↦ steps toward the middle');
   return out.join(' ').replace(/ ,/g, ',').replace(/ :/g, ':');
 }
 
@@ -456,6 +463,8 @@ function world(units, terrain, hexFx) {
   const tw = { terr: h => terrain.get(K(h)) };
   return { mates: c => live().filter(u => u.team === c.team && u !== c), foes: c => live().filter(u => u.team !== c.team),
     terr: h => terrain.get(K(h)), fx: h => hexFx.get(K(h)), allyAt: (c, cell) => { const h = cellOf(c, cell); return live().some(u => u !== c && u.team === c.team && same(u.pos, h)); },
+    foeAt: (c, cell) => { const h = cellOf(c, cell); return live().some(u => u.team !== c.team && same(u.pos, h)); },
+    unitAt: h => live().find(u => same(u.pos, h)),
     range: c => c.def.rng + (terrain.get(K(c.pos)) === 'hill' ? 1 : 0) + (c.items || []).reduce((s, id) => s + (ITEMS[id].fx.range && condOk(c, ITEMS[id].cond, tw) ? ITEMS[id].fx.range : 0), 0) };
 }
 const abCond = (c, k) => k === 'r' && (c.items || []).includes('crystal') ? conds(c.def.ab.r.cond)[0] : c.def.ab[k].cond;   // Focus Crystal: R needs only its first condition
@@ -501,6 +510,9 @@ function battle(st, record) {
   const step = (c, dir) => { if (c.rooted || c.dead) return; const near = W.foes(c).sort((a, b) => dist(a.pos, c.pos) - dist(b.pos, c.pos))[0];
     const opts = DIRS.map(d => add(c.pos, d)).filter(free); let h = null;
     if (dir === 'back') h = ['BL', 'BR'].map(x => cellOf(c, x)).find(free);
+    else if (dir === 'edge' || dir === 'mid') { const x = v => v[0] + v[1] / 2, cx = x(c.pos), L = cellOf(c, 'L'), R = cellOf(c, 'R');   // screen column: 0 is the middle
+      const t = cx === 0 ? null : dir === 'mid' ? (Math.abs(x(L)) < Math.abs(cx) ? L : R) : (Math.abs(x(L)) > Math.abs(cx) ? L : R);
+      h = t && onBoard(t) && free(t) ? t : null; }
     else if (near && dist(near.pos, c.pos) > 1) h = opts.filter(x => dist(x, near.pos) < dist(c.pos, near.pos)).sort((a, b) => dist(a, near.pos) - dist(b, near.pos) || a[0] - b[0] || a[1] - b[1])[0];
     if (h) moveTo(c, h, 'step'); };
   const range = c => W.range(c);
@@ -540,7 +552,7 @@ function battle(st, record) {
     if (a.allyShield) for (const m of mates(c)) if (dist(m.pos, c.pos) === 1) { m.shield += a.allyShield; E.heals.push({ id: m.id, s: a.allyShield }); }
     if (a.cleanseSelf) cleanse(c);
     if (a.allyHeal) for (const m of [c, ...mates(c)]) if (dist(m.pos, c.pos) <= a.rad) { heal(m, a.allyHeal); }
-    if (a.back) step(c, 'back'); if (a.fwd) step(c, 'fwd');
+    if (a.back) step(c, 'back'); if (a.fwd) step(c, 'fwd'); if (a.then) step(c, a.then);
   }
   function hitObj(c, o, d) { if (st.rule === 'siege' && o.kind === 'tower' || st.rule === 'hunt' && !o.team) d *= 2; o.hp -= d; E.objHits.push({ i: O.indexOf(o), d }); used.obj++;
     if (o.hp <= 0) { o.hp = 0; const D = OBJ[o.kind];

@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v11 — 2026-12-20.** Owner: harder conditions + step after attack (D-103 options 1–2). Done (D-104): 6 enemy-geometry conditions, 26 `then` steps (+3 fwd/back). Random lit 28/33/33% (was 36/40/41), battles unchanged, lazy team still fires ~75% and loses all. Balance 41–56%. Proposed next: no repeat from the same hex / battle cap. Artifact updated.
+
 **GEOMETRY MEASUREMENT — 2026-12-20.** Owner: battles chain too easily, champions stand still; measure before redesign. Done (D-103): conditions too easy (random lights ~40% vs AI 46–49%; foes2/foeAdj near-free); standing still keeps 70–80% of fired abilities but loses 0/200; extra battles mostly from in-battle movement and deaths. Proposed options to owner (harder conditions, "moved this stage"/self-move-after-attack, battle cap); awaiting choice.
 
 **ADR-0008 + .NET 10 — 2026-12-20.** Owner: write ADR, move .NET to 10. Done (D-102): ADR-0008 (PC first, Android next; .NET 10; Android build net9.0; rules lib net10.0;net9.0). Updated CLAUDE.md, technical-preferences, VERSION.md, C# specialist, setup-engine. Test project switched to the .NET 10 pattern and re-verified. Next: port placement rules into Augury.Sim (Migration Plan step 1–2).
