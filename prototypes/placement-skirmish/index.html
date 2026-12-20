@@ -240,7 +240,7 @@ const DEPLOY = {
   hasteAllies: { t: 'allies beside it get +1 initiative this stage' },
   shieldAllies: { t: 'allies beside it get a shield of 3 for this stage' },
   selfShield: { t: 'gets a shield of 4 for this stage' },
-  hookFoe: { t: 'hooks the nearest enemy within 3 one hex toward itself', mv: 1 },
+  hookFoe: { t: 'hooks the nearest enemy within 3 one hex toward itself and chills it (❄️ −2 initiative)', mv: 1 },
   shoveFoe: { t: 'shoves the nearest enemy within 2 one hex away', mv: 1 },
 };
 
@@ -272,13 +272,13 @@ const ITEMS = {
 const A = (name, cond, fx) => ({ name, cond, ...fx });
 const ROSTER = [
   { id: 'anchor', name: 'Anchor', role: 'Top', hp: 20, atk: 2, rng: 1, init: 2, deploy: 'hookFoe', ab: {
-    q: A('Shield Bash', 'behind', { tg: 'near', dmg: 3, stun: 1 }), w: A('Anchor Chain', 'noFoeAdj', { tg: 'near', pull: 2, dmg: 2, root: 1 }),
+    q: A('Shield Bash', 'behind', { tg: 'near', dmg: 3, stun: 1 }), w: A('Anchor Chain', 'side', { tg: 'near', pull: 2, dmg: 2, root: 1 }),
     e: A('Riptide', 'pack', { tg: 'around', rad: 1, dmg: 3, chill: 1 }), r: A('Bastion', ['behind', 'foeAdj'], { tg: 'around', rad: 1, dmg: 4, allyShield: 3 }) } },
   { id: 'bulwark', name: 'Bulwark', role: 'Top', hp: 22, atk: 2, rng: 1, init: 1, deploy: 'selfShield', ab: {
-    q: A('Shove', 'foeAdj', { tg: 'near', dmg: 4, push: 2 }), w: A('Brace', 'side', { tg: 'around', rad: 1, dmg: 3, selfShield: 3 }),
+    q: A('Shove', 'foeAdj', { tg: 'near', dmg: 4, push: 1 }), w: A('Brace', 'side', { tg: 'around', rad: 1, dmg: 3, selfShield: 3 }),
     e: A('Mudslide', 'water', { tg: 'around', rad: 1, dmg: 2, push: 1 }), r: A('Avalanche', ['pack', 'foeAdj'], { tg: 'around', rad: 1, dmg: 4, air: 1 }) } },
   { id: 'thorn', name: 'Thorn', role: 'Top', hp: 16, atk: 3, rng: 1, init: 3, deploy: 'forestBehind', ab: {
-    q: A('Vines', 'side', { tg: 'near', dmg: 3, root: 1 }), w: A('Hook', 'noFoeAdj', { tg: 'near', pull: 2, dmg: 3 }),
+    q: A('Vines', 'side', { tg: 'near', dmg: 3, root: 1 }), w: A('Hook', 'behind', { tg: 'near', pull: 2, dmg: 3 }),
     e: A('Bramble', 'forest', { tg: 'around', rad: 1, dmg: 2, root: 1, poison: 1 }), r: A('Overgrowth', ['forest', 'pack'], { tg: 'allies', rad: 2, heal: 4 }) } },
   { id: 'ember', name: 'Ember', role: 'Jungle', hp: 15, atk: 3, rng: 1, init: 4, deploy: 'fireFront', ab: {
     q: A('Flare', 'foeAdj', { tg: 'near', dmg: 3, burn: 1 }), w: A('Leap', 'behind', { tg: 'low', dash: 2, dmg: 5 }),
@@ -382,10 +382,11 @@ const SPD = { anchor: [4, 6, 5, 2], bulwark: [5, 3, 4, 3], thorn: [5, 6, 3, 1], 
   quartz: [3, 5, 4, 2], hail: [5, 3, 4, 2], dusk: [6, 5, 3, 3], ash: [5, 3, 6, 2], moss: [4, 5, 3, 1],
   talon: [6, 4, 5, 3], mirage: [5, 4, 3, 2], blaze: [4, 5, 3, 2], nimbus: [6, 4, 5, 3] };
 for (const d of ROSTER) KS.forEach((k, i) => { d.ab[k].k = k; d.ab[k].spd = SPD[d.id][i]; });
-// balance (measured, see README): HP and damage (every damaging ability) per champion, on top of the values above
-const TUNE = { anchor: { hp: 12, dmg: 2 }, ash: { hp: 2, dmg: 1 }, blaze: { hp: -2 }, brook: { hp: -9 }, bulwark: { hp: 2, dmg: 1 }, cinder: { hp: -5, dmg: -1 }, dusk: { hp: -7, dmg: -1 }, ember: { hp: 2, dmg: 1 }, fang: { hp: 10, dmg: 1 }, flint: { hp: -5, dmg: -1 }, gale: { hp: -7, dmg: -1 }, gunner: { hp: 10, dmg: 1 }, lens: { hp: 1, dmg: 1 }, mirage: { hp: -4, dmg: -1 }, moss: { hp: 14, dmg: 2 }, nimbus: { hp: -7, dmg: -1 }, oriel: { hp: 3 }, pyra: { hp: -5 }, quartz: { hp: 6, dmg: 1 }, ranger: { hp: 5, dmg: 1 }, reaper: { hp: -5, dmg: -1 }, rime: { hp: -4 }, seer: { hp: -2, dmg: -1 }, shiver: { hp: 10, dmg: 1 }, talon: { hp: -7, dmg: -1 }, thorn: { hp: 12, dmg: 1 }, umbra: { hp: -3, dmg: -1 }, viper: { hp: 7, dmg: 1 }, wisp: { hp: -6, dmg: -1 } };
-const BASE = JSON.parse(JSON.stringify(ROSTER.map(d => ({ id: d.id, hp: d.hp, dmg: KS.map(k => d.ab[k].dmg || 0) }))));
-function retune(T) { for (const b of BASE) { const d = DEF[b.id], t = T[b.id] || {}; d.hp = b.hp + (t.hp || 0); KS.forEach((k, i) => { if (b.dmg[i]) d.ab[k].dmg = Math.max(1, b.dmg[i] + (t.dmg || 0)); }); } }
+// balance (measured, see README): HP, damage (every damaging ability), basic attack and speed (every ability and the champion) per champion, on top of the values above
+const TUNE = { anchor: { hp: 18, dmg: 2 }, ash: { hp: -1, dmg: 1 }, blaze: { dmg: -1 }, brook: { hp: -4, dmg: -1, spd: -1 }, bulwark: { hp: -5 }, cinder: { hp: -5, dmg: -1, spd: -1 }, dusk: { dmg: -2, spd: -1 }, ember: { hp: 2 }, fang: { hp: 12, dmg: 2 }, flint: { hp: -1, dmg: -2 }, gale: { hp: -5, dmg: -2, spd: -1 }, gunner: { hp: 7 }, lens: { hp: 1 }, mirage: { dmg: -1 }, moss: { hp: 16, dmg: 2 }, nimbus: { hp: -2, dmg: -1 }, oriel: { hp: 3 }, pyra: { dmg: -1 }, quartz: { hp: 6, dmg: 1 }, ranger: { hp: 5, dmg: 1 }, reaper: { hp: -6, dmg: -1 }, rime: { hp: -1, dmg: -1 }, seer: { hp: -1, dmg: -1, spd: -1 }, shiver: { hp: 3, dmg: 1 }, talon: { hp: -2, dmg: -2, spd: -1, atk: -1 }, thorn: { hp: 18, dmg: 2 }, umbra: { dmg: -1, spd: -1 }, viper: { hp: 5, dmg: 2 }, wisp: { dmg: -1, spd: -1 } };
+const BASE = JSON.parse(JSON.stringify(ROSTER.map(d => ({ id: d.id, hp: d.hp, atk: d.atk, init: d.init, dmg: KS.map(k => d.ab[k].dmg || 0), spd: KS.map(k => d.ab[k].spd) }))));
+function retune(T) { for (const b of BASE) { const d = DEF[b.id], t = T[b.id] || {}; d.hp = b.hp + (t.hp || 0); d.atk = Math.max(1, b.atk + (t.atk || 0)); d.init = b.init + (t.spd || 0);
+  KS.forEach((k, i) => { if (b.dmg[i]) d.ab[k].dmg = Math.max(1, b.dmg[i] + (t.dmg || 0)); d.ab[k].spd = b.spd[i] + (t.spd || 0); }); } }
 retune(TUNE);
 
 function fxText(a) {
@@ -602,8 +603,10 @@ function draftStep() { const [t] = draftTurn(); if (G.humans.includes(t)) return
 const MAKES = { forestBehind: 'forest', forestSelf: 'forest', waterFront: 'water', hillSelf: 'hill' };
 function terrNeeds(d) { const out = []; KS.forEach(k => { for (const c of conds(d.ab[k].cond)) if (['forest', 'water', 'hill'].includes(c)) out.push({ k, t: c, from: STAGE_K.findIndex(x => x.includes(k)) }); }); return out; }
 const terrCount = (m, t) => m.terr.filter(([, x]) => x === t).length;
-function mapFit(d) { let v = 0; for (const n of terrNeeds(d)) { const c = G.maps.slice(n.from).reduce((s, m) => s + terrCount(m, n.t), 0); v += MAKES[d.deploy] === n.t ? .5 : c ? Math.min(1, c / 4) : -1; } return v; }
-function aiDraft(t) { const opts = draftOptions(); if (G.level[t] === 'easy' || CFG.randomDraft) return pick(opts); return opts.map(d => ({ d, v: mapFit(d) * 1.5 + rng() * 2 })).sort((a, b) => b.v - a.v)[0].d; }
+// how well the three maps suit a champion, 0..1: the share of its terrain needs the maps (or its own deploy) meet. No terrain needs = fits every map
+// (an earlier version summed bonuses, so champions with no terrain needs, such as the fire champions, were almost never drafted).
+function mapFit(d) { const ns = terrNeeds(d); if (!ns.length) return 1; let v = 0; for (const n of ns) { const c = G.maps.slice(n.from).reduce((s, m) => s + terrCount(m, n.t), 0); v += MAKES[d.deploy] === n.t ? 1 : Math.min(1, c / 3); } return v / ns.length; }
+function aiDraft(t) { const opts = draftOptions(); if (G.level[t] === 'easy' || CFG.randomDraft) return pick(opts); return opts.map(d => ({ d, v: mapFit(d) * 2 + rng() * 2 })).sort((a, b) => b.v - a.v)[0].d; }
 function startPlay() {
   if (!HEADLESS) hideTip();
   let id = 0; for (const t of ['A', 'B']) for (const role of ROLES) { const d = DEF[G.draft.picks[t][role]]; const hp = Math.round(d.hp * CFG.hp); G.units.push({ id: id++, team: t, def: d, hp, maxHp: hp, pos: null, dead: false, items: [], st: {} }); }
@@ -680,7 +683,7 @@ function deploy(u, key, note) {
     case 'hillSelf': terr(u.pos, 'hill'); break;
     case 'pushAdj': for (const x of foes.filter(x => dist(x.pos, u.pos) === 1)) { const d0 = dist(u.pos, x.pos), h = DIRS.map(d => add(x.pos, d)).filter(h => dist(h, u.pos) > d0 && !occupied(h) && onBoard(h)).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0]; if (h) x.pos = h; } break;
     case 'hookFoe': { const x = foes.filter(x => dist(x.pos, u.pos) > 1 && dist(x.pos, u.pos) <= 3).sort((a, b) => dist(a.pos, u.pos) - dist(b.pos, u.pos) || a.id - b.id)[0];
-      if (x) { const h = DIRS.map(d => add(x.pos, d)).filter(h => onBoard(h) && !occupied(h) && dist(h, u.pos) < dist(x.pos, u.pos)).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0]; if (h) x.pos = h; } break; }
+      if (x) { const h = DIRS.map(d => add(x.pos, d)).filter(h => onBoard(h) && !occupied(h) && dist(h, u.pos) < dist(x.pos, u.pos)).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0]; if (h) x.pos = h; bump(x, s => { s.chill = Math.min(3, (s.chill || 0) + 2); }); } break; }
     case 'shoveFoe': { const x = nearest(2);
       if (x) { const h = DIRS.map(d => add(x.pos, d)).filter(h => onBoard(h) && !occupied(h) && dist(h, u.pos) > dist(x.pos, u.pos)).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0]; if (h) x.pos = h; } break; }
     case 'curseFoe': { const x = nearest(3); if (x) bump(x, s => { s.curse = 1; }); break; }

@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5, 6 and 7 on 2026-12-20. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–8 on 2026-12-20. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -16,6 +16,20 @@ much easier to learn and every decision is a visible, deliberate one.
 Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install.
 "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
+
+## What version 8 changes (2026-12-20: fair AI draft, 12 HP minimum, second balance pass)
+
+- **Why the AI skipped the fire champions.** The AI drafts by how well the three maps suit a champion. The
+  old score added a bonus for every terrain need (forest, water, hill) the maps met, so a champion with no
+  terrain needs scored 0 and lost to anyone whose terrain was on the maps. Fire champions need fire, which
+  they make themselves, not terrain, so they (and Gale, Reaper, Umbra, Anchor, Seer, Hail) were almost never
+  drafted: Fang 16, Ember 21 picks in 800 matches against Thorn 648. The score is now the share of terrain
+  needs met (no needs = fits every map). Picks now range 157–372 per 800 matches; the least picked are the
+  champions that need hills or water (Bulwark, Gunner, Talon, Flint), which is the intended map fit.
+- **Base HP is at least 12** for every champion (Dusk had 5, Wisp 6). The fragile champions got their HP
+  back and pay for it with less damage, slower abilities (`spd` in `TUNE`) or a weaker basic attack (`atk`).
+- Kit changes: Anchor's hook on placing also chills (−2 initiative) and Anchor Chain needs an ally at its
+  side; Thorn's Hook needs an ally behind; Bulwark's Shove pushes 1 (not 2).
 
 ## What version 7 adds (2026-12-20: 30 champions, first balance pass)
 
@@ -142,6 +156,15 @@ dealt minus taken, deaths weighted by the stages still to come, +1 per lit abili
 whose condition is most likely to hold. About 0.2 s per match headless.
 
 ## Findings
+
+### Version 8 (hard AI, 2026-12-20)
+
+- Random drafts, 2,000 matches on two fresh seed sets: champions **43–59%** (standard deviation 4.1, 22 of 30
+  within 45–55%), with every base HP at least 12. Highest: Shiver 59% (trimmed after the run), Ash 57%,
+  Reaper 57%, Bulwark 56%. Lowest: Moss 43%, Anchor 44%, Seer 44%, Umbra 45%, Thorn 45%.
+- Normal play (the AI drafts for the maps), 800 matches: every champion picked 157–372 times; win rates
+  40–59% (fire champions 48–53%; Flint 40% and Talon 43% on fewer games); comeback 40% (48% from under 20
+  behind, 30% from 20+); first placer 47%; 6.0 deaths per match.
 
 ### Version 7: balance pass (hard AI, random drafts, 4 × 400 matches per step, about 530 games per champion)
 
