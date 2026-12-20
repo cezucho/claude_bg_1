@@ -40,7 +40,7 @@ APK has not run on a phone yet (this container has no KVM, so no emulator): that
    static `.a` archives from `dotnet publish` that the runtime never loads. A small MSBuild target in
    `AndroidTest.csproj` deletes them after publishing, which brings the APKs to 43.4 MB (debug) and
    41.8 MB (release). The rest is mostly the engine (`libgodot_android.so`, ~70 MB unpacked) plus the
-   Mono runtime and base class libraries. For comparison, a GDScript-only Godot APK is roughly 25–30 MB.
+   Mono runtime and base class libraries. A GDScript-only build was not measured here, so the exact .NET overhead is unknown.
    Trimming (`PublishTrimmed`) was not tried: it is risky with Godot's reflection and could not be
    verified without a device.
 4. **The export says it is experimental.** Its log prints *"Exporting to Android when using C#/.NET is
