@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v9 — 2026-12-20.** Owner: add casters to the prototype; then check Godot C# Android export; opinion on landscape vs portrait mobile UI (owner leans landscape: champion icons, HP bars, status icons on the sides; PC shows more text). Done (D-099): KIP + MARLOW subtitle strip, full/key/off, battle calls, first-sight status explanations, placement tips capped by forecast mode; simulate unchanged. Godot C# Android: experimental in 4.6 docs (and 4.7/latest) — recommend a hands-on test export before committing. Artifact updated.
+
 **PLACEMENT PROTOTYPE v8 — 2026-12-20.** Owner: why AI skips fire champs; HP min 12. Done (D-098): mapFit bug (bonus per met terrain need → no-needs champs scored 0; now share of needs met); HP floor 12 with compensation via dmg/spd/atk in TUNE; Anchor hook chills, kit tweaks. Random drafts 43–59% (SD 4.1); AI drafts picks 157–372 (was 16–648), 40–59%. Open: Moss/Anchor/Seer ~43–44%, Flint/Talon low in AI drafts. Artifact updated.
 
 **PLACEMENT PROTOTYPE v7 — 2026-12-20.** Owner: 4 more champions (6 per role, placeholder art), then balance. Done (D-097): Talon, Mirage, Blaze, Nimbus (emoji placeholder portraits via `pic()`); `TUNE` table + `retune()`; kit changes (Wisp, Cinder, Nimbus, Bulwark, Anchor, Moss, Quartz); balance with random drafts: 34–73% → 42–56% (SD 7.3 → 4.0). Open: AI draft rarely picks fire champs; Anchor/Moss/Viper ~42–43%. Artifact updated.

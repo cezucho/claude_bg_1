@@ -17,6 +17,30 @@ Open `index.html` in a browser (it loads the champion art from `../../game/art/`
 "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
 
+## What version 9 adds (2026-12-20: the casters)
+
+Two casters comment in a subtitle strip under the board (and in the log): **KIP** calls the play,
+**MARLOW** explains it and coaches you while you place. The button *Casters: full / key / off* switches
+them (remembered in the browser).
+
+- **During battles** KIP calls kills (and doubles), ultimates, stuns, knock-ups, blind misses, berserk
+  hits on a teammate, objectives and big hits. MARLOW explains every status the first time it appears
+  in a match, broken abilities and burn/poison ticks. Then come stage results, the comeback raise and
+  the match result.
+- **While you place**, MARLOW gives at most one tip per turn and never repeats one: an ability of yours
+  that gets broken in battle 1, a champion with nothing lit, a champion the forecast has falling, the
+  exchange as it stands, and a few general tips in stage 1. Tips stay within your forecast setting:
+  - forecast *off*: general tips only;
+  - *plan*: tips from battle 1 only;
+  - *full*: everything.
+- Each stage starts with its map and rule. If the fallen are returning, MARLOW reminds you that they join
+  from battle 2.
+- *key* keeps the essentials: kills, R casts, stuns, broken abilities, objectives, results, the first
+  sight of each status, the stage rule and the important tips.
+- The casters are pure presentation. They read events and forecasts only, use `Math.random` (never the
+  game's seeded rng) to vary their lines, and stay silent in headless runs, so `simulate()` output is
+  unchanged (checked against version 8).
+
 ## What version 8 changes (2026-12-20: fair AI draft, 12 HP minimum, second balance pass)
 
 - **Why the AI skipped the fire champions.** The AI drafts by how well the three maps suit a champion. The

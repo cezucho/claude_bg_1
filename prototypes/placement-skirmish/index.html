@@ -54,6 +54,13 @@ main { display: grid; grid-template-columns: 310px minmax(0, 1fr) 310px; gap: 12
 .boardwrap { position: relative; background: radial-gradient(ellipse at center, #22324a 0%, #0e1527 75%); border: 1px solid var(--line); border-radius: 14px; }
 svg#board { display: block; width: 100%; height: auto; max-height: calc(100vh - 250px); }
 .mapname { position: absolute; left: 12px; top: 10px; pointer-events: none; font-family: var(--display); font-size: 17px; color: #dfe7ff; } .mapname span { display: block; font: 700 12px 'Nunito'; color: var(--dim); max-width: 330px; }
+.casters { display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; height: 62px; overflow: hidden; } .casters.off { display: none; }
+.casters .cl { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #0b1122e8; border: 1px solid #3b4a6e; border-left: 4px solid var(--gold); border-radius: 10px; padding: 4px 9px; font-size: 13px; line-height: 1.3; color: #e8eeff; box-shadow: 0 2px 10px #0008; animation: clin .25s ease-out; transition: opacity .6s; }
+.casters .cl.m { border-left-color: #7fd6c2; } .casters .cl b.v { font: 700 10.5px 'Nunito'; letter-spacing: .08em; margin-right: 6px; color: var(--gold); } .casters .cl.m b.v { color: #7fd6c2; }
+.casters .cl.hint { border-style: dashed; border-left-style: solid; } .casters .cl.old { opacity: .55; } .casters .cl.gone { opacity: 0; }
+@keyframes clin { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+.log .c { color: #b9c7e6; font-style: italic; }
+@media (max-width: 640px) { .casters { height: 42px; } .casters .cl { font-size: 11.5px; padding: 3px 7px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .casters .cl:not(:last-child) { display: none; } }
 .mapinfo { font-size: 12.5px; color: var(--dim); padding: 0 6px; } .mapinfo:empty { display: none; } .mapinfo b { color: #dfe7ff; }
 .prompt { display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; flex-wrap: wrap; } .prompt p { margin: 0; flex: 1; min-width: 240px; }
 .queue { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; background: #070b16d9; border: 1px solid var(--line); border-radius: 12px; padding: 5px 8px; min-height: 46px; }
@@ -92,12 +99,13 @@ svg#board { display: block; width: 100%; height: auto; max-height: calc(100vh - 
   <h1>Augury <small>placement prototype</small></h1>
   <div class="stages" id="stages"></div>
   <div class="nex"><span class="tl A">Blue</span><div class="nbar A"><i id="nA"></i><b id="nAv"></b></div><div class="nbar B"><i id="nB"></i><b id="nBv"></b></div><span class="tl B">Red</span></div>
-  <div class="tools"><button id="b-play">New: play vs AI</button><button id="b-watch">Watch AI vs AI</button><select id="b-level" aria-label="AI level"><option value="easy">AI: easy</option><option value="medium">AI: medium</option><option value="hard">AI: hard</option></select><button id="b-fc" class="on">Forecast: on</button><button id="b-speed">Speed: normal</button><button id="b-rules">Rules</button></div>
+  <div class="tools"><button id="b-play">New: play vs AI</button><button id="b-watch">Watch AI vs AI</button><select id="b-level" aria-label="AI level"><option value="easy">AI: easy</option><option value="medium">AI: medium</option><option value="hard">AI: hard</option></select><button id="b-fc" class="on">Forecast: on</button><button id="b-speed">Speed: normal</button><button id="b-cast">Casters: full</button><button id="b-rules">Rules</button></div>
 </header>
 <main>
   <section class="side A" id="side-A"></section>
   <section class="centre">
     <div class="boardwrap"><svg id="board" role="img" aria-label="Hex board"></svg><div class="mapname" id="mapname"></div></div>
+    <div class="casters" id="casters" aria-live="polite"></div>
     <div class="queue" id="queue"></div>
     <div class="mapinfo" id="mapinfo"></div>
     <div class="prompt"><p id="prompt"></p><div id="btns"></div></div>
@@ -586,7 +594,7 @@ function newMatch(mode, seed) {
     const terr = Object.entries(M.terr).flatMap(([t, hs]) => hs.map(h => [K(h), t])), blocked = new Set([...M.walls, ...M.objs.map(o => o.pos)].map(K));
     if (rng() < .6) { const ok = EXTRA.filter(([, h]) => !blocked.has(K(h)) && !blocked.has(K(mirror(h))) && !terr.some(([k]) => k === K(h))); if (ok.length) { const [t, h] = pick(ok); for (const x of pair(h)) terr.push([K(x), t]); } }   // one random extra terrain pair
     G.maps.push({ id, rule: MAP_RULE[id], name: M.name, t: M.t, objs: M.objs, walls: M.walls, terr: terr.filter(([k]) => !blocked.has(k)) }); }
-  render(); draftStep();
+  castReset(); render(); draftStep();
 }
 // ── the draft: one ban each (not from the same role), then picks A B B A A B B A A B, one per role ──
 const draftTurn = () => G.draft.order[G.draft.i];
@@ -641,6 +649,7 @@ function setupStage(s) {
   if (s === 2 && G.raised) G.first = G.raised;   // raising costs: the raiser places first and the other team gets 1 more AP
   G.ap = { A: CFG.ap[s], B: CFG.ap[s] }; G.ap[other(G.first)] += CFG.secondAp; if (s === 2 && G.raised) G.ap[other(G.raised)] += CFG.raiseAp; G.turn = G.first; G.phase = 'place';
   logLine('s', `Stage ${s + 1}: ${m.name}. ${s ? 'Re-place your champions' : 'Place your champions'}; ${STAGE_K[s].map(k => k.toUpperCase()).join(' ')} are unlocked. ${TEAMN[G.first]} goes first.`);
+  if (!HEADLESS) castStageStart();
   for (const t of ['A', 'B']) checkDone(t);
   if (G.done[G.turn]) G.turn = other(G.turn);
   turnStep();
@@ -716,7 +725,7 @@ function act(team, u, h) {   // u null = done (stages 2-3)
   if (G.done.A && G.done.B) return startBattle();
   G.turn = G.done[other(team)] ? team : other(team); turnStep();
 }
-function turnStep() { render(); if (G.phase !== 'place') return; if (!G.humans.includes(G.turn)) later(() => { const m = aiChoose(G.turn); act(G.turn, m && m.u, m && m.h); }, HEADLESS ? 0 : 450); }
+function turnStep() { if (!HEADLESS && G.phase === 'place' && G.humans.includes(G.turn)) castTip(); render(); if (G.phase !== 'place') return; if (!G.humans.includes(G.turn)) later(() => { const m = aiChoose(G.turn); act(G.turn, m && m.u, m && m.h); }, HEADLESS ? 0 : 450); }
 // ── the battles ──
 function startBattle() {
   G.phase = 'battle'; const res = battle(stateOf(), true); G.res = res;
@@ -729,9 +738,9 @@ function stepAnim() {
   if (!UI.anim) return; UI.anim.i++;
   if (UI.anim.i >= UI.anim.ev.length) { UI.anim = null; return endBattle(); }
   const e = UI.anim.ev[UI.anim.i], who = e.actor != null ? G.units[e.actor].def.name : e.name;
-  if (e.k === 'battle') { logLine('s', `— ${e.name} —${e.text.length ? ' ' + e.text.join(' · ') : ''}`); render(); UI.timer = setTimeout(stepAnim, (e.n > 1 ? 1300 : 800) * (UI.speed === 'fast' ? .45 : 1)); return; }
+  if (e.k === 'battle') { logLine('s', `— ${e.name} —${e.text.length ? ' ' + e.text.join(' · ') : ''}`); castEvent(e); render(); UI.timer = setTimeout(stepAnim, (e.n > 1 ? 1300 : 800) * (UI.speed === 'fast' ? .45 : 1)); return; }
   logLine(e.team || 's', `${who}: ${KS.includes(e.k) ? `<b>${e.k.toUpperCase()} ${e.name}</b>` : e.name}${e.hits.length ? ' → ' + e.hits.map(x => `${G.units[x.id].def.name} −${x.d}`).join(', ') : ''}${e.objHits.length ? ` (${e.objHits.map(x => '−' + x.d).join(', ')})` : ''}${e.heals.length ? ' · ' + e.heals.map(x => `${G.units[x.id].def.name} ${x.g ? '+' + x.g : 'shield ' + x.s}`).join(', ') : ''}${e.text.length ? ' · ' + e.text.join(' · ') : ''}`);
-  render(); UI.timer = setTimeout(stepAnim, (e.k === 'idle' ? 250 : KS.includes(e.k) ? 1000 : 700) * (UI.speed === 'fast' ? .45 : 1));
+  castEvent(e); render(); UI.timer = setTimeout(stepAnim, (e.k === 'idle' ? 250 : KS.includes(e.k) ? 1000 : 700) * (UI.speed === 'fast' ? .45 : 1));
 }
 function endBattle() {
   const res = G.res; for (const r of res.units) { const u = G.units[r.id]; u.hp = r.hp; u.dead = r.dead; u.pos = r.dead ? null : r.pos; }
@@ -744,6 +753,7 @@ function endBattle() {
   logLine('s', `Stage ${G.stage + 1} over${mult > 1 ? ' (stakes doubled)' : ''}: nexus Blue −${res.loss.A * mult}, Red −${res.loss.B * mult}${w ? `; ${TEAMN[w]} win the stage: ${TEAMN[other(w)]} −${bonus} more` : ''}`);
   G.phase = G.stage === 2 ? 'over' : 'stageEnd';   // all three stages are always played; the higher nexus wins
   if (G.phase === 'over') G.winner = G.nexus.A > G.nexus.B ? 'A' : G.nexus.B > G.nexus.A ? 'B' : (aliveHp('A') >= aliveHp('B') ? 'A' : 'B');
+  if (!HEADLESS) castStageEnd(w, res, mult);
   render();
   if (HEADLESS && G.phase === 'stageEnd') advance();
 }
@@ -758,7 +768,7 @@ function raiseStep() { if (G.raised || G.raiseI >= 2) return armory(2); const t 
   if (G.humans.includes(t)) return render(); decideRaise(t, aiRaise(t)); }
 function decideRaise(t, yes) { if (G.phase !== 'raise' || G.raiseOrder[G.raiseI] !== t) return;
   if (yes) { G.raised = t; logLine(t, `${TEAMN[t]} <b>raise the stakes</b>: stage 3 counts double`); } else logLine(t, `${TEAMN[t]} do not raise`);
-  G.raiseI++; raiseStep(); }
+  if (!HEADLESS) castRaise(t, yes); G.raiseI++; raiseStep(); }
 const comingHp = t => G.units.filter(u => u.team === t).reduce((s, u) => s + (u.dead ? (CFG.respawn ? Math.ceil(u.maxHp * CFG.respawn) : 0) : u.hp), 0);   // the fallen return for stage 3
 function aiRaise(t) { const d = G.nexus[t] - G.nexus[other(t)], hp = comingHp(t) / Math.max(1, comingHp(other(t)));   // raise when the board favours it: more HP standing
   return CFG.raiseAi === 'old' ? (d < 0 ? d <= -6 : d <= 10 && hp >= 1.15) : hp >= (d < 0 ? 1.05 : 1.2); }
@@ -811,6 +821,93 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const sv = html => { const w = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); w.innerHTML = html.trim(); return w.firstElementChild; };
 function logLine(cls, html) { if (!HEADLESS) G.log.push({ cls, html }); }
+// ═════ THE CASTERS (v9): KIP calls the play, MARLOW explains it and coaches the human while placing. Pure presentation:
+// they only read events and forecasts, never the game rng, and stay silent in HEADLESS runs, so simulate() is unchanged.
+// Modes: full (everything), key (kills, R, stuns, broken abilities, objectives, stage results, first sight of each
+// status, the stage rule, the most useful placement tip), off. ═════
+const CAST = { mode: 'full', seen: new Set(), said: new Set(), turn: null };
+try { const m = localStorage.getItem('augury-place-cast'); if (['full', 'key', 'off'].includes(m)) CAST.mode = m; } catch (e) { }
+const oneOf = a => a[Math.floor(Math.random() * a.length)];   // variety only: Math.random, never the game rng
+const cnm = u => `<b>${esc(u.def.name)}</b>`;
+const ctn = t => `<b style="color:var(--${t === 'A' ? 'a' : 'b'})">${TEAMN[t]}</b>`;
+const clist = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+function castReset() { CAST.seen = new Set(); CAST.said = new Set(); CAST.turn = null; const b = !HEADLESS && document.getElementById('casters'); if (b) b.innerHTML = ''; }
+function talk(v, html, tier = 'full', tip = false) {
+  if (HEADLESS || !G || CAST.mode === 'off' || (CAST.mode === 'key' && tier !== 'key')) return;
+  const V = v === 'm' ? 'MARLOW' : 'KIP'; logLine('c', `${V}: ${html}`);
+  const box = document.getElementById('casters'); if (!box) return;
+  const d = document.createElement('div'); d.className = `cl ${v}${tip ? ' hint' : ''}`; d.innerHTML = `<b class="v">${V}</b>${html}`; box.appendChild(d);
+  while (box.children.length > 2) box.firstChild.remove();
+  [...box.children].forEach((c, i, a) => c.classList.toggle('old', i < a.length - 1));
+  setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 650); }, (tip ? 11000 : 6500) * (UI.speed === 'fast' ? .6 : 1));
+}
+// one battle event as it is animated: at most one line from each voice
+function castEvent(e) {
+  const U = G.units, who = e.actor != null ? U[e.actor] : null, k = [], m = [];
+  const byName = n => U.find(u => u.def.name === n), champ = t => !/^(Blue|Red) /.test(t);
+  const fell = e.text.filter(t => / falls$/.test(t) && champ(t)).map(t => t.replace(/ falls$/, ''));
+  if (e.k === 'battle') {
+    const back = e.text.filter(t => / joins the fight$/.test(t)).map(t => `<b>${esc(t.replace(/ joins the fight$/, ''))}</b>`);
+    if (back.length) k.push([`${clist(back)} ${back.length > 1 ? 'are' : 'is'} back in the fight!`, 'key']);
+    else if (e.n === 1) k.push([oneOf(['Here we go — battle one!', 'Everyone is in position. Battle one!', 'The board is set. Let\'s fight!']), 'full']);
+    else k.push([oneOf([`Battle ${e.n}! Whoever's left goes again.`, `Into battle ${e.n}.`, `Battle ${e.n} — the cooldowns are spent, now it's down to what's left.`]), 'full']);
+    const dot = e.text.filter(t => / (burns|takes poison)$/.test(t)).map(t => `<b>${esc(t.replace(/ (burns|takes poison)$/, ''))}</b>`);
+    if (dot.length) m.push([`Burn and poison tick before anyone acts: ${clist(dot)}.`, 'full']);
+  } else if (e.k === 'skip') {
+    const air = e.st && e.st[0] && e.st[0].k === 'air';
+    k.push([air ? oneOf([`${cnm(who)} ${e.ic} is still in the air — no action!`, `${cnm(who)} ${e.ic} is knocked up and loses the turn!`]) : oneOf([`${cnm(who)} ${e.ic} is stunned — that turn is gone!`, `${e.ic} ${cnm(who)} can't move — stunned!`]), 'key']);
+  } else if (e.k === 'miss') {
+    k.push([oneOf([`${e.ic} ${cnm(who)} swings blind — and misses!`, `${cnm(who)} ${e.ic} can't see a thing. Whiff!`]), 'key']);
+    m.push(['The ability isn\'t spent, mind you — blind only burns the attack.', 'full']);
+  } else if (who) {
+    if (e.broken) m.push([CAST.said.has('broken') ? `${cnm(who)}'s ${e.broken.toUpperCase()} is broken — its target moved first.` : `${cnm(who)}'s ${e.broken.toUpperCase()} ${esc(who.def.ab[e.broken].name)} is broken: a faster champion changed the board before it could fire, so it's just a basic attack. Speed decides who shapes the board.`, 'key']), CAST.said.add('broken');
+    if (e.text.some(t => / is berserk/.test(t)) && e.hits.some(h => U[h.id].team === who.team)) k.push([`${cnm(who)} is berserk and hits its own teammate! 😡`, 'key']);
+    if (fell.length) { const fl = fell.map(n => `<b>${esc(n)}</b>`);
+      k.push([fell.length > 1 ? `${cnm(who)} takes down ${clist(fl)} — a double!` : oneOf([`${cnm(who)} takes down ${fl[0]}!`, `${fl[0]} goes down to ${cnm(who)}!`, `And that's ${fl[0]} gone — ${cnm(who)} with the kill!`]), 'key']); }
+    else if (e.k === 'r') k.push([oneOf([`Ultimate! ${cnm(who)} unleashes <b>${esc(e.name)}</b>!`, `There's the R from ${cnm(who)} — <b>${esc(e.name)}</b>!`]), 'key']);
+    else { const big = e.hits.reduce((a, h) => h.d > a.d ? h : a, { d: 0 }); if (big.d >= 7) k.push([oneOf([`Huge hit: ${big.d} into ${cnm(U[big.id])}!`, `${cnm(who)} lands ${big.d} on ${cnm(U[big.id])}. Ouch.`]), 'full']); }
+  } else if (fell.length) k.push([`${clist(fell.map(n => `<b>${esc(n)}</b>`))} ${fell.length > 1 ? 'go' : 'goes'} down!`, 'key']);
+  for (const t of e.text) { const s = t.match(/^(Blue|Red) slay the (.+)$/), o = t.match(/^(Blue|Red) (.+) falls$/);
+    if (s) k.unshift([`${ctn(s[1] === 'Blue' ? 'A' : 'B')} slay the <b>${esc(s[2])}</b>!`, 'key']);
+    if (o) k.unshift([`The ${ctn(o[1] === 'Blue' ? 'A' : 'B')} <b>${esc(o[2])}</b> falls!`, 'key']); }
+  for (const s of e.st || []) if (STAT[s.k] && !CAST.seen.has(s.k)) { CAST.seen.add(s.k); m.unshift([`${STAT[s.k].ic} <b>${STAT[s.k].name}</b> — ${esc(STAT[s.k].t)}.`, 'key']); break; }   // first sight of each status: the implicit tutorial
+  const best = a => a.find(x => x[1] === 'key') || a[0];
+  const kb = best(k), mb = best(m); if (kb) talk('k', ...kb); if (mb) talk('m', ...mb);
+}
+function castStageStart() {
+  const m = G.maps[G.stage], R = RULES[m.rule];
+  talk('k', `Stage ${G.stage + 1}: <b>${esc(m.name)}</b>.${G.stage === 2 && G.raised ? ' And it counts double!' : ''}`, 'full');
+  talk('m', `${R.ic} <b>${R.name}</b> here — ${esc(R.t)}`, 'key');
+  const back = G.units.filter(u => u.back === G.stage && !u.dead);
+  if (back.length) talk('m', `The fallen return with half HP and join from battle 2: ${clist(back.map(cnm))}.`, 'full');
+}
+function castStageEnd(w, res, mult) {
+  const h = G.hist[G.hist.length - 1];
+  talk('k', w ? (h.slain && G.maps[G.stage].rule === 'hunt' ? `${ctn(w)} take the monster — and the stage with it!` : oneOf([`${ctn(w)} take stage ${G.stage + 1}!`, `Stage ${G.stage + 1} goes to ${ctn(w)}!`])) : `Stage ${G.stage + 1} ends level.`, 'key');
+  if (G.phase === 'over') { const a = G.nexus.A, b = G.nexus.B; const lo = G.nexus[other(G.winner)]; talk('k', lo <= 0 ? `That's the match — the ${ctn(other(G.winner))} nexus is destroyed, ${ctn(G.winner)} win!` : `That's the match — ${ctn(G.winner)} win, ${G.nexus[G.winner]} to ${lo} on the nexus!`, 'key'); return; }
+  talk('m', `Nexus this stage: ${ctn('A')} −${h.loss.A}, ${ctn('B')} −${h.loss.B}${h.bonus ? `, plus ${h.bonus} for losing the stage` : ''}.`, 'full');
+  if (G.stage === 1 && CFG.raise) { const d = G.nexus.A - G.nexus.B; if (d) { const t = d > 0 ? 'B' : 'A'; talk('m', `${ctn(t)} are ${Math.abs(d)} behind. They get first say on raising the stakes — stage 3 can count double.`, 'key'); } }
+}
+function castRaise(t, yes) {
+  if (yes) { talk('k', `${ctn(t)} raise the stakes! Stage 3 counts double!`, 'key'); talk('m', `The price: ${ctn(t)} place first, and ${ctn(other(t))} get ${CFG.raiseAp} more AP.`, 'full'); }
+  else talk('k', `${ctn(t)} ${oneOf(['keep it steady — no raise.', 'pass on the raise.'])}`, 'full');
+}
+// a tip for the human whose turn it is to place; it never shows more than that player's forecast setting allows
+function castTip() {
+  const T = G.turn, key = `${G.stage}:${T}:${G.moved.size}:${G.ap[T]}`; if (CAST.turn === key) return; CAST.turn = key;
+  const mode = fcMode(), tips = [];
+  if (mode !== 'off') { const f = battle(stateOf(), true), es = f.ev, b2 = es.findIndex(e => e.k === 'battle' && e.n === 2), b1 = b2 < 0 ? es : es.slice(0, b2);
+    for (const e of b1) if (e.broken && G.units[e.actor].team === T) { const u = G.units[e.actor]; tips.push([`b:${u.id}:${e.broken}`, `Careful: ${cnm(u)}'s ${e.broken.toUpperCase()} gets broken in battle 1 — someone faster moves its target first. Shift it, or shield the line.`, 'key']); }
+    for (const u of G.units.filter(u => u.team === T && u.pos && !u.dead)) { const mine = b1.filter(e => e.actor === u.id); if (mine.length && mine.every(e => e.k === 'b'))
+      tips.push([`n:${u.id}`, `${cnm(u)} has nothing lit — it only basic-attacks in battle 1. The ability cards show which hexes light each letter.`, 'full']); }
+    if (mode === 'full') { for (const r of f.units) { const u = G.units[r.id]; if (u.team === T && r.dead && !u.dead) tips.push([`d:${u.id}`, `The forecast has ${cnm(u)} falling this stage. Pull it back or put a body in front.`, 'key']); }
+      const lo = f.loss[T], hi = f.loss[other(T)]; if (G.moved.size > 1) tips.push([`l:${lo}:${hi}`, lo < hi ? `As it stands you win the exchange: you lose ${lo}, they lose ${hi}.` : `As it stands you're losing the exchange: you lose ${lo}, they lose ${hi}.`, 'full']); } }
+  if (G.stage === 0 && !CAST.said.has('g1')) tips.push(['g1', 'Every letter has its own ⚡ speed: faster abilities fire first, and they can move a target before a slower one fires.', 'full']);
+  if (G.stage === 0 && G.moved.size >= 2) tips.push(['g2', 'Deploy effects fire the moment you place — a hook, a push, a burning hex. Placing second lets you answer.', 'full']);
+  if (G.stage > 0) tips.push(['g3', 'Moving a champion already on the board costs AP too. You can also stop early with Done placing.', 'full']);
+  const pick = tips.find(t => t[2] === 'key' && !CAST.said.has(t[0])) || tips.find(t => !CAST.said.has(t[0]));
+  if (pick) { CAST.said.add(pick[0]); if (pick[0] === 'g1') CAST.said.add('g1'); talk('m', pick[1], pick[2], true); }
+}
 const HEXR = 52, SQ3 = Math.sqrt(3);
 const px = ([q, r]) => [HEXR * SQ3 * (q + r / 2), -HEXR * 1.5 * r];
 const hexPts = (cx, cy, s = 1) => Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 180 * (60 * k - 30); return `${(cx + HEXR * s * Math.cos(a)).toFixed(1)},${(cy + HEXR * s * Math.sin(a)).toFixed(1)}`; }).join(' ');
@@ -820,7 +917,7 @@ function render() {
   document.getElementById('b-level').value = UI.level;
   for (const t of ['A', 'B']) { const v = Math.max(0, G.nexus[t]); document.getElementById('n' + t).style.width = `${100 * v / NEXUS}%`; document.getElementById(`n${t}v`).textContent = G.nexus[t]; }
   document.getElementById('b-fc').textContent = `Forecast: ${{ off: 'off', full: 'full', plan: 'plan' }[fcMode()]}`; document.getElementById('b-fc').classList.toggle('on', UI.fc);
-  document.getElementById('b-speed').textContent = `Speed: ${UI.speed}`;
+  document.getElementById('b-speed').textContent = `Speed: ${UI.speed}`; document.getElementById('b-cast').textContent = `Casters: ${CAST.mode}`; document.getElementById('b-cast').classList.toggle('on', CAST.mode !== 'off'); document.getElementById('casters').classList.toggle('off', CAST.mode === 'off');
   renderSide('A'); renderSide('B'); renderBoard(); renderPrompt(); renderLog(); renderOverlay();
 }
 const badgeSvg = (ics, cx, cy) => { if (!ics.length) return ''; const w = 19, x0 = cx - (ics.length * w) / 2, y = cy + HEXR * .78;
@@ -1026,6 +1123,7 @@ document.getElementById('b-play').addEventListener('click', () => newMatch('play
 document.getElementById('b-watch').addEventListener('click', () => newMatch('watch'));
 document.getElementById('b-fc').addEventListener('click', () => { UI.fc = !UI.fc; render(); });
 document.getElementById('b-level').addEventListener('change', e => { UI.level = e.target.value; try { localStorage.setItem('augury-place-level', UI.level); } catch (x) { } if (G && G.mode === 'play') G.level.B = UI.level; render(); });
+document.getElementById('b-cast').addEventListener('click', () => { CAST.mode = { full: 'key', key: 'off', off: 'full' }[CAST.mode]; try { localStorage.setItem('augury-place-cast', CAST.mode); } catch (x) { } if (CAST.mode === 'off') document.getElementById('casters').innerHTML = ''; render(); });
 document.getElementById('b-speed').addEventListener('click', () => { UI.speed = UI.speed === 'normal' ? 'fast' : 'normal'; render(); });
 document.getElementById('b-rules').addEventListener('click', () => { UI.rules = true; render(); });
 document.addEventListener('pointerdown', e => { UI.touchMode = e.pointerType === 'touch'; }, true);
