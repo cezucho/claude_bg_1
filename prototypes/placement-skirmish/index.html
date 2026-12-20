@@ -66,7 +66,8 @@ svg#board { display: block; width: 100%; height: auto; max-height: calc(100vh - 
 .box { background: var(--panel); border: 2px solid #5c4a2a; border-radius: 16px; padding: 16px; width: min(1100px, 100%); display: flex; flex-direction: column; gap: 10px; }
 .box h2 { font-family: var(--display); font-weight: 400; margin: 0; font-size: 26px; color: var(--gold); } .box p { margin: 0; color: var(--dim); }
 .box h3 { font-family: var(--display); font-weight: 400; margin: 6px 0 0; color: #fff; }
-.dgrid { display: flex; flex-direction: column; gap: 6px; } .rrow { display: grid; grid-template-columns: 80px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
+.dgrid { display: flex; flex-direction: column; gap: 6px; } .rrow { display: grid; grid-template-columns: 64px repeat(6, minmax(0, 1fr)); gap: 5px; align-items: stretch; } .theme { display: block; font-size: 12px; letter-spacing: 1px; } .theme i { font-style: normal; }
+.stl { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; } .stl span { font-size: 11px; background: #3a1d2a; border: 1px solid #7a3550; border-radius: 6px; padding: 0 5px; }
 .rlab { font-family: var(--display); color: var(--gold); align-self: center; }
 .tile { position: relative; border: 2px solid var(--line); border-radius: 12px; padding: 5px; background: linear-gradient(160deg, #2b3760f2, #172038f2); display: flex; gap: 7px; align-items: center; min-width: 0; }
 .tile img { width: 46px; height: 46px; object-fit: cover; object-position: top; border-radius: 8px; } .tile b { font-family: var(--display); font-weight: 400; font-size: 16px; } .tile span { display: block; font-size: 11px; color: var(--dim); }
@@ -82,7 +83,7 @@ svg#board { display: block; width: 100%; height: auto; max-height: calc(100vh - 
 @media (max-width: 640px) { header, main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   header { gap: 8px; } header h1 { font-size: 20px; } .stages { flex-wrap: wrap; } .tools { margin-left: 0; } .tools button { padding: 6px 9px; font-size: 12px; }
   .nbar { width: 110px; } .rrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); } .rrow .rlab { grid-column: 1 / -1; }
-  .tile { flex-direction: column; text-align: center; gap: 3px; } .tile img { width: 42px; height: 42px; } .tile span { display: none; } .tile b { font-size: 14px; }
+  .tile { flex-direction: column; text-align: center; gap: 3px; } .tile img { width: 42px; height: 42px; } .tile span { display: none; } .tile b { font-size: 14px; } .tile span.theme { display: block; }
   .items { grid-template-columns: 1fr; } .box { padding: 12px; } .overlay { padding: 10px max(8px, env(safe-area-inset-left, 0px)); } .mapname span { display: none; } svg#board { max-height: none; } .sum { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -135,7 +136,26 @@ const KS = ['q', 'w', 'e', 'r'];
 const STAGE_K = [['q', 'w'], ['q', 'w', 'e'], ['q', 'w', 'e', 'r']];   // abilities unlocked in each stage
 const PRIORITY = ['r', 'e', 'w', 'q'];                                // with several lit, the champion fires the first of these
 const CFG = { ap: [9, 6, 6], secondAp: 1, apWeight: .2, hp: 1.4, litW: 1, bonus: [5, 5, 10], raise: true, raiseAp: 1, respawn: .5, late: true, lossW: [1, 1, .6], heal: 0, bounty: [0, 0, 0], order: 'leader', speeds: true, raiseAi: 'hp', tieFirst: true, levels: null };   // bonus: taken off the nexus of the team that loses a stage            // action points per stage (measured, see README); the AI's price of an AP
-const MAX_BATTLES = 5, DEATH_COST = 4, NEXUS = 120, FIRE = 2, SNARE = 2, BLESS = 2;
+const MAX_BATTLES = 5, DEATH_COST = 4, NEXUS = 120, FIRE = 2, SNARE = 2, BLESS = 2, BURN = 2;
+// ── statuses: shown as icons on the board and the cards; all end with the stage ──
+const STAT = {
+  burn: { ic: '🔥', name: 'Burning', short: 'BURN', t: `takes ${BURN} at the start of every battle this stage; standing in water puts it out` },
+  poison: { ic: '☠️', name: 'Poisoned', short: 'POISON', t: 'takes 1 per stack (3 at most) at the start of every battle this stage, and cannot be healed' },
+  stun: { ic: '💫', name: 'Stunned', short: 'STUN', t: 'loses its next action' },
+  air: { ic: '🌪️', name: 'Airborne', short: 'AIRBORNE', t: 'knocked up: loses its next action, and melee champions cannot hit it until it lands' },
+  blind: { ic: '🙈', name: 'Blinded', short: 'BLIND', t: 'its next attack misses (the ability is not spent)' },
+  berserk: { ic: '😡', name: 'Berserk', short: 'BERSERK', t: 'its next action is a basic attack +2 on the nearest champion, friend or foe' },
+  silence: { ic: '🔇', name: 'Silenced', short: 'SILENCE', t: 'its next action is a basic attack (the ability is not spent)' },
+  chill: { ic: '❄️', name: 'Chilled', short: 'CHILL', t: '−1 initiative per stack (3 at most) this stage' },
+  root: { ic: '⚓', name: 'Rooted', short: 'ROOT', t: 'cannot be moved this stage' },
+  curse: { ic: '🧿', name: 'Cursed', short: 'CURSE', t: 'takes +1 from every hit this stage' },
+  mark: { ic: '🎯', name: 'Marked', short: 'MARK', t: 'its next hit taken deals +3' },
+};
+const STAT_KEYS = ['burn', 'poison', 'stun', 'air', 'blind', 'berserk', 'silence', 'chill', 'root', 'curse', 'mark'];
+// the statuses a unit (or a battle snapshot of it) carries, as [key, count]
+const statusesOf = u => { const s = u.st || {}; return [['burn', u.burn ?? s.burn], ['poison', u.poison ?? s.poison], ['stun', u.stunned], ['air', u.air], ['blind', u.blind ?? s.blind], ['berserk', u.berserk],
+  ['silence', u.silence ?? s.silence], ['chill', u.chill ?? s.chill], ['root', u.rooted], ['curse', u.curse ?? s.curse], ['mark', u.mark ?? s.mark]].filter(x => x[1]); };
+const statusIcons = u => statusesOf(u).map(([k, n]) => STAT[k].ic + (typeof n === 'number' && n > 1 && (k === 'poison' || k === 'chill') ? n : ''));
 
 // ── conditions: one short rule each, with an icon. W is the world a condition reads (the battle or the board) ──
 const COND = {
@@ -165,7 +185,7 @@ const condHtml = (x, ok) => conds(x).map(k => `<span class="cond ${ok ? 'ok' : '
 // ── terrain (from the map, or made by deploys) and hex effects (fire, snares, blessings), for one stage ──
 const TERR = { forest: { ic: '🌲', t: 'Forest: enemies more than 1 hex away cannot target a champion standing here.', col: '#1f4a2a' },
   water: { ic: '💧', t: 'Water: some abilities and items need it.', col: '#1b3f66' }, hill: { ic: '⛰️', t: 'Hill: +1 range for a champion standing here.', col: '#5a4426' } };
-const HAZ = { fire: { ic: '🔥', t: `Fire: a champion standing here when a battle starts, or moved onto it, takes ${FIRE}.` },
+const HAZ = { fire: { ic: '🔥', t: `Fire: a champion standing here when a battle starts, or moved onto it, catches fire (🔥 burning: ${BURN} at the start of every battle this stage; water puts it out).` },
   snare: { ic: '🪤', t: `Snare: the first enemy to start a battle here or be moved onto it is rooted and takes ${SNARE}.` },
   bless: { ic: '✨', t: `Blessing: an ally starting a battle here heals ${BLESS}.` } };
 
@@ -211,7 +231,12 @@ const DEPLOY = {
   pushAdj: { t: 'pushes every enemy beside it 1 hex away' },
   curseFoe: { t: 'curses the nearest enemy within 3: it takes +1 from every hit this stage' },
   markFoe: { t: 'marks the nearest enemy within 4: its next hit taken deals +3' },
-  slowFoe: { t: 'slows the nearest enemy within 3: −2 initiative this stage' },
+  slowFoe: { t: 'chills the nearest enemy within 3: ❄️ −2 initiative this stage' },
+  chillAdj: { t: 'chills every enemy beside it: ❄️ −2 initiative this stage' },
+  burnAdj: { t: 'sets every enemy beside it burning 🔥' },
+  poisonFoe: { t: 'poisons the nearest enemy within 3 ☠️' },
+  blindFoe: { t: 'blinds the nearest enemy within 3 🙈: its first attack misses' },
+  silenceFoe: { t: 'silences the nearest enemy within 2 🔇: its first action is a basic attack' },
   hasteAllies: { t: 'allies beside it get +1 initiative this stage' },
   shieldAllies: { t: 'allies beside it get a shield of 3 for this stage' },
   selfShield: { t: 'gets a shield of 4 for this stage' },
@@ -234,10 +259,12 @@ const ITEMS = {
   cowl: { name: 'Shadow Cowl', ic: '🌑', cond: 'alone', t: '+3 damage', fx: { dmg: 3 } },
   core: { name: 'Ultimate Core', ic: '💠', cond: 'none', t: 'its R deals (or heals) 4 more', fx: { rDmg: 4 }, r: 1 },
   crystal: { name: 'Focus Crystal', ic: '🔮', cond: 'none', t: 'its R needs only its first condition', fx: { rEasy: 1 }, r: 1 },
+  venom: { name: 'Venom Vial', ic: '🧪', cond: 'alone', t: 'its hits poison the target ☠️', fx: { poison: 1 } },
+  flask: { name: 'Purifying Flask', ic: '⚗️', cond: 'water', t: 'at the start of each battle, removes its harmful statuses', fx: { purify: 1 } },
   shock: { name: 'Shock Gauntlet', ic: '💥', cond: 'foeAdj', t: 'its hits push the target 1 hex away', fx: { push: 1 } },
 };
 
-// ── champions: 15, three per role. Each ability has one condition (R: two). Effects: dmg, splash (also every
+// ── champions: 26, five or six per role. Each ability has one condition (R: two). Effects: dmg, splash (also every
 // enemy beside the target), behind (the enemy just past it), push/pull/dash n, stun (loses its next action),
 // root (cannot be moved this stage), heal, shield, swap, back / fwd (a step after acting), n (up to n enemies),
 // fetch (pulls the ally beside itself), ignite (sets the target hexes on fire). tg: near, low (lowest HP), far,
@@ -249,55 +276,95 @@ const ROSTER = [
     e: A('Brace', 'pack', { tg: 'allies', rad: 1, shield: 3 }), r: A('Bastion', ['behind', 'foeAdj'], { tg: 'around', rad: 1, dmg: 4, allyShield: 3 }) } },
   { id: 'bulwark', name: 'Bulwark', role: 'Top', hp: 22, atk: 2, rng: 1, init: 1, deploy: 'selfShield', ab: {
     q: A('Shove', 'foeAdj', { tg: 'near', dmg: 4, push: 2 }), w: A('Brace', 'side', { tg: 'around', rad: 1, dmg: 3, selfShield: 3 }),
-    e: A('Mudslide', 'water', { tg: 'around', rad: 1, dmg: 2, push: 1 }), r: A('Avalanche', ['pack', 'foeAdj'], { tg: 'around', rad: 2, dmg: 3, stun: 1 }) } },
+    e: A('Mudslide', 'water', { tg: 'around', rad: 1, dmg: 2, push: 1 }), r: A('Avalanche', ['pack', 'foeAdj'], { tg: 'around', rad: 2, dmg: 3, air: 1 }) } },
   { id: 'thorn', name: 'Thorn', role: 'Top', hp: 16, atk: 3, rng: 1, init: 3, deploy: 'forestBehind', ab: {
     q: A('Vines', 'side', { tg: 'near', dmg: 3, root: 1 }), w: A('Hook', 'noFoeAdj', { tg: 'near', pull: 2, dmg: 3 }),
-    e: A('Bramble', 'forest', { tg: 'around', rad: 1, dmg: 3, root: 1 }), r: A('Overgrowth', ['forest', 'pack'], { tg: 'allies', rad: 2, heal: 4 }) } },
+    e: A('Bramble', 'forest', { tg: 'around', rad: 1, dmg: 2, root: 1, poison: 1 }), r: A('Overgrowth', ['forest', 'pack'], { tg: 'allies', rad: 2, heal: 4 }) } },
   { id: 'ember', name: 'Ember', role: 'Jungle', hp: 15, atk: 3, rng: 1, init: 4, deploy: 'fireFront', ab: {
-    q: A('Flare', 'foeAdj', { tg: 'near', dmg: 4 }), w: A('Leap', 'behind', { tg: 'low', dash: 2, dmg: 5 }),
-    e: A('Ignite', 'fire', { tg: 'near', dmg: 4, splash: 1, ignite: 1 }), r: A('Inferno', ['alone', 'foeAdj'], { tg: 'around', rad: 1, dmg: 6, ignite: 1 }) } },
+    q: A('Flare', 'foeAdj', { tg: 'near', dmg: 3, burn: 1 }), w: A('Leap', 'behind', { tg: 'low', dash: 2, dmg: 5 }),
+    e: A('Ignite', 'fire', { tg: 'near', dmg: 4, splash: 1, ignite: 1 }), r: A('Inferno', ['alone', 'foeAdj'], { tg: 'around', rad: 1, dmg: 5, burn: 1, ignite: 1 }) } },
   { id: 'viper', name: 'Viper', role: 'Jungle', hp: 13, atk: 4, rng: 1, init: 5, deploy: 'forestSelf', ab: {
-    q: A('Ambush', 'alone', { tg: 'near', dash: 1, dmg: 5 }), w: A('Backstab', 'foeHurt', { tg: 'low', dash: 2, dmg: 6 }),
-    e: A('Shadowstep', 'forest', { tg: 'low', dash: 3, dmg: 4, back: 1 }), r: A('Execute', ['deep', 'foeHurt'], { tg: 'low', dash: 3, dmg: 9 }) } },
+    q: A('Ambush', 'alone', { tg: 'near', dash: 1, dmg: 4, poison: 1 }), w: A('Backstab', 'foeHurt', { tg: 'low', dash: 2, dmg: 6 }),
+    e: A('Shadowstep', 'forest', { tg: 'low', dash: 3, dmg: 3, poison: 2, back: 1 }), r: A('Execute', ['deep', 'foeHurt'], { tg: 'low', dash: 3, dmg: 9 }) } },
   { id: 'fang', name: 'Fang', role: 'Jungle', hp: 16, atk: 3, rng: 1, init: 4, deploy: 'hasteAllies', ab: {
-    q: A('Claw', 'foeAdj', { tg: 'near', dmg: 3, fwd: 1 }), w: A('Pounce', 'side', { tg: 'near', dash: 2, dmg: 4, stun: 1 }),
+    q: A('Claw', 'foeAdj', { tg: 'near', dmg: 3, fwd: 1 }), w: A('Pounce', 'side', { tg: 'near', dash: 2, dmg: 4, air: 1 }),
     e: A('Howl', 'pack', { tg: 'around', rad: 1, dmg: 3 }), r: A('Frenzy', ['deep', 'foeAdj'], { tg: 'around', rad: 1, dmg: 5 }) } },
   { id: 'lens', name: 'Lens', role: 'Mid', hp: 11, atk: 3, rng: 3, init: 3, deploy: 'hillSelf', ab: {
-    q: A('Beam', 'front', { tg: 'near', dmg: 3, behind: 1 }), w: A('Prism', 'noFoeAdj', { tg: 'near', n: 2, dmg: 3 }),
+    q: A('Beam', 'front', { tg: 'near', dmg: 3, behind: 1 }), w: A('Prism', 'noFoeAdj', { tg: 'near', n: 2, dmg: 2, blind: 1 }),
     e: A('Focus', 'hill', { tg: 'far', r: 4, dmg: 5 }), r: A('Lance', ['hill', 'front'], { tg: 'near', r: 4, dmg: 6, behind: 1 }) } },
   { id: 'rime', name: 'Rime', role: 'Mid', hp: 13, atk: 3, rng: 3, init: 2, deploy: 'slowFoe', ab: {
-    q: A('Frostbolt', 'home', { tg: 'near', dmg: 3, root: 1 }), w: A('Freeze', 'front', { tg: 'near', dmg: 3, stun: 1 }),
+    q: A('Frostbolt', 'home', { tg: 'near', dmg: 3, chill: 2 }), w: A('Freeze', 'front', { tg: 'near', dmg: 3, stun: 1 }),
     e: A('Chill', 'water', { tg: 'near', dmg: 2, push: 1, root: 1 }), r: A('Blizzard', ['front', 'foes2'], { tg: 'near', dmg: 4, splash: 1, stun: 1 }) } },
   { id: 'pyra', name: 'Pyra', role: 'Mid', hp: 12, atk: 3, rng: 2, init: 3, deploy: 'fireFoe', ab: {
     q: A('Fireball', 'noFoeAdj', { tg: 'near', dmg: 3, splash: 1 }), w: A('Blast', 'behind', { tg: 'near', dmg: 5, push: 1 }),
-    e: A('Kindle', 'fire', { tg: 'near', n: 2, dmg: 3, ignite: 1 }), r: A('Meteor', ['foes2', 'behind'], { tg: 'low', r: 3, dmg: 7, splash: 1, ignite: 1 }) } },
+    e: A('Kindle', 'fire', { tg: 'near', n: 2, dmg: 2, burn: 1 }), r: A('Meteor', ['foes2', 'behind'], { tg: 'low', r: 3, dmg: 7, splash: 1, ignite: 1 }) } },
   { id: 'ranger', name: 'Ranger', role: 'Bottom', hp: 12, atk: 3, rng: 3, init: 4, deploy: 'snareFront', ab: {
     q: A('Volley', 'noFoeAdj', { tg: 'near', n: 2, dmg: 2 }), w: A('Snipe', 'front', { tg: 'far', r: 4, dmg: 5 }),
     e: A('Trapline', 'forest', { tg: 'near', dmg: 3, root: 1 }), r: A('Arrow Rain', ['side', 'foes2'], { tg: 'near', n: 4, dmg: 4 }) } },
   { id: 'gunner', name: 'Gunner', role: 'Bottom', hp: 15, atk: 4, rng: 2, init: 2, deploy: 'pushAdj', ab: {
-    q: A('Buckshot', 'foeAdj', { tg: 'near', dmg: 4, push: 1, back: 1 }), w: A('Cannon', 'behind', { tg: 'near', dmg: 6, push: 1 }),
+    q: A('Buckshot', 'foeAdj', { tg: 'near', dmg: 4, push: 1, back: 1 }), w: A('Cannon', 'behind', { tg: 'near', dmg: 5, air: 1 }),
     e: A('Grapeshot', 'hill', { tg: 'around', rad: 2, dmg: 2 }), r: A('Barrage', ['pack', 'noFoeAdj'], { tg: 'around', rad: 3, dmg: 3 }) } },
   { id: 'flint', name: 'Flint', role: 'Bottom', hp: 13, atk: 4, rng: 3, init: 3, deploy: 'markFoe', ab: {
     q: A('Headshot', 'side', { tg: 'low', dmg: 5 }), w: A('Kickback', 'foeAdj', { tg: 'near', dmg: 5, back: 1 }),
     e: A('Quickdraw', 'hill', { tg: 'near', n: 2, dmg: 3 }), r: A('Deadeye', ['side', 'noFoeAdj'], { tg: 'low', r: 4, n: 2, dmg: 6 }) } },
   { id: 'oriel', name: 'Oriel', role: 'Support', hp: 14, atk: 2, rng: 2, init: 2, deploy: 'blessAround', ab: {
-    q: A('Mend', 'front', { tg: 'allyLow', r: 2, heal: 4 }), w: A('Rescue', 'noFoeAdj', { tg: 'allyLow', r: 3, shield: 4, fetch: 1 }),
-    e: A('Blessing', 'pack', { tg: 'allies', rad: 1, shield: 3 }), r: A('Halo', ['pack', 'home'], { tg: 'allies', rad: 2, heal: 5 }) } },
+    q: A('Mend', 'front', { tg: 'allyLow', r: 2, heal: 4 }), w: A('Rescue', 'noFoeAdj', { tg: 'allyLow', r: 3, shield: 4, fetch: 1, cleanse: 1 }),
+    e: A('Blessing', 'pack', { tg: 'allies', rad: 1, shield: 3 }), r: A('Halo', ['pack', 'home'], { tg: 'allies', rad: 2, heal: 5, cleanse: 1 }) } },
   { id: 'seer', name: 'Seer', role: 'Support', hp: 13, atk: 2, rng: 3, init: 3, deploy: 'shoveFoe', ab: {
-    q: A('Hex', 'front', { tg: 'near', dmg: 2, stun: 1 }), w: A('Displace', 'foes2', { tg: 'near', r: 2, dmg: 2, swap: 1 }),
-    e: A('Mind Spike', 'alone', { tg: 'near', n: 2, dmg: 3 }), r: A('Nightfall', ['front', 'foes2'], { tg: 'around', rad: 2, dmg: 2, stun: 1 }) } },
+    q: A('Hex', 'front', { tg: 'near', dmg: 2, berserk: 1 }), w: A('Displace', 'foes2', { tg: 'near', r: 2, dmg: 2, swap: 1 }),
+    e: A('Mind Spike', 'alone', { tg: 'near', n: 2, dmg: 2, silence: 1 }), r: A('Nightfall', ['front', 'foes2'], { tg: 'around', rad: 2, dmg: 2, stun: 1 }) } },
   { id: 'brook', name: 'Brook', role: 'Support', hp: 16, atk: 3, rng: 2, init: 1, deploy: 'waterFront', ab: {
     q: A('Ward', 'side', { tg: 'allyLow', r: 2, shield: 5 }), w: A('Wave', 'water', { tg: 'around', rad: 1, dmg: 2, push: 1 }),
-    e: A('Spring', 'pack', { tg: 'allyLow', r: 2, heal: 4 }), r: A('Tide', ['water', 'foeAdj'], { tg: 'around', rad: 2, dmg: 2, push: 1, allyHeal: 3 }) } },
+    e: A('Spring', 'pack', { tg: 'allyLow', r: 2, heal: 4, cleanse: 1 }), r: A('Tide', ['water', 'foeAdj'], { tg: 'around', rad: 2, dmg: 2, push: 1, allyHeal: 3 }) } },
+  { id: 'cinder', name: 'Cinder', role: 'Top', hp: 19, atk: 3, rng: 1, init: 2, deploy: 'burnAdj', ab: {
+    q: A('Magma Punch', 'foeAdj', { tg: 'near', dmg: 3, burn: 1 }), w: A('Magma Hook', 'noFoeAdj', { tg: 'near', pull: 2, dmg: 2, burn: 1 }),
+    e: A('Scorch', 'fire', { tg: 'around', rad: 1, dmg: 3, ignite: 1 }), r: A('Eruption', ['foeAdj', 'hurt'], { tg: 'around', rad: 2, dmg: 4, burn: 1 }) } },
+  { id: 'gale', name: 'Gale', role: 'Top', hp: 17, atk: 3, rng: 1, init: 4, deploy: 'pushAdj', ab: {
+    q: A('Gust', 'foeAdj', { tg: 'near', dmg: 3, push: 1 }), w: A('Uplift', 'side', { tg: 'near', dmg: 3, air: 1 }),
+    e: A('Slipstream', 'alone', { tg: 'low', dash: 2, dmg: 4, back: 1 }), r: A('Tempest', ['foes2', 'front'], { tg: 'around', rad: 1, dmg: 4, air: 1 }) } },
+  { id: 'reaper', name: 'Reaper', role: 'Top', hp: 18, atk: 3, rng: 1, init: 3, deploy: 'silenceFoe', ab: {
+    q: A('Scythe', 'foeAdj', { tg: 'near', dmg: 4, drain: 1 }), w: A('Reap', 'hurt', { tg: 'around', rad: 1, dmg: 3, drain: 1 }),
+    e: A('Soul Rend', 'foeHurt', { tg: 'low', dash: 1, dmg: 5 }), r: A('Final Harvest', ['foeHurt', 'foeAdj'], { tg: 'low', dash: 2, dmg: 8, drain: 1 }) } },
+  { id: 'shiver', name: 'Shiver', role: 'Jungle', hp: 15, atk: 3, rng: 1, init: 4, deploy: 'chillAdj', ab: {
+    q: A('Chill Claw', 'foeAdj', { tg: 'near', dmg: 3, chill: 2 }), w: A('Ice Fang', 'behind', { tg: 'near', dash: 2, dmg: 4, root: 1 }),
+    e: A('Frost Pounce', 'water', { tg: 'low', dash: 2, dmg: 4, stun: 1 }), r: A('Glacial Rush', ['deep', 'foes2'], { tg: 'around', rad: 1, dmg: 4, stun: 1 }) } },
+  { id: 'wisp', name: 'Wisp', role: 'Jungle', hp: 12, atk: 3, rng: 2, init: 5, deploy: 'blindFoe', ab: {
+    q: A('Flash', 'alone', { tg: 'near', dmg: 2, blind: 1 }), w: A('Blink Strike', 'foeHurt', { tg: 'low', dash: 2, dmg: 4, silence: 1 }),
+    e: A('Glimmer', 'forest', { tg: 'near', n: 2, dmg: 2, blind: 1 }), r: A('Sunbeam', ['alone', 'deep'], { tg: 'near', r: 3, dmg: 6, behind: 1, blind: 1 }) } },
+  { id: 'umbra', name: 'Umbra', role: 'Mid', hp: 12, atk: 3, rng: 3, init: 3, deploy: 'curseFoe', ab: {
+    q: A('Shade Bolt', 'home', { tg: 'near', dmg: 3, blind: 1 }), w: A('Blight', 'noFoeAdj', { tg: 'near', n: 2, dmg: 2, poison: 1 }),
+    e: A('Madness', 'foes2', { tg: 'near', dmg: 2, berserk: 1 }), r: A('Eclipse', ['foes2', 'behind'], { tg: 'near', n: 3, dmg: 3, silence: 1 }) } },
+  { id: 'quartz', name: 'Quartz', role: 'Mid', hp: 15, atk: 3, rng: 2, init: 2, deploy: 'shieldAllies', ab: {
+    q: A('Shard', 'front', { tg: 'near', dmg: 3, root: 1 }), w: A('Refraction', 'pack', { tg: 'allies', rad: 1, shield: 3 }),
+    e: A('Crystal Spike', 'hill', { tg: 'near', dmg: 4, behind: 1 }), r: A('Prism Lance', ['pack', 'foes2'], { tg: 'near', r: 3, dmg: 5, behind: 1, blind: 1 }) } },
+  { id: 'hail', name: 'Hail', role: 'Bottom', hp: 12, atk: 3, rng: 3, init: 3, deploy: 'slowFoe', ab: {
+    q: A('Ice Arrow', 'noFoeAdj', { tg: 'near', dmg: 3, chill: 2 }), w: A('Hailstorm', 'side', { tg: 'near', dmg: 2, splash: 1, chill: 1 }),
+    e: A('Frostbite', 'foeHurt', { tg: 'low', dmg: 4, stun: 1 }), r: A('Deep Freeze', ['behind', 'foes2'], { tg: 'near', n: 3, dmg: 3, stun: 1 }) } },
+  { id: 'dusk', name: 'Dusk', role: 'Bottom', hp: 12, atk: 4, rng: 2, init: 4, deploy: 'poisonFoe', ab: {
+    q: A('Venom Dart', 'alone', { tg: 'low', dmg: 2, poison: 2 }), w: A('Smoke Step', 'foeAdj', { tg: 'near', dmg: 3, blind: 1, back: 1 }),
+    e: A('Toxic Cloud', 'forest', { tg: 'around', rad: 2, dmg: 1, poison: 1 }), r: A('Night Hunt', ['alone', 'foeHurt'], { tg: 'low', dash: 2, dmg: 6, poison: 2 }) } },
+  { id: 'ash', name: 'Ash', role: 'Support', hp: 13, atk: 3, rng: 2, init: 3, deploy: 'hasteAllies', ab: {
+    q: A('Kindle', 'front', { tg: 'near', dmg: 2, burn: 1 }), w: A('Fan the Flames', 'fire', { tg: 'near', n: 2, dmg: 2, ignite: 1 }),
+    e: A('Cauterize', 'pack', { tg: 'allyLow', r: 2, heal: 4, cleanse: 1 }), r: A('Phoenix Dance', ['behind', 'pack'], { tg: 'allies', rad: 2, heal: 5, cleanse: 1 }) } },
+  { id: 'moss', name: 'Moss', role: 'Support', hp: 17, atk: 2, rng: 1, init: 1, deploy: 'forestSelf', ab: {
+    q: A('Root Snare', 'foeAdj', { tg: 'near', dmg: 2, root: 1 }), w: A('Barkskin', 'side', { tg: 'allies', rad: 1, shield: 3 }),
+    e: A('Spore Burst', 'forest', { tg: 'around', rad: 1, dmg: 1, poison: 2 }), r: A('Grove', ['side', 'forest'], { tg: 'allies', rad: 2, heal: 4, shield: 2, cleanse: 1 }) } },
 ];
 const DEF = Object.fromEntries(ROSTER.map(d => [d.id, d]));
+// the statuses a champion deals (its abilities and what it does when placed), for the draft
+const DEP_STAT = { fireFront: 'burn', fireFoe: 'burn', burnAdj: 'burn', snareFront: 'root', slowFoe: 'chill', chillAdj: 'chill', poisonFoe: 'poison', blindFoe: 'blind', silenceFoe: 'silence', curseFoe: 'curse', markFoe: 'mark' };
+const themeOf = d => { const ks = new Set(); for (const a of Object.values(d.ab)) for (const k of STAT_KEYS) if (a[k] || (k === 'burn' && a.ignite)) ks.add(k); if (DEP_STAT[d.deploy]) ks.add(DEP_STAT[d.deploy]);
+  if (Object.values(d.ab).some(a => a.cleanse)) ks.add('clean'); return STAT_KEYS.filter(k => ks.has(k)).concat(ks.has('clean') ? ['clean'] : []); };
+const themeHtml = d => `<span class="theme">${themeOf(d).map(k => k === 'clean' ? '<i title="cleanses">✨</i>' : `<i title="${STAT[k].name}">${STAT[k].ic}</i>`).join('')}</span>`;
 const ROLES = ['Top', 'Jungle', 'Mid', 'Bottom', 'Support'];
 const TEAMN = { A: 'Blue', B: 'Red' };
 // Each ability has its own speed (initiative): a quick, weak Q can act before the enemy's slow R and break its geometry.
 // A champion with nothing to fire acts at its own initiative (its basic attack).
 const SPD = { anchor: [4, 6, 5, 2], bulwark: [5, 3, 4, 3], thorn: [5, 6, 3, 1], ember: [4, 5, 3, 2], viper: [6, 3, 5, 1], fang: [4, 6, 3, 4],
   lens: [3, 4, 2, 5], rime: [4, 6, 5, 3], pyra: [3, 5, 4, 2], ranger: [5, 2, 6, 3], gunner: [4, 2, 3, 1], flint: [2, 5, 6, 4],
-  oriel: [3, 6, 5, 1], seer: [7, 5, 3, 4], brook: [6, 4, 2, 3] };
+  oriel: [3, 6, 5, 1], seer: [7, 5, 3, 4], brook: [6, 4, 2, 3],
+  cinder: [4, 5, 3, 1], gale: [6, 4, 5, 2], reaper: [3, 4, 5, 2], shiver: [5, 3, 4, 2], wisp: [7, 5, 4, 3], umbra: [4, 3, 5, 2],
+  quartz: [3, 5, 4, 2], hail: [5, 3, 4, 2], dusk: [6, 5, 3, 3], ash: [5, 3, 6, 2], moss: [4, 5, 3, 1] };
 for (const d of ROSTER) KS.forEach((k, i) => { d.ab[k].k = k; d.ab[k].spd = SPD[d.id][i]; });
 
 function fxText(a) {
@@ -306,8 +373,9 @@ function fxText(a) {
   if (a.dash) out.push(`dashes up to ${a.dash} to`); if (a.pull) out.push(`pulls (from up to ${a.pull} past its range)`);
   if (a.n) out.push(`hits up to ${a.n} enemies`); else if (a.dmg) out.push(`hits ${tg}`); else out.push(tg);
   if (a.dmg) out.push(`for ${a.dmg}`); if (a.splash) out.push('and every enemy beside it'); if (a.behind) out.push('and the enemy just past it');
-  if (a.push) out.push(`, pushes ${a.push}`); if (a.stun) out.push(', stuns'); if (a.root) out.push(', roots'); if (a.swap) out.push(', trades places with it'); if (a.ignite) out.push(', sets their hexes on fire');
-  if (a.heal) out.push(`: heals ${a.heal}`); if (a.shield) out.push(`: shield ${a.shield}`); if (a.fetch) out.push(', pulls it beside itself');
+  if (a.push) out.push(`, pushes ${a.push}`); if (a.stun) out.push(', 💫 stuns'); if (a.root) out.push(', ⚓ roots'); if (a.burn) out.push(', 🔥 sets it burning'); if (a.poison) out.push(`, ☠️ poisons${a.poison > 1 ? ' ×' + a.poison : ''}`);
+  if (a.air) out.push(', 🌪️ knocks it airborne'); if (a.blind) out.push(', 🙈 blinds'); if (a.berserk) out.push(', 😡 drives it berserk'); if (a.silence) out.push(', 🔇 silences'); if (a.chill) out.push(`, ❄️ chills ${a.chill}`); if (a.drain) out.push(', heals itself for the damage'); if (a.swap) out.push(', trades places with it'); if (a.ignite) out.push(', sets their hexes on fire');
+  if (a.cleanse) out.push(': ✨ cleanses its statuses'); if (a.heal) out.push(`${a.cleanse ? ',' : ':'} heals ${a.heal}`); if (a.shield) out.push(`: shield ${a.shield}`); if (a.fetch) out.push(', pulls it beside itself');
   if (a.selfShield) out.push(`; shields itself ${a.selfShield}`); if (a.allyShield) out.push(`; shields allies beside it ${a.allyShield}`); if (a.allyHeal) out.push(`; heals allies within ${a.rad} for ${a.allyHeal}`);
   if (a.back) out.push(', then steps back'); if (a.fwd) out.push(', then steps forward');
   return out.join(' ').replace(/ ,/g, ',').replace(/ :/g, ':');
@@ -332,7 +400,7 @@ const litKeys = (c, W, ks) => ks.filter(k => condOk(c, abCond(c, k), W));
 // ═════════════ the battles of a stage (deterministic) ═════════════
 // st: { units, objs, walls (Set), terrain (Map), hexFx (Map), stage, first }. Returns the end state, events, losses.
 function battle(st, record) {
-  const U = st.units.filter(u => !u.dead && u.pos).map(u => ({ ...u, pos: [...u.pos], st: { ...u.st }, items: [...(u.items || [])], shield: u.st.shield || 0, stunned: false, rooted: false, late: !!CFG.late && u.back === st.stage }));
+  const U = st.units.filter(u => !u.dead && u.pos).map(u => ({ ...u, pos: [...u.pos], st: { ...u.st }, items: [...(u.items || [])], shield: u.st.shield || 0, stunned: false, rooted: false, burn: !!u.st.burn, poison: u.st.poison || 0, blind: !!u.st.blind, silence: !!u.st.silence, chill: u.st.chill || 0, air: false, berserk: false, late: !!CFG.late && u.back === st.stage }));
   const O = st.objs.map(o => ({ ...o, pos: [...o.pos] })), walls = st.walls, ks = STAGE_K[st.stage];
   const terrain = new Map(st.terrain), hexFx = new Map([...st.hexFx].map(([k, v]) => [k, { ...v }]));
   const W = world(U, terrain, hexFx);
@@ -340,10 +408,10 @@ function battle(st, record) {
   const live = () => U.filter(u => !u.dead && !u.late);   // the returning fallen (late) join at battle 2
   const unitAt = h => U.find(u => !u.dead && same(u.pos, h)), objAt = h => O.find(o => o.hp > 0 && same(o.pos, h));
   const free = h => onBoard(h) && !walls.has(K(h)) && !unitAt(h) && !objAt(h);
-  const targetable = (c, x) => !(terrain.get(K(x.pos)) === 'forest' && dist(x.pos, c.pos) > 1);   // forest: cover from range
+  const targetable = (c, x) => !(terrain.get(K(x.pos)) === 'forest' && dist(x.pos, c.pos) > 1) && !(x.air && c.def.rng <= 1);   // forest: cover from range; airborne: out of melee reach
   const foes = c => W.foes(c).filter(x => targetable(c, x)), mates = c => W.mates(c);
   const usedAb = new Set();
-  const snap = () => ({ units: U.map(u => ({ id: u.id, pos: u.pos && [...u.pos], hp: u.hp, dead: u.dead, late: u.late, shield: u.shield, stunned: u.stunned, rooted: u.rooted })), objs: O.map(o => ({ hp: o.hp })), used: [...usedAb], fx: [...hexFx].map(([k, v]) => [k, { ...v }]) });
+  const snap = () => ({ units: U.map(u => ({ id: u.id, pos: u.pos && [...u.pos], hp: u.hp, dead: u.dead, late: u.late, burn: u.burn, poison: u.poison, air: u.air, blind: u.blind, berserk: u.berserk, silence: u.silence, chill: u.chill, curse: u.st.curse, mark: u.st.mark, shield: u.shield, stunned: u.stunned, rooted: u.rooted })), objs: O.map(o => ({ hp: o.hp })), used: [...usedAb], fx: [...hexFx].map(([k, v]) => [k, { ...v }]) });
   const landing = (c, t) => DIRS.map(d => add(t.pos, d)).filter(free).sort((a, b) => dist(a, c.pos) - dist(b, c.pos) || a[0] - b[0] || a[1] - b[1])[0] || null;
   const pullSpot = (c, t) => DIRS.map(d => add(c.pos, d)).filter(free).sort((a, b) => dist(a, t.pos) - dist(b, t.pos) || a[0] - b[0] || a[1] - b[1])[0] || null;
   let E = null, slain = null;
@@ -351,8 +419,16 @@ function battle(st, record) {
     const s = Math.min(x.shield, d); x.shield -= s; x.hp -= d - s; E.hits.push({ id: x.id, d });
     if (x.hp <= 0) { x.hp = 0; x.dead = true; x.diedAt = [...x.pos]; deaths[x.team]++; E.text.push(`${x.def.name} falls`); } };
   const fxAt = h => hexFx.get(K(h)) || (hexFx.set(K(h), {}), hexFx.get(K(h)));
+  const heal = (x, n) => { if (x.dead || n <= 0) return 0; if (x.poison) { if (x.hp < x.maxHp) E.text.push(`${x.def.name} is poisoned: no healing`); return 0; } const g = Math.min(n, x.maxHp - x.hp); x.hp += g; if (g) E.heals.push({ id: x.id, g }); return g; };
+  const afflict = (x, k, n = 1) => { if (x.dead) return;   // put a status on a champion; shown as a big icon on the board
+    if (k === 'burn') { if (x.burn) return; if (terrain.get(K(x.pos)) === 'water') { E.text.push(`${x.def.name} is in water: the fire goes out`); return; } x.burn = true; }
+    else if (k === 'poison' || k === 'chill') { const v = Math.min(3, x[k] + n); if (v === x[k]) return; x[k] = v; }
+    else if (k === 'stun') x.stunned = true; else if (k === 'root') x.rooted = true; else x[k] = true;
+    (E.st || (E.st = [])).push({ id: x.id, k }); used['s_' + k] = (used['s_' + k] || 0) + 1; E.text.push(`${x.def.name}: ${STAT[k].name.toLowerCase()}`); };
+  const cleanse = x => { const had = statusesOf(x).some(([k]) => k !== 'mark'); x.burn = x.blind = x.silence = x.berserk = x.air = x.stunned = x.rooted = false; x.poison = x.chill = 0; x.st.curse = 0;
+    if (had) { E.text.push(`${x.def.name} is cleansed`); (E.st || (E.st = [])).push({ id: x.id, k: 'clean' }); } };
   const enter = x => { const f = hexFx.get(K(x.pos)); if (!f || x.dead) return;   // hazards when moved onto a hex
-    if (f.fire) { E.text.push(`${x.def.name} burns`); hurt(x, FIRE, null); used.haz++; }
+    if (f.fire && !x.burn) { afflict(x, 'burn'); used.haz++; }
     if (f.snare && f.snare !== x.team && !x.dead) { x.rooted = true; delete f.snare; E.text.push(`${x.def.name} is snared`); hurt(x, SNARE, null); used.haz++; } };
   const moveTo = (x, h, kind) => { E.moves.push({ id: x.id, from: [...x.pos], to: [...h], kind }); x.pos = [...h]; enter(x); };
   const push = (src, x, n) => { for (let i = 0; i < n && !x.dead; i++) { if (x.rooted) return; const d0 = dist(src.pos, x.pos);
@@ -366,7 +442,7 @@ function battle(st, record) {
   const range = c => W.range(c);
   function targets(c, a) {
     const base = a.r ?? range(c);
-    if (a.tg === 'allyLow') { const xs = [c, ...mates(c)].filter(x => dist(x.pos, c.pos) <= base && (a.heal ? x.hp < x.maxHp : true) && !(a.fetch && x === c));
+    if (a.tg === 'allyLow') { const xs = [c, ...mates(c)].filter(x => dist(x.pos, c.pos) <= base && (a.heal ? x.hp < x.maxHp && (!x.poison || a.cleanse) : true) && !(a.fetch && x === c));
       xs.sort((x, y) => x.hp / x.maxHp - y.hp / y.maxHp || x.id - y.id); return xs.length ? [xs[0]] : null; }
     if (a.tg === 'allies') { const xs = [c, ...mates(c)].filter(x => dist(x.pos, c.pos) <= a.rad); return xs.some(x => x.hp < x.maxHp) || a.shield ? xs : null; }
     if (a.tg === 'around') { const xs = W.foes(c).filter(x => dist(x.pos, c.pos) <= a.rad); return xs.length ? xs : null; }
@@ -378,8 +454,8 @@ function battle(st, record) {
   }
   const activeItems = c => (c.items || []).map(id => ITEMS[id]).filter(it => condOk(c, it.cond, W));
   function afterHit(c, x, it) {   // item effects on each enemy hit
-    if (x.dead) return; for (const i of it) { if (i.fx.ignite) fxAt(x.pos).fire = 1; if (i.fx.pull && dist(x.pos, c.pos) > 1 && !x.rooted) { const h = pullSpot(c, x); if (h && dist(h, c.pos) < dist(x.pos, c.pos)) moveTo(x, h, 'pull'); } if (i.fx.push) push(c, x, i.fx.push); } }
-  function lifeSteal(c, it, dealt) { const l = it.reduce((s, i) => s + (i.fx.life || 0), 0); if (l && dealt && !c.dead) { const g = Math.min(Math.ceil(dealt * l), c.maxHp - c.hp); c.hp += g; if (g) E.heals.push({ id: c.id, g }); } }
+    if (x.dead) return; for (const i of it) { if (i.fx.ignite) fxAt(x.pos).fire = 1; if (i.fx.poison) afflict(x, 'poison', i.fx.poison); if (i.fx.pull && dist(x.pos, c.pos) > 1 && !x.rooted) { const h = pullSpot(c, x); if (h && dist(h, c.pos) < dist(x.pos, c.pos)) moveTo(x, h, 'pull'); } if (i.fx.push) push(c, x, i.fx.push); } }
+  function lifeSteal(c, it, dealt) { const l = it.reduce((s, i) => s + (i.fx.life || 0), 0); if (l && dealt && !c.dead) { heal(c, Math.ceil(dealt * l)); } }
   function cast(c, a, it) {
     let ts = targets(c, a); const rb = a.k === 'r' ? it.reduce((s, i) => s + (i.fx.rDmg || 0), 0) : 0, base = a.r ?? range(c), t = ts[0], bonus = it.reduce((s, i) => s + (i.fx.dmg || 0), 0) + rb;
     E.k = a.k; E.name = a.name; used[a.k]++; if (it.length) used.items++;
@@ -388,23 +464,24 @@ function battle(st, record) {
     if (a.fetch && dist(t.pos, c.pos) > 1 && !t.rooted) { const h = pullSpot(c, t); if (h) moveTo(t, h, 'pull'); }
     if (a.swap && !t.rooted && !c.rooted && !c.dead) { const p = [...c.pos], q = [...t.pos]; moveTo(c, q, 'swap'); moveTo(t, p, 'swap'); }
     if (c.dead) return;
-    if (a.tg === 'allyLow' || a.tg === 'allies') { for (const x of ts) { if (a.heal) { const g = Math.min(a.heal + rb, x.maxHp - x.hp); x.hp += g; if (g) E.heals.push({ id: x.id, g }); } if (a.shield) { x.shield += a.shield; E.heals.push({ id: x.id, s: a.shield }); } } return; }
+    if (a.tg === 'allyLow' || a.tg === 'allies') { for (const x of ts) { if (a.cleanse) cleanse(x); if (a.heal) { heal(x, a.heal + rb); } if (a.shield) { x.shield += a.shield; E.heals.push({ id: x.id, s: a.shield }); } } return; }
     if (a.splash) for (const y of W.foes(c)) if (y !== t && dist(y.pos, t.pos) === 1 && !ts.includes(y)) ts = [...ts, y];
     if (a.behind && t) { const d = [t.pos[0] - c.pos[0], t.pos[1] - c.pos[1]], n = dist(t.pos, c.pos), unit = DIRS.find(v => v[0] * n === d[0] && v[1] * n === d[1]);
       if (unit) { const y = unitAt(add(t.pos, unit)); if (y && y.team !== c.team && !ts.includes(y)) ts = [...ts, y]; } }
     let dealt = 0;
     for (const x of ts) { if (x.dead) continue; const h0 = x.hp; hurt(x, a.dmg + bonus, c); dealt += h0 - Math.max(0, x.hp); if (a.ignite) fxAt(x.diedAt || x.pos).fire = 1; if (x.dead) continue;
-      if (a.stun) { x.stunned = true; E.text.push(`${x.def.name} is stunned`); } if (a.root) x.rooted = true; if (a.push) push(c, x, a.push); afterHit(c, x, it); }
-    lifeSteal(c, it, dealt);
+      for (const k of ['stun', 'root', 'burn', 'air', 'blind', 'berserk', 'silence']) if (a[k]) afflict(x, k); if (a.poison) afflict(x, 'poison', a.poison); if (a.chill) afflict(x, 'chill', a.chill); if (a.push) push(c, x, a.push); afterHit(c, x, it); }
+    lifeSteal(c, it, dealt); if (a.drain && dealt) heal(c, dealt);
     if (a.selfShield) { c.shield += a.selfShield; E.heals.push({ id: c.id, s: a.selfShield }); }
     if (a.allyShield) for (const m of mates(c)) if (dist(m.pos, c.pos) === 1) { m.shield += a.allyShield; E.heals.push({ id: m.id, s: a.allyShield }); }
-    if (a.allyHeal) for (const m of [c, ...mates(c)]) if (dist(m.pos, c.pos) <= a.rad) { const g = Math.min(a.allyHeal, m.maxHp - m.hp); m.hp += g; if (g) E.heals.push({ id: m.id, g }); }
+    if (a.cleanseSelf) cleanse(c);
+    if (a.allyHeal) for (const m of [c, ...mates(c)]) if (dist(m.pos, c.pos) <= a.rad) { heal(m, a.allyHeal); }
     if (a.back) step(c, 'back'); if (a.fwd) step(c, 'fwd');
   }
   function hitObj(c, o, d) { if (st.rule === 'siege' && o.kind === 'tower' || st.rule === 'hunt' && !o.team) d *= 2; o.hp -= d; E.objHits.push({ i: O.indexOf(o), d }); used.obj++;
     if (o.hp <= 0) { o.hp = 0; const D = OBJ[o.kind];
       if (o.team) { objLoss[o.team] += D.value; E.text.push(`${TEAMN[o.team]} ${D.name} falls`); }
-      else { slain = c.team; objLoss[other(c.team)] += D.value; for (const m of live().filter(u => u.team === c.team)) m.hp = Math.min(m.maxHp, m.hp + D.heal); E.text.push(`${TEAMN[c.team]} slay the ${D.name}`); } } }
+      else { slain = c.team; objLoss[other(c.team)] += D.value; for (const m of live().filter(u => u.team === c.team)) heal(m, D.heal); E.text.push(`${TEAMN[c.team]} slay the ${D.name}`); } } }
   // which ability a champion fires now: unlocked, condition holds, not fired yet this stage, with a target
   const ready = c => litKeys(c, W, ks).filter(k => !usedAb.has(c.id + k)).sort((a, b) => PRIORITY.indexOf(a) - PRIORITY.indexOf(b)).find(k => targets(c, c.def.ab[k]));
   let prevLit = new Map(), nb = 0;
@@ -416,32 +493,42 @@ function battle(st, record) {
     prevLit = litNow;
     E = { k: 'battle', n: nb + 1, name: `Battle ${nb + 1}`, hits: [], heals: [], moves: [], objHits: [], text: back.map(u => `${u.def.name} joins the fight`) };
     for (const u of live()) { const f = hexFx.get(K(u.pos));   // the start of a battle: hazards, blessings, item shields
-      if (f && f.fire) { hurt(u, FIRE, null); used.haz++; E.text.push(`${u.def.name} burns`); }
+      if (activeItems(u).some(i => i.fx.purify)) cleanse(u);
+      if (u.burn && terrain.get(K(u.pos)) === 'water') { u.burn = false; E.text.push(`${u.def.name} is in water: the fire goes out`); }
+      if (f && f.fire && !u.burn) { afflict(u, 'burn'); used.haz++; }
+      if (u.burn) { used.s_dot = (used.s_dot || 0) + BURN; hurt(u, BURN, null); used.haz++; E.text.push(`${u.def.name} burns`); }
+      if (!u.dead && u.poison) { used.s_dot = (used.s_dot || 0) + u.poison; hurt(u, u.poison, null); used.haz++; E.text.push(`${u.def.name} takes poison`); }
       if (!u.dead && f && f.snare && f.snare !== u.team) { u.rooted = true; delete f.snare; hurt(u, SNARE, null); used.haz++; E.text.push(`${u.def.name} is snared`); }
-      if (!u.dead && st.rule === 'springs' && terrain.get(K(u.pos)) === 'water') { const g = Math.min(3, u.maxHp - u.hp); u.hp += g; if (g) E.heals.push({ id: u.id, g }); }
-      if (!u.dead && f && f.bless === u.team) { const g = Math.min(BLESS, u.maxHp - u.hp); u.hp += g; if (g) E.heals.push({ id: u.id, g }); }
+      if (!u.dead && st.rule === 'springs' && terrain.get(K(u.pos)) === 'water') { heal(u, 3); }
+      if (!u.dead && f && f.bless === u.team) { heal(u, BLESS); }
       if (!u.dead) for (const i of activeItems(u)) if (i.fx.startShield) { u.shield += i.fx.startShield; E.heals.push({ id: u.id, s: i.fx.startShield }); } }
     if (record) { E.snap = snap(); ev.push(E); }
-    const decl = new Map(live().map(c => [c.id, ready(c)]));   // what each champion means to fire, decided as the battle starts
+    const decl = new Map(live().map(c => [c.id, c.stunned || c.air || c.silence || c.berserk ? null : ready(c)]));   // what each champion means to fire, decided as the battle starts
     const tie = (nb % 2 === 0) === !!CFG.tieFirst ? st.first : other(st.first);   // initiative ties alternate; the team that placed first wins them in battle 1 (placing last is the edge with a good AI)
-    const actors = [...live().map(u => ({ u, init: (CFG.speeds && decl.get(u.id) ? u.def.ab[decl.get(u.id)].spd : u.def.init) + (u.st.init || 0) + (st.rule === 'ambush' && terrain.get(K(u.pos)) === 'forest' ? 2 : 0) })), ...O.filter(o => o.hp > 0 && OBJ[o.kind].init != null).map(o => ({ o, init: OBJ[o.kind].init }))];
+    const actors = [...live().map(u => ({ u, init: (CFG.speeds && decl.get(u.id) ? u.def.ab[decl.get(u.id)].spd : u.def.init) + (u.st.init || 0) - u.chill + (st.rule === 'ambush' && terrain.get(K(u.pos)) === 'forest' ? 2 : 0) })), ...O.filter(o => o.hp > 0 && OBJ[o.kind].init != null).map(o => ({ o, init: OBJ[o.kind].init }))];
     actors.sort((x, y) => y.init - x.init || (x.u && y.u ? (x.u.team === tie ? 0 : 1) - (y.u.team === tie ? 0 : 1) || x.u.id - y.u.id : x.u ? -1 : 1));
     for (const ac of actors) {
       if (ac.o) { const o = ac.o, D = OBJ[o.kind]; if (o.hp <= 0) continue;
-        const near = live().filter(u => dist(u.pos, o.pos) === 1 && (!o.team || u.team !== o.team)).sort((x, y) => x.hp - y.hp || x.id - y.id);
+        const near = live().filter(u => dist(u.pos, o.pos) === 1 && !u.air && (!o.team || u.team !== o.team)).sort((x, y) => x.hp - y.hp || x.id - y.id);
         if (!near.length) continue; E = { obj: O.indexOf(o), k: 'obj', name: D.name, hits: [], heals: [], moves: [], objHits: [], text: [] };
         for (const u of (o.team ? near.slice(0, 1) : near)) hurt(u, D.dmg, null);
         if (record) { E.snap = snap(); ev.push(E); } continue; }
       const c = ac.u; if (c.dead) continue;
       E = { actor: c.id, team: c.team, k: 'b', name: 'attack', hits: [], heals: [], moves: [], objHits: [], text: [] };
-      if (c.stunned) { c.stunned = false; E.k = 'stun'; E.name = 'stunned'; if (record) { E.snap = snap(); ev.push(E); } continue; }
-      const it = activeItems(c), dk = decl.get(c.id); let k = CFG.speeds ? null : ready(c);
-      if (CFG.speeds && dk) { if (litKeys(c, W, ks).includes(dk) && !usedAb.has(c.id + dk) && targets(c, c.def.ab[dk])) k = dk;
+      if (c.stunned || c.air) { const k0 = c.air ? 'air' : 'stun'; c.stunned = c.air = false; E.k = 'skip'; E.ic = STAT[k0].ic; E.st = [{ id: c.id, k: k0 }]; E.name = k0 === 'air' ? 'airborne: loses its action and lands' : 'stunned: loses its action'; used.s_lost = (used.s_lost || 0) + 1; E.text.push(`${c.def.name} is ${E.name}`); if (record) { E.snap = snap(); ev.push(E); } continue; }
+      const mad = c.berserk, mute = c.silence; c.berserk = c.silence = false;
+      const it = activeItems(c), dk = decl.get(c.id); let k = CFG.speeds || mad || mute ? null : ready(c);
+      if (mad || mute) { used.s_lost = (used.s_lost || 0) + 1; E.ic = STAT[mad ? 'berserk' : 'silence'].ic; E.text.push(`${c.def.name} is ${mad ? 'berserk: attacks the nearest champion' : 'silenced: basic attack only'}`); }
+      const blindMiss = a => { if (!c.blind) return false; c.blind = false; E.k = 'miss'; E.ic = STAT.blind.ic; E.st = [{ id: c.id, k: 'blind' }]; E.name = `blinded: ${a} misses`; used.s_lost = (used.s_lost || 0) + 1; E.text.push(`${c.def.name} is blinded: ${a} misses`); return true; };
+      if (CFG.speeds && dk && !mad && !mute) { if (litKeys(c, W, ks).includes(dk) && !usedAb.has(c.id + dk) && targets(c, c.def.ab[dk])) k = dk;
         else { used.broken++; E.broken = dk; E.text.push(`${dk.toUpperCase()} ${c.def.name}'s ${c.def.ab[dk].name} is broken`); } }   // its geometry was broken before its turn: a basic attack instead
-      if (k) { usedAb.add(c.id + k); cast(c, c.def.ab[k], it); }
-      else { const o = O.find(o => o.hp > 0 && dist(o.pos, c.pos) === 1 && o.team !== c.team), t = foes(c).filter(x => dist(x.pos, c.pos) <= range(c)).sort((x, y) => dist(x.pos, c.pos) - dist(y.pos, c.pos) || x.hp - y.hp || x.id - y.id)[0];
-        const bonus = it.reduce((s, i) => s + (i.fx.dmg || 0), 0);
-        if (o) { E.name = `attacks the ${OBJ[o.kind].name}`; hitObj(c, o, c.def.atk + 1 + bonus); }   // beside an enemy objective, its basic attack goes for the objective (+1)
+      const helps = k && ['allyLow', 'allies'].includes(c.def.ab[k].tg);
+      if (k && (helps || !blindMiss(c.def.ab[k].name))) { usedAb.add(c.id + k); cast(c, c.def.ab[k], it); }
+      else if (k) { /* blinded: the ability missed, not spent */ }
+      else { const o = mad ? null : O.find(o => o.hp > 0 && dist(o.pos, c.pos) === 1 && o.team !== c.team), t = (mad ? live().filter(x => x !== c && targetable(c, x)) : foes(c)).filter(x => dist(x.pos, c.pos) <= range(c)).sort((x, y) => dist(x.pos, c.pos) - dist(y.pos, c.pos) || x.hp - y.hp || x.id - y.id)[0];
+        const bonus = it.reduce((s, i) => s + (i.fx.dmg || 0), 0) + (mad ? 2 : 0);
+        if ((o || t) && blindMiss('its attack')) { /* missed */ }
+        else if (o) { E.name = `attacks the ${OBJ[o.kind].name}`; hitObj(c, o, c.def.atk + 1 + bonus); }   // beside an enemy objective, its basic attack goes for the objective (+1)
         else if (t) { used.b++; if (it.length) used.items++; const h0 = t.hp; hurt(t, c.def.atk + bonus, c); lifeSteal(c, it, h0 - Math.max(0, t.hp)); afterHit(c, t, it); }
         else { E.k = 'idle'; E.name = 'nothing in range'; } }
       if (!c.dead && it.some(i => i.fx.fwd)) step(c, 'fwd');
@@ -577,7 +664,12 @@ function deploy(u, key, note) {
       if (x) { const h = DIRS.map(d => add(x.pos, d)).filter(h => onBoard(h) && !occupied(h) && dist(h, u.pos) > dist(x.pos, u.pos)).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0]; if (h) x.pos = h; } break; }
     case 'curseFoe': { const x = nearest(3); if (x) bump(x, s => { s.curse = 1; }); break; }
     case 'markFoe': { const x = nearest(4); if (x) bump(x, s => { s.mark = 1; }); break; }
-    case 'slowFoe': { const x = nearest(3); if (x) bump(x, s => { s.init = (s.init || 0) - 2; }); break; }
+    case 'slowFoe': { const x = nearest(3); if (x) bump(x, s => { s.chill = Math.min(3, (s.chill || 0) + 2); }); break; }
+    case 'chillAdj': for (const x of foes.filter(x => dist(x.pos, u.pos) === 1)) bump(x, s => { s.chill = Math.min(3, (s.chill || 0) + 2); }); break;
+    case 'burnAdj': for (const x of foes.filter(x => dist(x.pos, u.pos) === 1)) bump(x, s => { s.burn = 1; }); break;
+    case 'poisonFoe': { const x = nearest(3); if (x) bump(x, s => { s.poison = Math.min(3, (s.poison || 0) + 1); }); break; }
+    case 'blindFoe': { const x = nearest(3); if (x) bump(x, s => { s.blind = 1; }); break; }
+    case 'silenceFoe': { const x = nearest(2); if (x) bump(x, s => { s.silence = 1; }); break; }
     case 'hasteAllies': for (const m of mates.filter(m => dist(m.pos, u.pos) === 1)) bump(m, s => { s.init = Math.max(s.init || 0, 1); }); break;
     case 'shieldAllies': for (const m of mates.filter(m => dist(m.pos, u.pos) === 1)) bump(m, s => { s.shield = Math.max(s.shield || 0, 3); }); break;
     case 'selfShield': bump(u, s => { s.shield = Math.max(s.shield || 0, 4); }); break;
@@ -707,6 +799,8 @@ function render() {
   document.getElementById('b-speed').textContent = `Speed: ${UI.speed}`;
   renderSide('A'); renderSide('B'); renderBoard(); renderPrompt(); renderLog(); renderOverlay();
 }
+const badgeSvg = (ics, cx, cy) => { if (!ics.length) return ''; const w = 19, x0 = cx - (ics.length * w) / 2, y = cy + HEXR * .78;
+  return `<rect x="${x0 - 3}" y="${y - 3}" width="${ics.length * w + 6}" height="22" rx="8" fill="#2a0f1ce6" stroke="#ff7aa8" stroke-width="1.5"></rect>` + ics.map((ic, i) => `<text x="${x0 + i * w + w / 2}" y="${y + 14}" text-anchor="middle" style="font:700 13px var(--mono);fill:#fff">${ic}</text>`).join(''); };
 const view = u => { const s = UI.anim && UI.anim.i >= 0 ? UI.anim.ev[UI.anim.i].snap.units.find(x => x.id === u.id) : null; return s ? { ...u, ...s, pos: s.pos } : u; };
 function abilityRows(d, u0, W) {
   const usedNow = UI.anim && UI.anim.i >= 0 ? UI.anim.ev[UI.anim.i].snap.used : [];
@@ -722,10 +816,10 @@ function renderSide(t) {
   for (const u0 of G.units.filter(u => u.team === t)) { const u = view(u0), d = u0.def;
     const can = mine && G.phase === 'place' && G.turn === t && !u0.dead && !G.moved.has(u0.id) && (G.stage > 0 || !u0.pos) && options(t).some(m => m.u === u0);
     const st = u.dead ? 'fallen' : !u0.pos ? (G.stage > 0 ? (CFG.late ? 'returns at battle 2: place it at your edge' : 'returns: place it at your edge') : 'on the bench') : G.moved.has(u0.id) && G.phase === 'place' ? 'moved' : '';
-    const fx = [u0.st.curse ? '☠ cursed' : '', u0.st.mark ? '🎯 marked' : '', u0.st.init ? `⚡${u0.st.init > 0 ? '+' : ''}${u0.st.init}` : '', u0.st.shield ? `🛡 ${u0.st.shield}` : ''].filter(Boolean).join(' · ');
+    const fx = [u0.st.init ? `⚡${u0.st.init > 0 ? '+' : ''}${u0.st.init}` : '', u0.st.shield ? `🛡 ${u0.st.shield}` : ''].filter(Boolean).join(' · '), sts = u.dead ? [] : statusesOf(UI.anim && UI.anim.i >= 0 ? u : u0);
     const items = u0.items.map(id => { const it = ITEMS[id], on = u0.pos && !u0.dead && condOk(u0, it.cond, W); return `<div class="itm ${on ? 'on' : ''}" title="${esc(`${it.name}: when ${COND[it.cond].t}, ${it.t}.`)}">${it.ic} <b>${esc(it.name)}</b> ${condHtml(it.cond, on)} ${esc(it.t)}</div>`; }).join('');
     const card = h(`<div class="card ${t} ${UI.sel === u0.id ? 'sel' : ''} ${can ? 'can' : ''} ${u.dead ? 'dead' : ''} ${!u0.pos && !u.dead ? 'bench' : ''}">
-      <div class="chd"><img src="${ART}${d.id}.png" alt=""><div class="nm"><b>${esc(d.name)}</b><span>${d.role} · ❤ ${Math.max(0, u.hp)}/${u.maxHp} · 🗡️ ${d.atk} · ◎ ${d.rng} · ⚡ ${d.init}${u.shield ? ` · 🛡 ${u.shield}` : ''}${fx ? ' · ' + fx : ''}</span><div class="hp"><i style="width:${100 * Math.max(0, u.hp) / u.maxHp}%"></i></div></div><span class="tag">${st}</span></div>
+      <div class="chd"><img src="${ART}${d.id}.png" alt=""><div class="nm"><b>${esc(d.name)}</b><span>${d.role} · ❤ ${Math.max(0, u.hp)}/${u.maxHp} · 🗡️ ${d.atk} · ◎ ${d.rng} · ⚡ ${d.init}${u.shield ? ` · 🛡 ${u.shield}` : ''}${fx ? ' · ' + fx : ''}</span><div class="hp"><i style="width:${100 * Math.max(0, u.hp) / u.maxHp}%"></i></div>${sts.length ? `<div class="stl">${sts.map(([k, n]) => `<span title="${esc(STAT[k].t)}">${STAT[k].ic} ${STAT[k].name}${typeof n === 'number' && n > 1 ? ' ×' + n : ''}</span>`).join('')}</div>` : ''}</div><span class="tag">${st}</span></div>
       <div class="dep" title="Happens every time it is placed or moved."><b>On placing${DEPLOY[d.deploy].mv ? ' 🌀' : ''}:</b> ${esc(DEPLOY[d.deploy].t)}</div>${items}
       <div class="abs">${abilityRows(d, u0, W)}</div></div>`);
     if (can) card.addEventListener('click', () => { UI.sel = UI.sel === u0.id ? null : u0.id; render();
@@ -774,7 +868,7 @@ function renderBoard() {
     svg.appendChild(g); });
   const W = boardWorld();
   for (const u0 of G.units) { const u = view(u0); if (u.dead || !u.pos) continue;
-    const ghost = u0 === sel && UI.hover && canPlace(sel, UI.hover), pos = ghost ? UI.hover : u.pos, [cx, cy] = px(pos), d = u0.def, col = u0.team === 'A' ? 'var(--a)' : 'var(--b)';
+    const ghost = u0 === sel && UI.hover && canPlace(sel, UI.hover), pos = ghost ? UI.hover : u.pos, [cx, cy0] = px(pos), cy = cy0 - (ev && u.air ? HEXR * .25 : 0), d = u0.def, col = u0.team === 'A' ? 'var(--a)' : 'var(--b)';
     const isActor = ev && ev.actor === u0.id;
     const lit = ghost ? (guide.get(K(UI.hover)) || []) : ev || G.phase !== 'place' ? [] : litKeys(u0, W, STAGE_K[G.stage]);
     const f = fc && fcMode() === 'full' && fc.units.find(x => x.id === u0.id), dd = f ? f.hp - u0.hp : 0;
@@ -783,7 +877,7 @@ function renderBoard() {
       <rect x="${cx - HEXR * .55}" y="${cy + HEXR * .56}" width="${HEXR * 1.1}" height="6" rx="3" fill="#0b1020"></rect><rect x="${cx - HEXR * .55}" y="${cy + HEXR * .56}" width="${HEXR * 1.1 * Math.max(0, u.hp) / u.maxHp}" height="6" rx="3" fill="${col}"></rect>
       ${lit.length ? `<text x="${cx}" y="${cy - HEXR * .72}" text-anchor="middle" style="font:400 15px var(--display);fill:#ffe07a;paint-order:stroke;stroke:#0b1020;stroke-width:4px">${lit.map(x => x.toUpperCase()).join(' ')}</text>` : ''}
       <text x="${cx - HEXR * .62}" y="${cy - HEXR * .35}" text-anchor="middle" style="font:800 11px var(--mono);fill:#fff;paint-order:stroke;stroke:#0b1020;stroke-width:3px">${d.init + (u0.st.init || 0)}</text>
-      ${u.shield ? `<text x="${cx + HEXR * .62}" y="${cy - HEXR * .35}" text-anchor="middle" style="font-size:12px">🛡</text>` : ''}${u.stunned ? `<text x="${cx + HEXR * .6}" y="${cy + HEXR * .15}" text-anchor="middle" style="font-size:14px">💫</text>` : ''}${u.rooted ? `<text x="${cx - HEXR * .6}" y="${cy + HEXR * .15}" text-anchor="middle" style="font-size:13px">🌿</text>` : ''}
+      ${u.shield ? `<text x="${cx + HEXR * .62}" y="${cy - HEXR * .35}" text-anchor="middle" style="font-size:12px">🛡</text>` : ''}${badgeSvg(statusIcons(ev ? u : u0), cx, cy)}
       ${fc && !ev && (dd || (f && f.dead)) ? `<text x="${cx}" y="${cy + HEXR * .32}" text-anchor="middle" style="font:800 17px var(--mono);fill:${f.dead ? '#ff4d4d' : dd < 0 ? '#ff9a9a' : '#9bf0a8'};paint-order:stroke;stroke:#0b1020;stroke-width:4px">${f.dead ? '✖' : (dd > 0 ? '+' : '') + dd}</text>` : ''}</g>`)); }
   if (ev) { const from = ev.actor != null ? (ev.snap.units.find(x => x.id === ev.actor) || {}).pos : G.objs[ev.obj] && G.objs[ev.obj].pos;
     for (const m of ev.moves) { const [x1, y1] = px(m.from), [x2, y2] = px(m.to); svg.appendChild(sv(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:#c49bff;stroke-width:4;stroke-dasharray:6 5;pointer-events:none" marker-end="url(#ar)"></line>`)); }
@@ -791,7 +885,12 @@ function renderBoard() {
       if (from && ev.k !== 'battle') { const [fx, fy] = px(from); svg.appendChild(sv(`<line x1="${fx}" y1="${fy}" x2="${tx}" y2="${ty}" style="stroke:#ffe07a;stroke-width:3.5;opacity:.85;pointer-events:none"></line>`)); }
       svg.appendChild(sv(`<text x="${tx}" y="${ty - HEXR * .2}" text-anchor="middle" style="font:800 24px var(--display);fill:#ff6b6b;paint-order:stroke;stroke:#200;stroke-width:5px;pointer-events:none">−${x.d}</text>`)); }
     for (const x of ev.heals) { const t = ev.snap.units.find(y => y.id === x.id); if (!t || !t.pos) continue; const [tx, ty] = px(t.pos); svg.appendChild(sv(`<text x="${tx}" y="${ty - HEXR * .2}" text-anchor="middle" style="font:800 20px var(--display);fill:#8ef0a0;paint-order:stroke;stroke:#022;stroke-width:5px;pointer-events:none">${x.g ? '+' + x.g : '🛡' + x.s}</text>`)); }
-    if (from && KS.includes(ev.k)) { const [fx, fy] = px(from), txt = `${ev.k.toUpperCase()} · ${ev.name}`;
+    for (const x of ev.st || []) { const t = ev.snap.units.find(y => y.id === x.id); if (!t || !t.pos) continue; const [tx, ty] = px(t.pos), lab = x.k === 'clean' ? '✨ CLEANSED' : `${STAT[x.k].ic} ${STAT[x.k].short}`;
+      svg.appendChild(sv(`<text x="${tx}" y="${ty + HEXR * .3}" text-anchor="middle" style="font:400 19px var(--display);fill:#ffb3d1;paint-order:stroke;stroke:#2a0010;stroke-width:5px;pointer-events:none">${lab}</text>`)); }
+    const vbx = svg.viewBox.baseVal, clampX = (x, half) => Math.max(vbx.x + half + 4, Math.min(vbx.x + vbx.width - half - 4, x));
+    if (from && ev.ic && !KS.includes(ev.k)) { const txt = `${ev.ic} ${ev.name}`, fy = px(from)[1], fx = clampX(px(from)[0], txt.length * 4.6 + 12);
+      svg.appendChild(sv(`<g style="pointer-events:none"><rect x="${fx - txt.length * 4.6 - 12}" y="${fy - HEXR * 1.25 - 16}" width="${txt.length * 9.2 + 24}" height="26" rx="9" fill="#2a0f1ce8" stroke="#ff7aa8" stroke-width="2"></rect><text x="${fx}" y="${fy - HEXR * 1.25 + 3}" text-anchor="middle" style="font:400 16px var(--display);fill:#ffb3d1">${esc(txt)}</text></g>`)); }
+    if (from && KS.includes(ev.k)) { const txt = `${ev.k.toUpperCase()} · ${ev.name}`, fy = px(from)[1], fx = clampX(px(from)[0], txt.length * 5 + 10);
       svg.appendChild(sv(`<g style="pointer-events:none"><rect x="${fx - txt.length * 5 - 10}" y="${fy - HEXR * 1.25 - 16}" width="${txt.length * 10 + 20}" height="26" rx="9" fill="#0b0f16e6" stroke="#ffe07a" stroke-width="2"></rect><text x="${fx}" y="${fy - HEXR * 1.25 + 3}" text-anchor="middle" style="font:400 17px var(--display);fill:#ffe07a">${esc(txt)}</text></g>`)); }
     if (ev.k === 'battle') { const vb = svg.viewBox.baseVal, bx = vb.x + vb.width / 2, by = vb.y + vb.height * .5, t = ev.n > 1 ? `BATTLE ${ev.n}: something new lit up` : 'BATTLE 1';
       svg.appendChild(sv(`<g style="pointer-events:none"><rect x="${bx - t.length * 8.5 - 20}" y="${by - 28}" width="${t.length * 17 + 40}" height="50" rx="14" fill="#1a1205e8" stroke="#ffd66b" stroke-width="3"></rect><text x="${bx}" y="${by + 8}" text-anchor="middle" style="font:400 24px var(--display);fill:#ffe07a">${t}</text></g>`)); } }
@@ -812,10 +911,10 @@ function renderQueue(fc) {
   const el = document.getElementById('queue'); let es = UI.anim ? UI.anim.ev : fc ? fc.ev : null;
   if (!UI.anim && es && fcMode() === 'plan') { const b2 = es.findIndex(e => e.k === 'battle' && e.n === 2); if (b2 >= 0) es = es.slice(0, b2); }
   if (!es || !es.length || G.phase === 'draft') { el.innerHTML = G.phase === 'place' && !UI.fc ? '<span class="qh">Forecast off</span>' : ''; return; }
-  const QK = { q: 'Q', w: 'W', e: 'E', r: 'R', b: '🗡️', stun: '💫', idle: '–', obj: '!' };
+  const QK = { q: 'Q', w: 'W', e: 'E', r: 'R', b: '🗡️', stun: '💫', skip: '💫', miss: '🙈', idle: '–', obj: '!' };
   el.innerHTML = `<span class="qh">${UI.anim ? 'Battle' : fcMode() === 'plan' ? 'Plan' : 'Forecast'}</span>` + es.filter(e => e.k !== 'idle').map(e => { const idx = es.indexOf(e); if (e.k === 'battle') return `<span class="qh" style="margin-left:6px">${e.n > 1 ? '▶ ' : ''}${esc(e.name)}</span>`;
     const u = e.actor != null ? G.units[e.actor] : null, art = u ? u.def.id : OBJ[G.objs[e.obj].kind].art;
-    return `<div class="qc ${u ? u.team : 'O'} ${UI.anim && idx === UI.anim.i ? 'now' : UI.anim && idx < UI.anim.i ? 'done' : ''}" title="${esc(`${u ? u.def.name : e.name}: ${e.k === 'b' ? 'basic attack' : e.name}`)}"><img src="${ART}${art}.png" alt=""><b class="k">${QK[e.k] || '·'}</b></div>`; }).join('');
+    return `<div class="qc ${u ? u.team : 'O'} ${UI.anim && idx === UI.anim.i ? 'now' : UI.anim && idx < UI.anim.i ? 'done' : ''}" title="${esc(`${u ? u.def.name : e.name}: ${e.k === 'b' ? 'basic attack' : e.name}`)}"><img src="${ART}${art}.png" alt=""><b class="k">${e.ic || QK[e.k] || '·'}</b></div>`; }).join('');
 }
 function renderPrompt() {
   const p = document.getElementById('prompt'), b = document.getElementById('btns'); b.innerHTML = '';
@@ -840,6 +939,7 @@ function renderOverlay() {
     <li><b>Three stages</b> on three small pieces of the map, with terrain (forest, water, hills), walls and objectives. Stage 1 unlocks Q and W, stage 2 adds E, stage 3 adds R.</li>
     <li><b>Armory</b>: before each stage each team is offered three items and gives one to a champion (two at most each). An item has a condition and an effect, like the abilities.</li>
     <li><b>Placing</b>: the teams take turns. In stage 1 a coin decides who places first; in stages 2 and 3 the team ahead places first and the team behind answers; the team placing second gets 1 more AP. Stage 1: place every champion from the bench, paying its depth (${CFG.ap[0]} AP; your back row is free). Stages 2 and 3: champions start where the last battle left them; move each at most once, paying the distance (${CFG.ap[1]} AP), then press Done. <b>Every placement or move triggers the champion's "On placing" effect</b> (fire, snares, forest, water, a curse…). With a champion selected, each gold hex shows the abilities that would light there.</li>
+    <li><b>Statuses</b> (icons under a champion on the board, names on its card; all end with the stage): ${STAT_KEYS.map(k => `${STAT[k].ic} <b>${STAT[k].name}</b>: ${STAT[k].t}`).join('; ')}. ✨ <b>Cleanse</b> removes them all.</li>
     <li><b>Battles</b>: every champion acts once per battle, highest initiative first. It fires its best unlocked ability (R, then E, then W, then Q) whose condition holds, that has not fired yet this stage and has a target; otherwise it makes a basic attack (on an enemy objective beside it, +1, if there is one). Items whose condition holds add their effect. <b>Another battle follows only when some champion has an ability that has newly lit up</b> (something moved, fell, burned…), up to ${MAX_BATTLES}. A stunned champion loses its next action. Nothing is random.</li>
     <li><b>Terrain and hex effects</b>:<table>${Object.values(TERR).map(t => `<tr><td>${t.ic}</td><td>${esc(t.t)}</td></tr>`).join('')}${Object.values(HAZ).map(t => `<tr><td>${t.ic}</td><td>${esc(t.t)}</td></tr>`).join('')}</table></li>
     <li><b>Conditions</b>:<table>${Object.values(COND).filter(c => c.t !== 'always').map(c => `<tr><td>${c.ic}</td><td>${esc(c.t)}</td></tr>`).join('')}</table></li>
@@ -858,7 +958,7 @@ function renderOverlay() {
       <div class="maps">${G.maps.map((m, i) => `<div class="mapc"><b>${i + 1}. ${esc(m.name)}</b>${miniMap(m)}<span>${['forest', 'water', 'hill'].map(x => `${TERR[x].ic}${terrCount(m, x)}`).join(' ')} · ${STAGE_K[i].map(k => k.toUpperCase()).join('')}</span><span class="mr"><br>${RULES[m.rule].ic} ${esc(RULES[m.rule].name)}</span></div>`).join('')}</div>
       <div class="picks">${['A', 'B'].map(x => `<div class="${x}"><b>${TEAMN[x]}</b>: ${ROLES.map(r => D.picks[x][r] ? DEF[D.picks[x][r]].name : '·').join(', ')}${D.bans.size ? ` · bans: ${ROSTER.filter(d => D.bans.has(d.id)).map(d => d.name).join(', ')}` : ''}</div>`).join('')}</div>
       <div class="dgrid">${ROLES.map(r => `<div class="rrow"><span class="rlab">${r}</span>${ROSTER.filter(d => d.role === r).map(d => { const own = ['A', 'B'].find(x => Object.values(D.picks[x]).includes(d.id));
-        return `<div class="tile ${mine && opts.includes(d) ? 'can' : ''} ${own ? 'taken ' + own : ''} ${D.bans.has(d.id) ? 'ban' : ''}" data-id="${d.id}"><img src="${ART}${d.id}.png" alt=""><div><b>${d.name}</b><span>❤ ${d.hp} · 🗡️ ${d.atk} · ◎ ${d.rng} · ⚡ ${d.init}</span>${needsHtml(d)}</div></div>`; }).join('')}</div>`).join('')}</div>
+        return `<div class="tile ${mine && opts.includes(d) ? 'can' : ''} ${own ? 'taken ' + own : ''} ${D.bans.has(d.id) ? 'ban' : ''}" data-id="${d.id}"><img src="${ART}${d.id}.png" alt=""><div><b>${d.name}</b><span>❤ ${d.hp} · 🗡️ ${d.atk} · ◎ ${d.rng}</span>${themeHtml(d)}${needsHtml(d)}</div></div>`; }).join('')}</div>`).join('')}</div>
       <p>Hover (or tap once) a champion for its abilities, their conditions and what it does when placed.</p></div>`);
     box.querySelectorAll('.tile').forEach(el => { const d = DEF[el.dataset.id];
       el.addEventListener('mouseenter', ev => { if (!UI.touchMode) showTip(ev, tipOf(d)); }); el.addEventListener('mouseleave', hideTip);
@@ -911,7 +1011,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { UI.sel = n
 function simulate(n, seed = 1, cfg) {
   const keep = JSON.parse(JSON.stringify(CFG)); if (cfg) Object.assign(CFG, cfg);
   HEADLESS = true; const S = { n, winA: 0, deaths: 0, margin: 0, byStage: [0, 0, 0].map(() => ({ loss: 0, deaths: 0, q: 0, w: 0, e: 0, r: 0, b: 0, obj: 0, items: 0, haz: 0, broken: 0, battles: 0, bh: {} })), champ: {}, item: {},
-    depthM: 0, nM: 0, depthR: 0, nR: 0, contact: 0, cond: {}, lit: 0, litAny: 0, nLit: 0, apLeft: 0, nAp: 0, firstWin: 0, behind2: 0, comeback: 0, lead2: 0, bigN: 0, bigCb: 0, smallN: 0, smallCb: 0, raised: 0, raiserWin: 0, raisedBehind: 0, stageWins: [0, 0, 0], huntDecided: 0, huntStages: 0, slain: 0 };
+    depthM: 0, nM: 0, depthR: 0, nR: 0, contact: 0, cond: {}, lit: 0, litAny: 0, nLit: 0, apLeft: 0, nAp: 0, firstWin: 0, behind2: 0, comeback: 0, lead2: 0, bigN: 0, bigCb: 0, smallN: 0, smallCb: 0, raised: 0, raiserWin: 0, raisedBehind: 0, stageWins: [0, 0, 0], huntDecided: 0, huntStages: 0, slain: 0, stat: {} };
   const t0 = performance.now();
   window.ONBATTLE = () => { const W = boardWorld(); for (const t of ['A', 'B']) { S.apLeft += G.ap[t]; S.nAp++; }
     for (const u of G.units.filter(u => !u.dead && u.pos)) { const d = depth(u.team, u.pos), l = litKeys(u, W, STAGE_K[G.stage]).length; S.lit += l; S.litAny += l > 0 ? 1 : 0; S.nLit++;
@@ -922,7 +1022,7 @@ function simulate(n, seed = 1, cfg) {
       if (G.after2 && G.after2.A !== G.after2.B) { S.behind2++; const cb = G.winner === (G.after2.A < G.after2.B ? 'A' : 'B'), big = Math.abs(G.after2.A - G.after2.B) >= 20; S.lead2 += Math.abs(G.after2.A - G.after2.B); if (cb) S.comeback++; S[big ? 'bigN' : 'smallN']++; if (cb) S[big ? 'bigCb' : 'smallCb']++; }
       if (G.raised) { S.raised++; if (G.winner === G.raised) S.raiserWin++; if (G.after2 && G.after2[G.raised] < G.after2[other(G.raised)]) S.raisedBehind++; }
       for (const H of G.hist) if (G.maps[H.stage].rule === 'hunt') { S.huntStages++; if (H.slain) S.slain++; if (H.slain && H.loss[H.slain] >= H.loss[other(H.slain)]) S.huntDecided++; } S.margin += Math.abs(G.nexus.A - G.nexus.B);
-      for (const H of G.hist) { const b = S.byStage[H.stage]; b.loss += H.loss.A + H.loss.B; b.deaths += H.deaths.A + H.deaths.B; S.deaths += H.deaths.A + H.deaths.B; for (const k of ['q', 'w', 'e', 'r', 'b', 'obj', 'items', 'haz', 'broken']) b[k] += H.used[k] || 0; b.battles += H.battles; b.bh[H.battles] = (b.bh[H.battles] || 0) + 1; }
+      for (const H of G.hist) { const b = S.byStage[H.stage]; b.loss += H.loss.A + H.loss.B; b.deaths += H.deaths.A + H.deaths.B; S.deaths += H.deaths.A + H.deaths.B; for (const k of ['q', 'w', 'e', 'r', 'b', 'obj', 'items', 'haz', 'broken']) b[k] += H.used[k] || 0; b.battles += H.battles; for (const [k, v] of Object.entries(H.used)) if (k.startsWith('s_')) S.stat[k.slice(2)] = (S.stat[k.slice(2)] || 0) + v; b.bh[H.battles] = (b.bh[H.battles] || 0) + 1; }
       for (const u of G.units) { const z = S.champ[u.def.id] || (S.champ[u.def.id] = { g: 0, w: 0 }); z.g++; if (u.team === G.winner) z.w++;
         for (const id of u.items) { const y = S.item[id] || (S.item[id] = { g: 0, w: 0 }); y.g++; if (u.team === G.winner) y.w++; } } } }
   finally { HEADLESS = false; window.ONBATTLE = null; Object.assign(CFG, keep); }
@@ -931,6 +1031,7 @@ function simulate(n, seed = 1, cfg) {
     placing: `stage 1 depth (0 = own back row, 4 = enemy back row): melee ${(S.depthM / S.nM).toFixed(2)}, ranged ${(S.depthR / S.nR).toFixed(2)}; melee touching an enemy ${Math.round(100 * S.contact / S.nM)}%; AP left ${(S.apLeft / S.nAp).toFixed(2)}`,
     lit: `at battle start: ${(S.lit / S.nLit).toFixed(2)} abilities lit per champion, ${Math.round(100 * S.litAny / S.nLit)}% have at least one`,
     stages: S.byStage.map((b, i) => `stage ${i + 1}: battles ${f(b.battles)} ${JSON.stringify(b.bh)}, nexus lost ${f(b.loss)}, deaths ${f(b.deaths)}, Q ${f(b.q)} W ${f(b.w)} E ${f(b.e)} R ${f(b.r)} basic ${f(b.b)}, item actions ${f(b.items)}, hazard hits ${f(b.haz)}, broken ${f(b.broken)}, objective hits ${f(b.obj)}`),
+    statuses: `per match: ${Object.entries(S.stat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${f(v)}`).join(', ')} (dot = burn and poison damage, lost = actions lost or turned into a basic attack)`,
     champWin: Object.fromEntries(Object.entries(S.champ).sort((a, b) => b[1].w / b[1].g - a[1].w / a[1].g).map(([k, z]) => [k, `${Math.round(100 * z.w / z.g)}%`])),
     itemWin: Object.fromEntries(Object.entries(S.item).sort((a, b) => b[1].w / b[1].g - a[1].w / a[1].g).map(([k, z]) => [k, `${Math.round(100 * z.w / z.g)}% (${z.g})`])), condOk: Object.fromEntries(Object.entries(S.cond).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([k, z]) => [k, Math.round(100 * z[0] / z[1])])), msPerMatch: Math.round((performance.now() - t0) / n) };
 }

@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, version 5 on 2026-12-20. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5 and 6 on 2026-12-20. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -16,6 +16,23 @@ much easier to learn and every decision is a visible, deliberate one.
 Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install.
 "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
+
+## What version 6 adds (2026-12-20: statuses and 26 champions)
+
+- **Statuses**, shown as icons under each champion on the board (with a big label when one lands, and a
+  banner when one costs a champion its turn), and by name on its card. All end with the stage:
+  🔥 burning (2 at the start of every battle; water puts it out; a burning hex sets alight whoever starts a
+  battle on it or is moved onto it), ☠️ poisoned (1 per stack, 3 at most, every battle; cannot be healed),
+  💫 stunned (loses its next action), 🌪️ airborne (loses its next action, melee cannot reach it until it
+  lands), 🙈 blinded (its next attack misses; the ability is not spent), 😡 berserk (its next action is a
+  basic attack +2 on the nearest champion, friend or foe), 🔇 silenced (its next action is a basic attack),
+  ❄️ chilled (−1 initiative per stack), ⚓ rooted, 🧿 cursed, 🎯 marked. ✨ Cleanse (Oriel, Brook, Ash, Moss)
+  removes them all. Items: Venom Vial (alone: hits poison), Purifying Flask (water: cleanses at battle start).
+- **26 champions** (5–6 per role): the 15 plus Cinder, Gale, Reaper, Shiver, Wisp, Umbra, Quartz, Hail, Dusk,
+  Ash and Moss from the earlier game (art reused, abilities redesigned for placement). Each leans on a status
+  family: fire (Ember, Pyra, Cinder, Ash), poison (Viper, Thorn, Dusk, Umbra, Moss), frost (Rime, Shiver, Hail),
+  air (Gale, Bulwark, Fang, Gunner), light / blind (Wisp, Lens, Quartz), mind (Seer, Umbra: berserk, silence),
+  drain (Reaper). The draft tiles show each champion's status icons.
 
 ## What version 5 adds (2026-12-20, owner's four points)
 
@@ -110,6 +127,16 @@ dealt minus taken, deaths weighted by the stages still to come, +1 per lit abili
 whose condition is most likely to hold. About 0.2 s per match headless.
 
 ## Findings
+
+### Version 6 (hard AI against hard AI, 400 matches, seed 11)
+
+- Statuses per match: poison 5.3, root 4.5, blind 4.0, stun 2.2, chill 1.7 (plus deploys), air 1.0,
+  burn 0.9 (plus burning hexes), silence 0.7, berserk 0.2; burn and poison deal 13.8 damage per match;
+  6.9 actions per match are lost or turned into a basic attack by a status.
+- Team behind after stage 2 still wins 35% (47% from under 20, 24% from 20+); placing first 51%; deaths 5.5
+  per match (7.1 in v5: poison blocks healing but more turns are lost); margin 36.
+- **Champions 39–68%, not balanced yet** (Wisp 68%, Ember 67%; Shiver 39%, Viper 40%, Quartz 41%). The owner
+  asked for the roster first and balance after.
 
 ### Version 5 (hard AI against hard AI, 200 matches per variant, 400 for the defaults; seed 11)
 
