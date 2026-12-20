@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, version 5 on 2026-12-20. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -16,6 +16,24 @@ much easier to learn and every decision is a visible, deliberate one.
 Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install.
 "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
+
+## What version 5 adds (2026-12-20, owner's four points)
+
+- **The three maps are known before the draft.** The draft screen shows them (terrain, walls, objective,
+  rule, terrain counts). Under each champion, the terrain its abilities need (🌲 E, 💧 W …), struck out when no
+  map of that stage has it. The medium and hard AI draft for the maps.
+- **Every ability has its own speed** (⚡ on the card). Before v5 initiative belonged to the champion, not the
+  ability (Q W E R all acted at the champion's one number). Now, as a battle starts, each champion
+  **declares** the best ability lit at that moment and acts at that ability's speed. If an earlier action
+  breaks its condition (a push, a pull, a death), the declared ability is **broken**: the champion makes a basic
+  attack instead, and the ability waits for the next battle. Fast, weak Q's exist to break slow R's.
+- **The fallen return** in the next stage with half their HP, placed first, free, on their own back rows,
+  and they **join at battle 2** (faded on the board until then). Survivors keep their HP.
+- **Comeback through R**, not through handouts: stage 3 always offers one R item (Ultimate Core: R +4 damage or
+  heal; Focus Crystal: R needs only its first condition), and stage 3 nexus losses count 60% (its stage-win
+  bonus counts in full), so a lead from stages 1–2 matters while one big R can still turn a close match.
+- Knobs in `CFG` (measured below): `respawn`, `late`, `lossW`, `heal`, `bounty` (team behind takes 2 items of
+  4, per stage), `order` (`leader` places first, or `alt`), `speeds`.
 
 ## What version 4 adds (2026-12-19, owner's answers to the critique)
 
@@ -92,6 +110,30 @@ dealt minus taken, deaths weighted by the stages still to come, +1 per lit abili
 whose condition is most likely to hold. About 0.2 s per match headless.
 
 ## Findings
+
+### Version 5 (hard AI against hard AI, 200 matches per variant, 400 for the defaults; seed 11)
+
+"Comeback" = the team behind after stage 2 still wins; split by the size of its deficit.
+
+| Variant | Comeback | lead < 20 | lead ≥ 20 | Placing first (stage 1) |
+|---|---|---|---|---|
+| v4 rules (no return, no speeds) | 30% | 54% | 16% | 46% |
+| return at stage start, half HP, team behind takes 2 items | 66% | | | 36% |
+| return at stage start, no extra items | 57% | 54% | 59% | 44% |
+| return at battle 2 | 51% | 57% | 43% | 50% |
+| return at battle 2, stage 3 losses × 0.6 | 45% | 57% | 32% | 52% |
+| + team behind takes 2 items in stage 3 | 52% | 65% | 38% | 55% |
+| **defaults (400 matches)** | **41%** | **53%** | **29%** | **49%** |
+
+- A full team returning at stage start makes stage 3 (everyone back, R unlocked, about 110–130 nexus lost)
+  outweigh everything before it: a 20+ lead was lost more often than not. Returning at **battle 2** costs the
+  fallen side one battle, and weighting stage 3 losses at 60% keeps it decisive without erasing stages 1–2.
+  Healing survivors, 30–40% return HP and alternating placement order were tried; none fixed the lead size
+  problem on its own. Extra items for the team behind swing close matches too hard (65% for leads under 20).
+- **Speeds:** declared abilities broken by an earlier action 0.8 / 1.2 / 1.7 per stage; R 2.9 per match.
+- Raising: 62% of matches, the raiser wins 49%. Monster slain in 82% of monster stages, deciding 19%.
+- Champions 39–59% (Lens 39%, Bulwark 42%, Ranger 43%; Pyra 59%, Flint 58%): needs a balance pass.
+  Deaths 7.1 per match (1.0 / 2.5 / 3.5), margin 35. A hard-AI match takes about 0.46 s headless.
 
 ### Version 4 (hard AI against hard AI, 200–400 matches)
 
@@ -212,4 +254,4 @@ Blue 53%, deaths by stage 0.1 / 1.1 / 1.5, champions 38–59%, objectives barely
 6. ~~Basic attacks dominate?~~ The owner: keep the basic attack, but light abilities more often (version 3).
 7. ~~Pivot marks on the board?~~ Replaced by worded conditions and lit letters on the hexes (version 3).
 8. Items: one per stage from three is the current pace. More items, a gold economy, or upgrades?
-9. Fewer deaths (more HP) so all five champions matter in stage 3?
+9. ~~Fewer deaths so all five champions matter in stage 3?~~ The fallen return (version 5).

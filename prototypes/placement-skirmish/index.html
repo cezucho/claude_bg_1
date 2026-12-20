@@ -18,7 +18,10 @@ button:hover { border-color: var(--gold); } button.primary { background: linear-
 button.on { border-color: var(--gold); color: var(--gold); }
 select { font: 800 13px 'Nunito', sans-serif; color: var(--text); background: #1a2240; border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; }
 .stg i { font-style: normal; margin-left: 4px; } .stg .x2 { color: #ff8a5a; font-weight: 800; }
-.rule { color: #ffe9a8; } .raise { display: flex; gap: 8px; flex-wrap: wrap; }
+.rule { color: #ffe9a8; } .spd { font: 800 10.5px var(--mono); color: #9fd0ff; }
+.maps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .mapc { background: #0b1020aa; border: 1px solid var(--line); border-radius: 12px; padding: 6px; text-align: center; font-size: 12px; } .mapc svg { width: 100%; max-width: 150px; height: auto; } .mapc b { font-family: var(--display); font-weight: 400; font-size: 15px; display: block; }
+.needs { display: block; font-size: 11px; } .needs .no { color: #ff8a8a; text-decoration: line-through; } .needs .ok { color: #9be8a8; }
+@media (max-width: 640px) { .maps { grid-template-columns: 1fr 1fr 1fr; gap: 4px; } .mapc { padding: 3px; font-size: 10px; } .mapc .mr { display: none; } } .raise { display: flex; gap: 8px; flex-wrap: wrap; }
 header { display: flex; align-items: center; gap: 14px; padding: 8px 14px; flex-wrap: wrap; }
 header h1 { font-family: var(--display); font-weight: 400; margin: 0; font-size: 24px; color: var(--gold); letter-spacing: .03em; }
 header h1 small { font-family: 'Nunito'; font-size: 12px; color: var(--dim); font-weight: 700; margin-left: 6px; }
@@ -131,7 +134,7 @@ const cellOf = (u, cell) => add(u.pos, frame(u.team, CELL[cell]));
 const KS = ['q', 'w', 'e', 'r'];
 const STAGE_K = [['q', 'w'], ['q', 'w', 'e'], ['q', 'w', 'e', 'r']];   // abilities unlocked in each stage
 const PRIORITY = ['r', 'e', 'w', 'q'];                                // with several lit, the champion fires the first of these
-const CFG = { ap: [9, 6, 6], secondAp: 1, apWeight: .2, hp: 1.4, litW: 1, bonus: [5, 5, 10], raise: true, raiseAp: 1, raiseAi: 'hp', tieFirst: true, levels: null };   // bonus: taken off the nexus of the team that loses a stage            // action points per stage (measured, see README); the AI's price of an AP
+const CFG = { ap: [9, 6, 6], secondAp: 1, apWeight: .2, hp: 1.4, litW: 1, bonus: [5, 5, 10], raise: true, raiseAp: 1, respawn: .5, late: true, lossW: [1, 1, .6], heal: 0, bounty: [0, 0, 0], order: 'leader', speeds: true, raiseAi: 'hp', tieFirst: true, levels: null };   // bonus: taken off the nexus of the team that loses a stage            // action points per stage (measured, see README); the AI's price of an AP
 const MAX_BATTLES = 5, DEATH_COST = 4, NEXUS = 120, FIRE = 2, SNARE = 2, BLESS = 2;
 
 // ── conditions: one short rule each, with an icon. W is the world a condition reads (the battle or the board) ──
@@ -229,6 +232,8 @@ const ITEMS = {
   snarekit: { name: 'Snare Kit', ic: '🪤', cond: 'none', t: 'when placed, also lays snares on the two hexes in front of it', fx: { deploy: 'snareFront' } },
   fury: { name: 'Rune of Fury', ic: '⚡', cond: 'pack', t: '+3 damage', fx: { dmg: 3 } },
   cowl: { name: 'Shadow Cowl', ic: '🌑', cond: 'alone', t: '+3 damage', fx: { dmg: 3 } },
+  core: { name: 'Ultimate Core', ic: '💠', cond: 'none', t: 'its R deals (or heals) 4 more', fx: { rDmg: 4 }, r: 1 },
+  crystal: { name: 'Focus Crystal', ic: '🔮', cond: 'none', t: 'its R needs only its first condition', fx: { rEasy: 1 }, r: 1 },
   shock: { name: 'Shock Gauntlet', ic: '💥', cond: 'foeAdj', t: 'its hits push the target 1 hex away', fx: { push: 1 } },
 };
 
@@ -288,7 +293,12 @@ const ROSTER = [
 const DEF = Object.fromEntries(ROSTER.map(d => [d.id, d]));
 const ROLES = ['Top', 'Jungle', 'Mid', 'Bottom', 'Support'];
 const TEAMN = { A: 'Blue', B: 'Red' };
-for (const d of ROSTER) for (const k of KS) d.ab[k].k = k;
+// Each ability has its own speed (initiative): a quick, weak Q can act before the enemy's slow R and break its geometry.
+// A champion with nothing to fire acts at its own initiative (its basic attack).
+const SPD = { anchor: [4, 6, 5, 2], bulwark: [5, 3, 4, 3], thorn: [5, 6, 3, 1], ember: [4, 5, 3, 2], viper: [6, 3, 5, 1], fang: [4, 6, 3, 4],
+  lens: [3, 4, 2, 5], rime: [4, 6, 5, 3], pyra: [3, 5, 4, 2], ranger: [5, 2, 6, 3], gunner: [4, 2, 3, 1], flint: [2, 5, 6, 4],
+  oriel: [3, 6, 5, 1], seer: [7, 5, 3, 4], brook: [6, 4, 2, 3] };
+for (const d of ROSTER) KS.forEach((k, i) => { d.ab[k].k = k; d.ab[k].spd = SPD[d.id][i]; });
 
 function fxText(a) {
   const tg = { near: 'the nearest enemy', low: 'the weakest enemy', far: 'the farthest enemy', allyLow: 'the most hurt ally', allies: `every ally within ${a.rad}`, around: `every enemy within ${a.rad}` }[a.tg];
@@ -310,29 +320,30 @@ const shuffle = a => { const o = [...a]; for (let i = o.length - 1; i > 0; i--) 
 
 // ── the world a condition reads, built over a list of champions and the stage's terrain and hex effects ──
 function world(units, terrain, hexFx) {
-  const live = () => units.filter(u => !u.dead && u.pos);
+  const live = () => units.filter(u => !u.dead && u.pos && !u.late);
   const tw = { terr: h => terrain.get(K(h)) };
   return { mates: c => live().filter(u => u.team === c.team && u !== c), foes: c => live().filter(u => u.team !== c.team),
     terr: h => terrain.get(K(h)), fx: h => hexFx.get(K(h)), allyAt: (c, cell) => { const h = cellOf(c, cell); return live().some(u => u !== c && u.team === c.team && same(u.pos, h)); },
     range: c => c.def.rng + (terrain.get(K(c.pos)) === 'hill' ? 1 : 0) + (c.items || []).reduce((s, id) => s + (ITEMS[id].fx.range && condOk(c, ITEMS[id].cond, tw) ? ITEMS[id].fx.range : 0), 0) };
 }
-const litKeys = (c, W, ks) => ks.filter(k => condOk(c, c.def.ab[k].cond, W));
+const abCond = (c, k) => k === 'r' && (c.items || []).includes('crystal') ? conds(c.def.ab.r.cond)[0] : c.def.ab[k].cond;   // Focus Crystal: R needs only its first condition
+const litKeys = (c, W, ks) => ks.filter(k => condOk(c, abCond(c, k), W));
 
 // ═════════════ the battles of a stage (deterministic) ═════════════
 // st: { units, objs, walls (Set), terrain (Map), hexFx (Map), stage, first }. Returns the end state, events, losses.
 function battle(st, record) {
-  const U = st.units.filter(u => !u.dead && u.pos).map(u => ({ ...u, pos: [...u.pos], st: { ...u.st }, items: [...(u.items || [])], shield: u.st.shield || 0, stunned: false, rooted: false }));
+  const U = st.units.filter(u => !u.dead && u.pos).map(u => ({ ...u, pos: [...u.pos], st: { ...u.st }, items: [...(u.items || [])], shield: u.st.shield || 0, stunned: false, rooted: false, late: !!CFG.late && u.back === st.stage }));
   const O = st.objs.map(o => ({ ...o, pos: [...o.pos] })), walls = st.walls, ks = STAGE_K[st.stage];
   const terrain = new Map(st.terrain), hexFx = new Map([...st.hexFx].map(([k, v]) => [k, { ...v }]));
   const W = world(U, terrain, hexFx);
-  const hp0 = Object.fromEntries(U.map(u => [u.id, u.hp])), ev = [], deaths = { A: 0, B: 0 }, objLoss = { A: 0, B: 0 }, used = { q: 0, w: 0, e: 0, r: 0, b: 0, obj: 0, items: 0, haz: 0 };
-  const live = () => U.filter(u => !u.dead);
-  const unitAt = h => live().find(u => same(u.pos, h)), objAt = h => O.find(o => o.hp > 0 && same(o.pos, h));
+  const hp0 = Object.fromEntries(U.map(u => [u.id, u.hp])), ev = [], deaths = { A: 0, B: 0 }, objLoss = { A: 0, B: 0 }, used = { q: 0, w: 0, e: 0, r: 0, b: 0, obj: 0, items: 0, haz: 0, broken: 0 };
+  const live = () => U.filter(u => !u.dead && !u.late);   // the returning fallen (late) join at battle 2
+  const unitAt = h => U.find(u => !u.dead && same(u.pos, h)), objAt = h => O.find(o => o.hp > 0 && same(o.pos, h));
   const free = h => onBoard(h) && !walls.has(K(h)) && !unitAt(h) && !objAt(h);
   const targetable = (c, x) => !(terrain.get(K(x.pos)) === 'forest' && dist(x.pos, c.pos) > 1);   // forest: cover from range
   const foes = c => W.foes(c).filter(x => targetable(c, x)), mates = c => W.mates(c);
   const usedAb = new Set();
-  const snap = () => ({ units: U.map(u => ({ id: u.id, pos: u.pos && [...u.pos], hp: u.hp, dead: u.dead, shield: u.shield, stunned: u.stunned, rooted: u.rooted })), objs: O.map(o => ({ hp: o.hp })), used: [...usedAb], fx: [...hexFx].map(([k, v]) => [k, { ...v }]) });
+  const snap = () => ({ units: U.map(u => ({ id: u.id, pos: u.pos && [...u.pos], hp: u.hp, dead: u.dead, late: u.late, shield: u.shield, stunned: u.stunned, rooted: u.rooted })), objs: O.map(o => ({ hp: o.hp })), used: [...usedAb], fx: [...hexFx].map(([k, v]) => [k, { ...v }]) });
   const landing = (c, t) => DIRS.map(d => add(t.pos, d)).filter(free).sort((a, b) => dist(a, c.pos) - dist(b, c.pos) || a[0] - b[0] || a[1] - b[1])[0] || null;
   const pullSpot = (c, t) => DIRS.map(d => add(c.pos, d)).filter(free).sort((a, b) => dist(a, t.pos) - dist(b, t.pos) || a[0] - b[0] || a[1] - b[1])[0] || null;
   let E = null, slain = null;
@@ -370,14 +381,14 @@ function battle(st, record) {
     if (x.dead) return; for (const i of it) { if (i.fx.ignite) fxAt(x.pos).fire = 1; if (i.fx.pull && dist(x.pos, c.pos) > 1 && !x.rooted) { const h = pullSpot(c, x); if (h && dist(h, c.pos) < dist(x.pos, c.pos)) moveTo(x, h, 'pull'); } if (i.fx.push) push(c, x, i.fx.push); } }
   function lifeSteal(c, it, dealt) { const l = it.reduce((s, i) => s + (i.fx.life || 0), 0); if (l && dealt && !c.dead) { const g = Math.min(Math.ceil(dealt * l), c.maxHp - c.hp); c.hp += g; if (g) E.heals.push({ id: c.id, g }); } }
   function cast(c, a, it) {
-    let ts = targets(c, a); const base = a.r ?? range(c), t = ts[0], bonus = it.reduce((s, i) => s + (i.fx.dmg || 0), 0);
+    let ts = targets(c, a); const rb = a.k === 'r' ? it.reduce((s, i) => s + (i.fx.rDmg || 0), 0) : 0, base = a.r ?? range(c), t = ts[0], bonus = it.reduce((s, i) => s + (i.fx.dmg || 0), 0) + rb;
     E.k = a.k; E.name = a.name; used[a.k]++; if (it.length) used.items++;
     if (a.dash && t.team !== c.team && dist(t.pos, c.pos) > base) moveTo(c, landing(c, t), 'dash');
     if (a.pull && t.team !== c.team && dist(t.pos, c.pos) > base) moveTo(t, pullSpot(c, t), 'pull');
     if (a.fetch && dist(t.pos, c.pos) > 1 && !t.rooted) { const h = pullSpot(c, t); if (h) moveTo(t, h, 'pull'); }
     if (a.swap && !t.rooted && !c.rooted && !c.dead) { const p = [...c.pos], q = [...t.pos]; moveTo(c, q, 'swap'); moveTo(t, p, 'swap'); }
     if (c.dead) return;
-    if (a.tg === 'allyLow' || a.tg === 'allies') { for (const x of ts) { if (a.heal) { const g = Math.min(a.heal, x.maxHp - x.hp); x.hp += g; if (g) E.heals.push({ id: x.id, g }); } if (a.shield) { x.shield += a.shield; E.heals.push({ id: x.id, s: a.shield }); } } return; }
+    if (a.tg === 'allyLow' || a.tg === 'allies') { for (const x of ts) { if (a.heal) { const g = Math.min(a.heal + rb, x.maxHp - x.hp); x.hp += g; if (g) E.heals.push({ id: x.id, g }); } if (a.shield) { x.shield += a.shield; E.heals.push({ id: x.id, s: a.shield }); } } return; }
     if (a.splash) for (const y of W.foes(c)) if (y !== t && dist(y.pos, t.pos) === 1 && !ts.includes(y)) ts = [...ts, y];
     if (a.behind && t) { const d = [t.pos[0] - c.pos[0], t.pos[1] - c.pos[1]], n = dist(t.pos, c.pos), unit = DIRS.find(v => v[0] * n === d[0] && v[1] * n === d[1]);
       if (unit) { const y = unitAt(add(t.pos, unit)); if (y && y.team !== c.team && !ts.includes(y)) ts = [...ts, y]; } }
@@ -398,11 +409,12 @@ function battle(st, record) {
   const ready = c => litKeys(c, W, ks).filter(k => !usedAb.has(c.id + k)).sort((a, b) => PRIORITY.indexOf(a) - PRIORITY.indexOf(b)).find(k => targets(c, c.def.ab[k]));
   let prevLit = new Map(), nb = 0;
   for (; nb < MAX_BATTLES; nb++) {
+    const back = nb === 1 ? U.filter(u => u.late && !u.dead) : []; for (const u of back) u.late = false;
     const litNow = new Map(live().map(c => [c.id, new Set(litKeys(c, W, ks))]));
     // another battle only when an ability has newly lit up since the last one started (so standing still does not repeat)
     if (nb > 0 && !live().some(c => [...litNow.get(c.id)].some(k => !(prevLit.get(c.id) || new Set()).has(k) && !usedAb.has(c.id + k) && targets(c, c.def.ab[k])))) break;
     prevLit = litNow;
-    E = { k: 'battle', n: nb + 1, name: `Battle ${nb + 1}`, hits: [], heals: [], moves: [], objHits: [], text: [] };
+    E = { k: 'battle', n: nb + 1, name: `Battle ${nb + 1}`, hits: [], heals: [], moves: [], objHits: [], text: back.map(u => `${u.def.name} joins the fight`) };
     for (const u of live()) { const f = hexFx.get(K(u.pos));   // the start of a battle: hazards, blessings, item shields
       if (f && f.fire) { hurt(u, FIRE, null); used.haz++; E.text.push(`${u.def.name} burns`); }
       if (!u.dead && f && f.snare && f.snare !== u.team) { u.rooted = true; delete f.snare; hurt(u, SNARE, null); used.haz++; E.text.push(`${u.def.name} is snared`); }
@@ -410,8 +422,9 @@ function battle(st, record) {
       if (!u.dead && f && f.bless === u.team) { const g = Math.min(BLESS, u.maxHp - u.hp); u.hp += g; if (g) E.heals.push({ id: u.id, g }); }
       if (!u.dead) for (const i of activeItems(u)) if (i.fx.startShield) { u.shield += i.fx.startShield; E.heals.push({ id: u.id, s: i.fx.startShield }); } }
     if (record) { E.snap = snap(); ev.push(E); }
+    const decl = new Map(live().map(c => [c.id, ready(c)]));   // what each champion means to fire, decided as the battle starts
     const tie = (nb % 2 === 0) === !!CFG.tieFirst ? st.first : other(st.first);   // initiative ties alternate; the team that placed first wins them in battle 1 (placing last is the edge with a good AI)
-    const actors = [...live().map(u => ({ u, init: u.def.init + (u.st.init || 0) + (st.rule === 'ambush' && terrain.get(K(u.pos)) === 'forest' ? 2 : 0) })), ...O.filter(o => o.hp > 0 && OBJ[o.kind].init != null).map(o => ({ o, init: OBJ[o.kind].init }))];
+    const actors = [...live().map(u => ({ u, init: (CFG.speeds && decl.get(u.id) ? u.def.ab[decl.get(u.id)].spd : u.def.init) + (u.st.init || 0) + (st.rule === 'ambush' && terrain.get(K(u.pos)) === 'forest' ? 2 : 0) })), ...O.filter(o => o.hp > 0 && OBJ[o.kind].init != null).map(o => ({ o, init: OBJ[o.kind].init }))];
     actors.sort((x, y) => y.init - x.init || (x.u && y.u ? (x.u.team === tie ? 0 : 1) - (y.u.team === tie ? 0 : 1) || x.u.id - y.u.id : x.u ? -1 : 1));
     for (const ac of actors) {
       if (ac.o) { const o = ac.o, D = OBJ[o.kind]; if (o.hp <= 0) continue;
@@ -422,7 +435,9 @@ function battle(st, record) {
       const c = ac.u; if (c.dead) continue;
       E = { actor: c.id, team: c.team, k: 'b', name: 'attack', hits: [], heals: [], moves: [], objHits: [], text: [] };
       if (c.stunned) { c.stunned = false; E.k = 'stun'; E.name = 'stunned'; if (record) { E.snap = snap(); ev.push(E); } continue; }
-      const it = activeItems(c), k = ready(c);
+      const it = activeItems(c), dk = decl.get(c.id); let k = CFG.speeds ? null : ready(c);
+      if (CFG.speeds && dk) { if (litKeys(c, W, ks).includes(dk) && !usedAb.has(c.id + dk) && targets(c, c.def.ab[dk])) k = dk;
+        else { used.broken++; E.broken = dk; E.text.push(`${dk.toUpperCase()} ${c.def.name}'s ${c.def.ab[dk].name} is broken`); } }   // its geometry was broken before its turn: a basic attack instead
       if (k) { usedAb.add(c.id + k); cast(c, c.def.ab[k], it); }
       else { const o = O.find(o => o.hp > 0 && dist(o.pos, c.pos) === 1 && o.team !== c.team), t = foes(c).filter(x => dist(x.pos, c.pos) <= range(c)).sort((x, y) => dist(x.pos, c.pos) - dist(y.pos, c.pos) || x.hp - y.hp || x.id - y.id)[0];
         const bonus = it.reduce((s, i) => s + (i.fx.dmg || 0), 0);
@@ -473,7 +488,14 @@ function draftChoose(d) {
   if (kind === 'ban') { D.bans.add(d.id); logLine(t, `${TEAMN[t]} bans ${d.name}`); } else { D.picks[t][d.role] = d.id; logLine(t, `${TEAMN[t]} picks ${d.name}`); }
   D.i++; if (D.i >= D.order.length) return startPlay(); render(); draftStep();
 }
-function draftStep() { const [t] = draftTurn(); if (G.humans.includes(t)) return; later(() => draftChoose(pick(draftOptions())), 220); }
+function draftStep() { const [t] = draftTurn(); if (G.humans.includes(t)) return; later(() => draftChoose(aiDraft(t)), 220); }
+// How well a champion fits the three maps of the match: its terrain conditions against the terrain on the maps where
+// those abilities are unlocked (a champion that makes that terrain itself needs it less).
+const MAKES = { forestBehind: 'forest', forestSelf: 'forest', waterFront: 'water', hillSelf: 'hill' };
+function terrNeeds(d) { const out = []; KS.forEach(k => { for (const c of conds(d.ab[k].cond)) if (['forest', 'water', 'hill'].includes(c)) out.push({ k, t: c, from: STAGE_K.findIndex(x => x.includes(k)) }); }); return out; }
+const terrCount = (m, t) => m.terr.filter(([, x]) => x === t).length;
+function mapFit(d) { let v = 0; for (const n of terrNeeds(d)) { const c = G.maps.slice(n.from).reduce((s, m) => s + terrCount(m, n.t), 0); v += MAKES[d.deploy] === n.t ? .5 : c ? Math.min(1, c / 4) : -1; } return v; }
+function aiDraft(t) { const opts = draftOptions(); if (G.level[t] === 'easy') return pick(opts); return opts.map(d => ({ d, v: mapFit(d) * 1.5 + rng() * 2 })).sort((a, b) => b.v - a.v)[0].d; }
 function startPlay() {
   if (!HEADLESS) hideTip();
   let id = 0; for (const t of ['A', 'B']) for (const role of ROLES) { const d = DEF[G.draft.picks[t][role]]; const hp = Math.round(d.hp * CFG.hp); G.units.push({ id: id++, team: t, def: d, hp, maxHp: hp, pos: null, dead: false, items: [], st: {} }); }
@@ -481,23 +503,30 @@ function startPlay() {
 }
 // ── the armory before each stage: three items offered to each team; it gives one to a champion ──
 function armory(s) {
-  G.stage = s; G.phase = 'armory'; G.offer = {}; G.gave = { A: null, B: null };
-  for (const t of ['A', 'B']) G.offer[t] = shuffle(Object.keys(ITEMS)).slice(0, 3);
-  for (const t of ['A', 'B']) if (!G.humans.includes(t)) { const b = aiArmory(t); if (b) give(t, b[0], b[1]); else G.gave[t] = 'none'; }
-  if (G.gave.A && G.gave.B) return setupStage(s);
+  G.stage = s; G.phase = 'armory'; G.offer = {}; G.need = {};
+  const plain = Object.keys(ITEMS).filter(id => !ITEMS[id].r), rItems = Object.keys(ITEMS).filter(id => ITEMS[id].r);
+  for (const t of ['A', 'B']) { const behind = CFG.bounty && CFG.bounty[s] && G.nexus[t] < G.nexus[other(t)];   // the team behind is offered 4 and takes 2
+    G.need[t] = behind ? 2 : 1; G.offer[t] = s === 2 ? [pick(rItems), ...shuffle(plain).slice(0, behind ? 3 : 2)] : shuffle(plain).slice(0, behind ? 4 : 3);   // stage 3 always offers an R item
+    if (behind) logLine(t, `${TEAMN[t]} are behind: they take two items`); }
+  for (const t of ['A', 'B']) if (!G.humans.includes(t)) for (let n = 0; G.need[t] > 0 && n < 4; n++) { const b = aiArmory(t); if (b) give(t, b[0], b[1]); else break; }
+  for (const t of ['A', 'B']) if (!G.humans.includes(t)) G.need[t] = 0;
+  if (!G.need.A && !G.need.B) return setupStage(s);
   render();
 }
-function give(t, id, u) { if (!G.offer[t].includes(id) || u.dead || u.team !== t || u.items.length >= 2) return; u.items.push(id); G.gave[t] = id; logLine(t, `${TEAMN[t]} gives ${ITEMS[id].name} to ${u.def.name}`); }
-function humanGive(id, u) { const t = G.humans[0]; if (G.phase !== 'armory' || G.gave[t]) return; give(t, id, u); UI.item = null; if (G.gave.A && G.gave.B) setupStage(G.stage); else render(); }
+function give(t, id, u) { if (!G.offer[t].includes(id) || u.dead && !CFG.respawn || u.team !== t || u.items.length >= 2 || G.need[t] <= 0) return; u.items.push(id); G.need[t]--; G.offer[t] = G.offer[t].filter(x => x !== id); logLine(t, `${TEAMN[t]} gives ${ITEMS[id].name} to ${u.def.name}`); }
+function humanGive(id, u) { const t = G.humans[0]; if (G.phase !== 'armory' || !G.need[t]) return; give(t, id, u); UI.item = null; if (!G.need.A && !G.need.B) setupStage(G.stage); else render(); }
 function setupStage(s) {
   const m = G.maps[s]; G.stage = s; G.walls = new Set(m.walls.map(K)); G.terrain = new Map(m.terr); G.hexFx = new Map();
   G.objs = m.objs.map(o => ({ ...o, pos: [...o.pos], hp: OBJ[o.kind].hp, max: OBJ[o.kind].hp }));
   for (const u of G.units) u.st = {};   // stage effects (curses, marks, shields, initiative) end with the stage
+  if (s > 0 && CFG.heal) for (const u of G.units.filter(u => !u.dead)) u.hp = Math.min(u.maxHp, u.hp + Math.ceil(u.maxHp * CFG.heal));   // survivors recover between stages
+  if (s > 0 && CFG.respawn) for (const u of G.units.filter(u => u.dead)) { u.dead = false; u.pos = null; u.hp = Math.ceil(u.maxHp * CFG.respawn); u.back = s;   // the fallen return with half HP, placed near their own edge
+    logLine(u.team, `${u.def.name} returns with ${u.hp} HP`); }
   const taken = new Set([...G.walls, ...G.objs.map(o => K(o.pos))]);
   for (const u of G.units.filter(u => !u.dead && u.pos)) { if (!taken.has(K(u.pos))) { taken.add(K(u.pos)); continue; }
     const h = [...HEXES].filter(x => !taken.has(K(x))).sort((a, b) => dist(a, u.pos) - dist(b, u.pos) || depth(u.team, a) - depth(u.team, b))[0]; u.pos = h; taken.add(K(h)); }
   UI.closed = false; G.moved = new Set(); G.done = { A: false, B: false };
-  G.first = s === 0 ? G.coin : G.nexus.A > G.nexus.B ? 'A' : G.nexus.B > G.nexus.A ? 'B' : other(G.first);   // stage 1: a coin; later: the team ahead places first and the team behind answers
+  G.first = s === 0 ? G.coin : CFG.order === 'alt' ? other(G.first) : G.nexus.A > G.nexus.B ? 'A' : G.nexus.B > G.nexus.A ? 'B' : other(G.first);   // stage 1: a coin; later: the team ahead places first and the team behind answers
   if (s === 2 && G.raised) G.first = G.raised;   // raising costs: the raiser places first and the other team gets 1 more AP
   G.ap = { A: CFG.ap[s], B: CFG.ap[s] }; G.ap[other(G.first)] += CFG.secondAp; if (s === 2 && G.raised) G.ap[other(G.raised)] += CFG.raiseAp; G.turn = G.first; G.phase = 'place';
   logLine('s', `Stage ${s + 1}: ${m.name}. ${s ? 'Re-place your champions' : 'Place your champions'}; ${STAGE_K[s].map(k => k.toUpperCase()).join(' ')} are unlocked. ${TEAMN[G.first]} goes first.`);
@@ -507,19 +536,22 @@ function setupStage(s) {
 }
 // ── placing: stage 1 from the bench (cost = how far forward), stages 2-3 by moving (cost = distance); every placement deploys ──
 const occupied = h => G.walls.has(K(h)) || G.objs.some(o => same(o.pos, h)) || G.units.some(u => !u.dead && u.pos && same(u.pos, h));
-function costOf(u, h) { const c = u.pos ? dist(u.pos, h) : depth(u.team, h);
+const benched = t => G.stage > 0 && G.units.some(u => u.team === t && !u.dead && !u.pos);
+function costOf(u, h) { if (!u.pos && G.stage > 0) { const free = HEXES.filter(x => !occupied(x)), lo = Math.max(1, Math.min(...free.map(x => depth(u.team, x))));   // a returning champion: free, but only on its own two back rows
+    return depth(u.team, h) <= lo ? 0 : 99; }
+  const c = u.pos ? dist(u.pos, h) : depth(u.team, h);
   if (!u.pos && G.ap && c > G.ap[u.team]) { const min = Math.min(...HEXES.filter(x => !occupied(x)).map(x => depth(u.team, x)));   // out of AP with champions on the bench: the cheapest free hexes become free
     if (min > G.ap[u.team] && depth(u.team, h) === min) return 0; }
   return c; }
 function canPlace(u, h) { return G.phase === 'place' && u.team === G.turn && !u.dead && !occupied(h) && onBoard(h) && !G.moved.has(u.id) && (G.stage > 0 || !u.pos) && costOf(u, h) <= G.ap[u.team]; }
 function options(team) {
-  const out = [], movers = G.stage === 0 ? G.units.filter(u => u.team === team && !u.dead && !u.pos) : G.units.filter(u => u.team === team && !u.dead && !G.moved.has(u.id));
+  const out = [], movers = G.stage === 0 || benched(team) ? G.units.filter(u => u.team === team && !u.dead && !u.pos) : G.units.filter(u => u.team === team && !u.dead && !G.moved.has(u.id));   // returning champions are placed first
   for (const u of movers) for (const h of HEXES) if (!occupied(h) && costOf(u, h) <= G.ap[team]) out.push({ u, h, cost: costOf(u, h) });
   return out;
 }
 function checkDone(t) { if (G.done[t]) return;
   if (G.stage === 0) G.done[t] = !G.units.some(u => u.team === t && !u.dead && !u.pos);
-  else G.done[t] = !G.units.some(u => u.team === t && !u.dead && !G.moved.has(u.id)) || !options(t).length; }
+  else G.done[t] = !benched(t) && (!G.units.some(u => u.team === t && !u.dead && !G.moved.has(u.id)) || !options(t).length); }
 // What a champion does when placed: changes terrain, hex effects, or other champions' stage effects.
 function deploy(u, key, note) {
   const foes = G.units.filter(x => x.team !== u.team && !x.dead && x.pos), mates = G.units.filter(x => x.team === u.team && x !== u && !x.dead && x.pos);
@@ -563,7 +595,7 @@ function trying(u, h, fn) {
 function act(team, u, h) {   // u null = done (stages 2-3)
   if (G.phase !== 'place' || team !== G.turn) return;
   if (u) { if (!canPlace(u, h)) return; const c = costOf(u, h); G.ap[team] -= c; logLine(team, `${TEAMN[team]} ${u.pos ? 'moves' : 'places'} ${u.def.name}${c ? ` (${c} AP)` : ''}`); placeUnit(u, h, true); G.moved.add(u.id); }
-  else { G.done[team] = true; logLine(team, `${TEAMN[team]} is done`); }
+  else { if (benched(team)) return; G.done[team] = true; logLine(team, `${TEAMN[team]} is done`); }
   UI.sel = null; UI.hover = null; checkDone('A'); checkDone('B');
   if (G.done.A && G.done.B) return startBattle();
   G.turn = G.done[other(team)] ? team : other(team); turnStep();
@@ -588,6 +620,7 @@ function stepAnim() {
 function endBattle() {
   const res = G.res; for (const r of res.units) { const u = G.units[r.id]; u.hp = r.hp; u.dead = r.dead; u.pos = r.dead ? null : r.pos; }
   const mult = stageMult(G.stage), w = stageWinner(res, G.maps[G.stage].rule), bonus = w ? CFG.bonus[G.stage] * mult : 0;
+  const lw = (CFG.lossW || [1, 1, 1])[G.stage]; for (const t of ['A', 'B']) res.loss[t] = Math.round(res.loss[t] * lw);   // stage weight on nexus losses
   for (const t of ['A', 'B']) G.nexus[t] -= res.loss[t] * mult;
   if (w) G.nexus[other(w)] -= bonus;
   G.hist.push({ stage: G.stage, map: G.maps[G.stage].name, loss: { A: res.loss.A * mult, B: res.loss.B * mult }, deaths: { ...res.deaths }, objLoss: { ...res.objLoss }, used: { ...res.used }, battles: res.battles, winner: w, bonus, mult, slain: res.slain });
@@ -610,7 +643,8 @@ function raiseStep() { if (G.raised || G.raiseI >= 2) return armory(2); const t 
 function decideRaise(t, yes) { if (G.phase !== 'raise' || G.raiseOrder[G.raiseI] !== t) return;
   if (yes) { G.raised = t; logLine(t, `${TEAMN[t]} <b>raise the stakes</b>: stage 3 counts double`); } else logLine(t, `${TEAMN[t]} do not raise`);
   G.raiseI++; raiseStep(); }
-function aiRaise(t) { const d = G.nexus[t] - G.nexus[other(t)], hp = aliveHp(t) / Math.max(1, aliveHp(other(t)));   // raise when the board favours it: more HP standing
+const comingHp = t => G.units.filter(u => u.team === t).reduce((s, u) => s + (u.dead ? (CFG.respawn ? Math.ceil(u.maxHp * CFG.respawn) : 0) : u.hp), 0);   // the fallen return for stage 3
+function aiRaise(t) { const d = G.nexus[t] - G.nexus[other(t)], hp = comingHp(t) / Math.max(1, comingHp(other(t)));   // raise when the board favours it: more HP standing
   return CFG.raiseAi === 'old' ? (d < 0 ? d <= -6 : d <= 10 && hp >= 1.15) : hp >= (d < 0 ? 1.05 : 1.2); }
 
 // ═════════════ the AI ═════════════
@@ -624,12 +658,12 @@ function litCount(team) { const W = boardWorld(); let n = 0; for (const u of G.u
 function aiChoose(team) { return ({ easy: aiEasy, medium: aiMedium, hard: aiHard })[G.level[team]](team); }
 function aiMedium(team) { const opts = options(team); if (!opts.length) return null;
   const sc = opts.map(m => ({ ...m, s: trying(m.u, m.h, () => judge(team)) - CFG.apWeight * m.cost + rng() * .2 })).sort((a, b) => b.s - a.s);
-  if (G.stage > 0 && sc[0].s <= judge(team) + .5) return null; return sc[0]; }
+  if (G.stage > 0 && !benched(team) && sc[0].s <= judge(team) + .5) return null; return sc[0]; }
 function aiHard(team) { const opts = options(team); if (!opts.length) return null;
   const reply = () => { const o = other(team); if (G.done[o]) return judge(team); const r = aiMedium(o); return r ? trying(r.u, r.h, () => judge(team)) : judge(team); };
   const sc = opts.map(m => ({ ...m, s: trying(m.u, m.h, () => judge(team)) - CFG.apWeight * m.cost })).sort((a, b) => b.s - a.s).slice(0, 6);
   for (const m of sc) m.v = trying(m.u, m.h, reply) - CFG.apWeight * m.cost;
-  sc.sort((a, b) => b.v - a.v); if (G.stage > 0 && sc[0].v <= reply() + .5) return null; return sc[0]; }
+  sc.sort((a, b) => b.v - a.v); if (G.stage > 0 && !benched(team) && sc[0].v <= reply() + .5) return null; return sc[0]; }
 function aiEasy(team) {
   const opts = options(team), o = other(team);
   if (!opts.length) return null;
@@ -639,16 +673,17 @@ function aiEasy(team) {
     if (G.done[o]) { m.v = m.s; continue; }
     m.v = trying(m.u, m.h, () => { let worst = judge(team); for (const r of options(o)) { const v = trying(r.u, r.h, () => judge(team)); if (v < worst) worst = v; } return worst; }) - CFG.apWeight * m.cost; }
   const top = scored.slice(0, 6).sort((a, b) => b.v - a.v)[0];
-  if (G.stage > 0) { const keep = judge(team) + (G.done[o] ? 0 : -1); if (top.v <= keep + .5) return null; }
+  if (G.stage > 0 && !benched(team)) { const keep = judge(team) + (G.done[o] ? 0 : -1); if (top.v <= keep + .5) return null; }
   return top;
 }
 function aiArmory(team) {   // the item whose condition its holder meets most often, or most likely will
-  const us = G.units.filter(u => u.team === team && !u.dead && u.items.length < 2);
+  const us = G.units.filter(u => u.team === team && u.items.length < 2 && (!u.dead || G.phase === 'armory' && CFG.respawn));
   const W = boardWorld(); let best = null, bv = -1e9;
   for (const id of G.offer[team]) for (const u of us) { const it = ITEMS[id];
     let v = rng() * 1.5 + (it.fx.dmg || 0) * (u.def.atk >= 3 ? 1 : .6);
     if (u.pos) v += condOk(u, it.cond, W) ? 2 : 0;
     else v += { front: u.def.rng > 1 ? 1 : .3, behind: u.def.rng === 1 ? 1 : .3, foeAdj: u.def.rng === 1 ? 1.2 : 0, noFoeAdj: u.def.rng > 1 ? 1.2 : .2, alone: .5, pack: .6, hurt: .4, forest: KS.some(k => conds(u.def.ab[k].cond).includes('forest')) ? 1.5 : .3, water: KS.some(k => conds(u.def.ab[k].cond).includes('water')) ? 1.5 : .2, none: 1 }[it.cond] ?? .5;
+    if (it.r) v += 2.5 + (u.def.ab.r.dmg || u.def.ab.r.heal || 0) / 3 + (it.fx.rEasy ? 1 : 0);
     if (it.fx.startShield && u.def.rng === 1) v += 1; if (it.fx.fwd && u.def.rng === 1) v += 1; if (it.fx.pull && u.def.rng === 1) v += .8;
     if (v > bv) { bv = v; best = [id, u]; } }
   return best;
@@ -675,8 +710,8 @@ function render() {
 const view = u => { const s = UI.anim && UI.anim.i >= 0 ? UI.anim.ev[UI.anim.i].snap.units.find(x => x.id === u.id) : null; return s ? { ...u, ...s, pos: s.pos } : u; };
 function abilityRows(d, u0, W) {
   const usedNow = UI.anim && UI.anim.i >= 0 ? UI.anim.ev[UI.anim.i].snap.used : [];
-  return KS.map(k => { const a = d.ab[k], open = G.phase === 'draft' ? true : STAGE_K[G.stage].includes(k), ok = u0 && u0.pos && !u0.dead && W ? condOk(u0, a.cond, W) : false, spent = u0 && usedNow.includes(u0.id + k);
-    return `<div class="ab ${ok && open && !spent ? 'lit' : ''} ${open ? '' : 'lock'} ${spent ? 'spent' : ''}" title="${esc(`${k.toUpperCase()} ${a.name}: needs ${conds(a.cond).map(c => COND[c].t).join(' and ')}. ${fxText(a)}.${open ? '' : ` Unlocks in stage ${STAGE_K.findIndex(s => s.includes(k)) + 1}.`} Fires at most once per stage.`)}"><span class="k">${k.toUpperCase()}${spent ? '✓' : ''}</span><span class="t">${condHtml(a.cond, ok && open)}<b>${esc(a.name)}</b> <i>${esc(fxText(a))}</i></span></div>`; }).join('');
+  return KS.map(k => { const a = d.ab[k], open = G.phase === 'draft' ? true : STAGE_K[G.stage].includes(k), ok = u0 && u0.pos && !u0.dead && W ? condOk(u0, abCond(u0, k), W) : false, spent = u0 && usedNow.includes(u0.id + k);
+    return `<div class="ab ${ok && open && !spent ? 'lit' : ''} ${open ? '' : 'lock'} ${spent ? 'spent' : ''}" title="${esc(`${k.toUpperCase()} ${a.name}: needs ${conds(a.cond).map(c => COND[c].t).join(' and ')}. ${fxText(a)}.${open ? '' : ` Unlocks in stage ${STAGE_K.findIndex(s => s.includes(k)) + 1}.`} Fires at most once per stage.`)}"><span class="k">${k.toUpperCase()}${spent ? '✓' : ''}</span><span class="t">${condHtml(u0 ? abCond(u0, k) : a.cond, ok && open)}<b>${esc(a.name)}</b> <span class="spd" title="speed: higher acts earlier">⚡${a.spd}</span> <i>${esc(fxText(a))}</i></span></div>`; }).join('');
 }
 function renderSide(t) {
   const el = document.getElementById('side-' + t); el.innerHTML = '';
@@ -686,7 +721,7 @@ function renderSide(t) {
   if (G.phase === 'place') el.appendChild(h(`<div class="ap">AP ${Array.from({ length: CFG.ap[G.stage] + (t === G.first ? 0 : CFG.secondAp) }, (_, i) => `<i class="${i < G.ap[t] ? 'on' : ''}"></i>`).join('')} ${G.done[t] ? '· done' : G.turn === t ? '· to play' : ''}</div>`));
   for (const u0 of G.units.filter(u => u.team === t)) { const u = view(u0), d = u0.def;
     const can = mine && G.phase === 'place' && G.turn === t && !u0.dead && !G.moved.has(u0.id) && (G.stage > 0 || !u0.pos) && options(t).some(m => m.u === u0);
-    const st = u.dead ? 'fallen' : !u0.pos ? 'on the bench' : G.moved.has(u0.id) && G.phase === 'place' ? 'moved' : '';
+    const st = u.dead ? 'fallen' : !u0.pos ? (G.stage > 0 ? (CFG.late ? 'returns at battle 2: place it at your edge' : 'returns: place it at your edge') : 'on the bench') : G.moved.has(u0.id) && G.phase === 'place' ? 'moved' : '';
     const fx = [u0.st.curse ? '☠ cursed' : '', u0.st.mark ? '🎯 marked' : '', u0.st.init ? `⚡${u0.st.init > 0 ? '+' : ''}${u0.st.init}` : '', u0.st.shield ? `🛡 ${u0.st.shield}` : ''].filter(Boolean).join(' · ');
     const items = u0.items.map(id => { const it = ITEMS[id], on = u0.pos && !u0.dead && condOk(u0, it.cond, W); return `<div class="itm ${on ? 'on' : ''}" title="${esc(`${it.name}: when ${COND[it.cond].t}, ${it.t}.`)}">${it.ic} <b>${esc(it.name)}</b> ${condHtml(it.cond, on)} ${esc(it.t)}</div>`; }).join('');
     const card = h(`<div class="card ${t} ${UI.sel === u0.id ? 'sel' : ''} ${can ? 'can' : ''} ${u.dead ? 'dead' : ''} ${!u0.pos && !u.dead ? 'bench' : ''}">
@@ -743,7 +778,7 @@ function renderBoard() {
     const isActor = ev && ev.actor === u0.id;
     const lit = ghost ? (guide.get(K(UI.hover)) || []) : ev || G.phase !== 'place' ? [] : litKeys(u0, W, STAGE_K[G.stage]);
     const f = fc && fcMode() === 'full' && fc.units.find(x => x.id === u0.id), dd = f ? f.hp - u0.hp : 0;
-    svg.appendChild(sv(`<g style="pointer-events:none;${isActor ? 'filter: drop-shadow(0 0 12px #ffe07a)' : ''};opacity:${ghost ? .85 : 1}"><circle cx="${cx}" cy="${cy}" r="${HEXR * .66}" fill="#0b1020" stroke="${col}" stroke-width="${isActor ? 5 : 3.5}"></circle>
+    svg.appendChild(sv(`<g style="pointer-events:none;${isActor ? 'filter: drop-shadow(0 0 12px #ffe07a)' : ''};opacity:${ghost ? .85 : (ev ? u.late : CFG.late && u0.back === G.stage && G.phase === 'place') ? .45 : 1}"><circle cx="${cx}" cy="${cy}" r="${HEXR * .66}" fill="#0b1020" stroke="${col}" stroke-width="${isActor ? 5 : 3.5}"></circle>
       <clipPath id="cp${u0.id}"><circle cx="${cx}" cy="${cy - 2}" r="${HEXR * .58}"></circle></clipPath><image href="${ART}${d.id}.png" x="${cx - HEXR * .62}" y="${cy - HEXR * .66}" width="${HEXR * 1.24}" height="${HEXR * 1.24}" clip-path="url(#cp${u0.id})" preserveAspectRatio="xMidYMin slice"></image>
       <rect x="${cx - HEXR * .55}" y="${cy + HEXR * .56}" width="${HEXR * 1.1}" height="6" rx="3" fill="#0b1020"></rect><rect x="${cx - HEXR * .55}" y="${cy + HEXR * .56}" width="${HEXR * 1.1 * Math.max(0, u.hp) / u.maxHp}" height="6" rx="3" fill="${col}"></rect>
       ${lit.length ? `<text x="${cx}" y="${cy - HEXR * .72}" text-anchor="middle" style="font:400 15px var(--display);fill:#ffe07a;paint-order:stroke;stroke:#0b1020;stroke-width:4px">${lit.map(x => x.toUpperCase()).join(' ')}</text>` : ''}
@@ -792,12 +827,12 @@ function renderPrompt() {
   if (G.phase === 'place') { const mine = G.humans.includes(G.turn);
     if (!mine) { p.textContent = `${TEAMN[G.turn]} is thinking…`; return; }
     p.textContent = G.stage === 0 ? `Place a champion: pick its card, then a gold hex. Each gold hex shows the abilities that would light there (on a touch screen tap the hex twice: the first tap shows the forecast). Cost: how far forward. ${G.ap[G.turn]} AP left.` : `Move one champion: pick its card, then a gold hex (cost = distance; on a touch screen tap the hex twice), or finish. Each champion moves at most once. ${G.ap[G.turn]} AP left.`;
-    if (G.stage > 0) btn('Done placing', () => act(G.turn, null), 'primary'); return; }
+    if (G.stage > 0 && !benched(G.turn)) btn('Done placing', () => act(G.turn, null), 'primary'); return; }
   if (G.phase === 'stageEnd') { p.textContent = `Stage ${G.stage + 1} is over.`; btn(`Next: stage ${G.stage + 2}`, nextStage, 'primary'); return; }
   if (G.phase === 'over') { p.textContent = `${TEAMN[G.winner]} wins.`; btn('Play again', () => newMatch(G.mode), 'primary'); }
 }
 function renderLog() { const el = document.getElementById('log'); el.innerHTML = G.log.slice(-80).map(l => `<div class="${l.cls}">${l.html}</div>`).join(''); el.scrollTop = el.scrollHeight; }
-const tipOf = d => `<b>${d.name}</b> · ${d.role} · ❤ ${d.hp} 🗡️ ${d.atk} ◎ ${d.rng} ⚡ ${d.init}<div style="margin-top:4px"><b style="color:#c49bff">On placing${DEPLOY[d.deploy].mv ? ' 🌀 (moves an enemy)' : ''}:</b> ${esc(DEPLOY[d.deploy].t)}</div>${KS.map(k => `<div style="margin-top:4px"><b>${k.toUpperCase()} ${d.ab[k].name}</b> <i style="color:#93a0bd">(stage ${STAGE_K.findIndex(s => s.includes(k)) + 1}+)</i><br>${condHtml(d.ab[k].cond, false)} ${esc(fxText(d.ab[k]))}</div>`).join('')}`;
+const tipOf = d => `<b>${d.name}</b> · ${d.role} · ❤ ${d.hp} 🗡️ ${d.atk} ◎ ${d.rng} ⚡ ${d.init} (basic attack)<div style="margin-top:4px"><b style="color:#c49bff">On placing${DEPLOY[d.deploy].mv ? ' 🌀 (moves an enemy)' : ''}:</b> ${esc(DEPLOY[d.deploy].t)}</div>${KS.map(k => `<div style="margin-top:4px"><b>${k.toUpperCase()} ${d.ab[k].name}</b> <span class="spd">⚡${d.ab[k].spd}</span> <i style="color:#93a0bd">(stage ${STAGE_K.findIndex(s => s.includes(k)) + 1}+)</i><br>${condHtml(d.ab[k].cond, false)} ${esc(fxText(d.ab[k]))}</div>`).join('')}`;
 function renderOverlay() {
   const ov = document.getElementById('overlay');
   if (UI.rules) { ov.hidden = false; ov.innerHTML = ''; const box = h(`<div class="box help"><h2>How it works</h2>
@@ -808,28 +843,32 @@ function renderOverlay() {
     <li><b>Battles</b>: every champion acts once per battle, highest initiative first. It fires its best unlocked ability (R, then E, then W, then Q) whose condition holds, that has not fired yet this stage and has a target; otherwise it makes a basic attack (on an enemy objective beside it, +1, if there is one). Items whose condition holds add their effect. <b>Another battle follows only when some champion has an ability that has newly lit up</b> (something moved, fell, burned…), up to ${MAX_BATTLES}. A stunned champion loses its next action. Nothing is random.</li>
     <li><b>Terrain and hex effects</b>:<table>${Object.values(TERR).map(t => `<tr><td>${t.ic}</td><td>${esc(t.t)}</td></tr>`).join('')}${Object.values(HAZ).map(t => `<tr><td>${t.ic}</td><td>${esc(t.t)}</td></tr>`).join('')}</table></li>
     <li><b>Conditions</b>:<table>${Object.values(COND).filter(c => c.t !== 'always').map(c => `<tr><td>${c.ic}</td><td>${esc(c.t)}</td></tr>`).join('')}</table></li>
-    <li><b>The nexus</b> loses the HP your champions lose, ${DEATH_COST} more for each death (a fallen champion is out for the rest of the match) and the value of a fallen tower or inhibitor; slaying the Dragon or Baron takes points off the enemy nexus. After stage 3 the higher nexus wins.</li>
+    <li><b>The nexus</b> loses the HP your champions lose, ${DEATH_COST} more for each death and the value of a fallen tower or inhibitor; slaying the Dragon or Baron takes points off the enemy nexus. After stage 3 the higher nexus wins.</li>
     <li><b>Stages are won and lost</b>: the team that lost less nexus in a stage wins it, and the loser's nexus loses ${CFG.bonus.join(' / ')} more (stages 1 / 2 / 3). Each map has <b>one rule</b> on top of that:<table>${Object.values(RULES).map(r => `<tr><td>${r.ic}</td><td><b>${r.name}</b>: ${esc(r.t)}</td></tr>`).join('')}</table></li>
     <li><b>Raising the stakes</b>: before stage 3 the team behind may raise, then the team ahead. Stage 3 then counts double (nexus losses and its bonus); the raiser places first in stage 3 and the other team gets 1 more AP.</li>
+    <li><b>Speed</b>: every ability has its own speed (⚡ on the card). As a battle starts, each champion takes the best ability it can fire and acts at that ability's speed (nothing to fire: its own ⚡, a basic attack). If its geometry is broken before its turn (it was moved, its ally fell…), the ability is <b>broken</b> and it makes a basic attack instead. A quick Q can break a slow R.</li>
+    <li><b>The fallen return</b> in the next stage with ${Math.round(CFG.respawn * 100)}% of their HP; place them first, free, on your own back rows. ${CFG.late ? 'They join the fight at battle 2 (shown faded until then), so battle 1 is fought without them. ' : ''}${CFG.lossW && CFG.lossW[2] !== 1 ? `Stage 3 nexus losses count ${Math.round(CFG.lossW[2] * 100)}% (the stage-win bonus counts in full). ` : ''} The team behind takes two items from four in the armory; stage 3 always offers an R item (Ultimate Core: R +4; Focus Crystal: R needs only its first condition).</li>
+    <li><b>The three maps are known before the draft</b>: draft for them. Under each champion, the terrain its abilities need (struck out if none of the maps has it).</li>
     <li><b>🌀 Champions that move enemies when placed</b> (Anchor hooks, Gunner and Seer shove): few of them, so keeping one for your last placement can break the opponent's formation.</li>
     <li><b>AI level</b> (top): easy, medium or hard. <b>Forecast</b> (button at the top): on easy, every battle of the stage with its numbers (−5, ✖); on medium and hard only the plan of battle 1: an arrow from each champion to whom it will hit (or help, green), with the ability letter. You judge the consequences.</li></ul>
     <div><button id="close-rules" class="primary">Close</button></div></div>`);
     box.querySelector('#close-rules').addEventListener('click', () => { UI.rules = false; render(); }); ov.appendChild(box); return; }
   if (G.phase === 'draft') { ov.hidden = false; ov.innerHTML = ''; const [t, kind] = draftTurn(), mine = G.humans.includes(t), opts = draftOptions(), D = G.draft;
     const box = h(`<div class="box"><h2>Draft · ${kind === 'ban' ? 'ban' : 'pick'} · ${TEAMN[t]}${mine ? ' (you)' : ''}</h2>
+      <div class="maps">${G.maps.map((m, i) => `<div class="mapc"><b>${i + 1}. ${esc(m.name)}</b>${miniMap(m)}<span>${['forest', 'water', 'hill'].map(x => `${TERR[x].ic}${terrCount(m, x)}`).join(' ')} · ${STAGE_K[i].map(k => k.toUpperCase()).join('')}</span><span class="mr"><br>${RULES[m.rule].ic} ${esc(RULES[m.rule].name)}</span></div>`).join('')}</div>
       <div class="picks">${['A', 'B'].map(x => `<div class="${x}"><b>${TEAMN[x]}</b>: ${ROLES.map(r => D.picks[x][r] ? DEF[D.picks[x][r]].name : '·').join(', ')}${D.bans.size ? ` · bans: ${ROSTER.filter(d => D.bans.has(d.id)).map(d => d.name).join(', ')}` : ''}</div>`).join('')}</div>
       <div class="dgrid">${ROLES.map(r => `<div class="rrow"><span class="rlab">${r}</span>${ROSTER.filter(d => d.role === r).map(d => { const own = ['A', 'B'].find(x => Object.values(D.picks[x]).includes(d.id));
-        return `<div class="tile ${mine && opts.includes(d) ? 'can' : ''} ${own ? 'taken ' + own : ''} ${D.bans.has(d.id) ? 'ban' : ''}" data-id="${d.id}"><img src="${ART}${d.id}.png" alt=""><div><b>${d.name}</b><span>❤ ${d.hp} · 🗡️ ${d.atk} · ◎ ${d.rng} · ⚡ ${d.init}</span></div></div>`; }).join('')}</div>`).join('')}</div>
+        return `<div class="tile ${mine && opts.includes(d) ? 'can' : ''} ${own ? 'taken ' + own : ''} ${D.bans.has(d.id) ? 'ban' : ''}" data-id="${d.id}"><img src="${ART}${d.id}.png" alt=""><div><b>${d.name}</b><span>❤ ${d.hp} · 🗡️ ${d.atk} · ◎ ${d.rng} · ⚡ ${d.init}</span>${needsHtml(d)}</div></div>`; }).join('')}</div>`).join('')}</div>
       <p>Hover (or tap once) a champion for its abilities, their conditions and what it does when placed.</p></div>`);
     box.querySelectorAll('.tile').forEach(el => { const d = DEF[el.dataset.id];
       el.addEventListener('mouseenter', ev => { if (!UI.touchMode) showTip(ev, tipOf(d)); }); el.addEventListener('mouseleave', hideTip);
       if (mine && opts.includes(d)) el.addEventListener('click', () => { if (UI.touchMode && UI.tipFor !== d.id) { UI.tipFor = d.id; showTip({ currentTarget: el }, tipOf(d)); return; } UI.tipFor = null; hideTip(); draftChoose(d); });   // touch: the first tap shows the champion, the second picks it
       else el.addEventListener('click', () => { if (UI.touchMode) { UI.tipFor = d.id; showTip({ currentTarget: el }, tipOf(d)); } }); });
     ov.appendChild(box); return; }
-  if (G.phase === 'armory' && G.humans.length && !G.gave[G.humans[0]]) { ov.hidden = false; ov.innerHTML = ''; const t = G.humans[0], it = UI.item;
-    const box = h(`<div class="box" style="width:min(820px,100%)"><h2>Armory · before stage ${G.stage + 1}</h2><p>Choose one item, then the champion who carries it (two items at most each). An item works whenever its condition holds.</p>
+  if (G.phase === 'armory' && G.humans.length && G.need[G.humans[0]] > 0) { ov.hidden = false; ov.innerHTML = ''; const t = G.humans[0], it = UI.item;
+    const box = h(`<div class="box" style="width:min(820px,100%)"><h2>Armory · before stage ${G.stage + 1}</h2><p>${G.offer[t].length > 3 || G.need[t] > 1 ? `<b>You are behind: take two items.</b> ${G.need[t]} left. ` : ''}Choose an item, then the champion who carries it (two items at most each; fallen champions return next stage). An item works whenever its condition holds.</p>
       <div class="items">${G.offer[t].map(id => { const x = ITEMS[id]; return `<div class="item ${it === id ? 'on' : ''}" data-id="${id}"><span class="ii">${x.ic}</span><b>${esc(x.name)}</b>${condHtml(x.cond, false)}<span>${esc(x.t)}</span></div>`; }).join('')}</div>
-      ${it ? `<h3>Give ${esc(ITEMS[it].name)} to:</h3><div class="holders">${G.units.filter(u => u.team === t && !u.dead).map(u => `<button data-u="${u.id}" ${u.items.length >= 2 ? 'disabled' : ''}><img src="${ART}${u.def.id}.png" alt="">${esc(u.def.name)}${u.items.length ? ` (${u.items.map(i => ITEMS[i].ic).join('')})` : ''}</button>`).join('')}</div>` : ''}</div>`);
+      ${it ? `<h3>Give ${esc(ITEMS[it].name)} to:</h3><div class="holders">${G.units.filter(u => u.team === t).map(u => `<button data-u="${u.id}" ${u.items.length >= 2 ? 'disabled' : ''}><img src="${ART}${u.def.id}.png" alt="">${esc(u.def.name)}${u.items.length ? ` (${u.items.map(i => ITEMS[i].ic).join('')})` : ''}</button>`).join('')}</div>` : ''}</div>`);
     box.querySelectorAll('.item').forEach(el => el.addEventListener('click', () => { UI.item = el.dataset.id; render(); const hd = document.querySelector('.holders'); if (hd) hd.scrollIntoView({ block: 'nearest' }); }));
     box.querySelectorAll('[data-u]').forEach(el => el.addEventListener('click', () => humanGive(UI.item, G.units[+el.dataset.u])));
     ov.appendChild(box); return; }
@@ -850,6 +889,13 @@ function renderOverlay() {
     ov.appendChild(box); return; }
   ov.hidden = true; ov.innerHTML = ''; hideTip();
 }
+function miniMap(m) { const walls = new Set(m.walls.map(K)), terr = new Map(m.terr), objs = new Map(m.objs.map(o => [K(o.pos), o]));
+  const ps = HEXES.map(px), xs = ps.map(p => p[0]), ys = ps.map(p => p[1]), pad = HEXR;
+  return `<svg viewBox="${Math.min(...xs) - pad} ${Math.min(...ys) - pad} ${Math.max(...xs) - Math.min(...xs) + 2 * pad} ${Math.max(...ys) - Math.min(...ys) + 2 * pad}">${HEXES.map(x => { const [cx, cy] = px(x), k = K(x), o = objs.get(k), t = terr.get(k), dA = depth('A', x);
+    return `<polygon points="${hexPts(cx, cy, .94)}" style="fill:${walls.has(k) ? '#14100e' : t ? TERR[t].col : dA < 2 ? '#1f3550' : dA > 2 ? '#4a2622' : '#2a3346'};stroke:#46557a;stroke-width:2"></polygon>${o ? `<text x="${cx}" y="${cy + 14}" text-anchor="middle" style="font-size:40px">${{ tower: '🏰', inhib: '💎', dragon: '🐉', baron: '👹' }[o.kind]}</text>` : walls.has(k) ? `<text x="${cx}" y="${cy + 14}" text-anchor="middle" style="font-size:38px">🪨</text>` : ''}`; }).join('')}</svg>`; }
+// Under a draft tile: the terrain its abilities need, struck out when none of the maps (from the stage they unlock) has it.
+function needsHtml(d) { const n = terrNeeds(d); if (!n.length) return ''; return `<span class="needs">${n.map(x => { const c = G.maps.slice(x.from).reduce((s, m) => s + terrCount(m, x.t), 0), self = MAKES[d.deploy] === x.t;
+  return `<span class="${c || self ? 'ok' : 'no'}" title="${esc(`${x.k.toUpperCase()} needs ${COND[x.t].t}${self ? '; it makes that terrain itself' : `; the maps from stage ${x.from + 1} have ${c} such hexes`}`)}">${TERR[x.t].ic}${x.k.toUpperCase()}</span>`; }).join(' ')}</span>`; }
 function showTip(ev, html) { const t = document.getElementById('tip'); t.innerHTML = html; t.hidden = false; const r = ev.currentTarget.getBoundingClientRect(); t.style.left = Math.max(8, Math.min(innerWidth - Math.min(390, innerWidth - 16), r.right + 8 > innerWidth - 200 ? r.left : r.right + 8)) + 'px'; t.style.top = Math.max(8, Math.min(innerHeight - t.offsetHeight - 8, r.top)) + 'px'; }
 function hideTip() { document.getElementById('tip').hidden = true; }
 document.getElementById('b-play').addEventListener('click', () => newMatch('play'));
@@ -864,8 +910,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { UI.sel = n
 // ═════════════ measuring: AI vs AI without the screen ═════════════
 function simulate(n, seed = 1, cfg) {
   const keep = JSON.parse(JSON.stringify(CFG)); if (cfg) Object.assign(CFG, cfg);
-  HEADLESS = true; const S = { n, winA: 0, deaths: 0, margin: 0, byStage: [0, 0, 0].map(() => ({ loss: 0, deaths: 0, q: 0, w: 0, e: 0, r: 0, b: 0, obj: 0, items: 0, haz: 0, battles: 0, bh: {} })), champ: {}, item: {},
-    depthM: 0, nM: 0, depthR: 0, nR: 0, contact: 0, cond: {}, lit: 0, litAny: 0, nLit: 0, apLeft: 0, nAp: 0, firstWin: 0, behind2: 0, comeback: 0, raised: 0, raiserWin: 0, raisedBehind: 0, stageWins: [0, 0, 0], huntDecided: 0, huntStages: 0, slain: 0 };
+  HEADLESS = true; const S = { n, winA: 0, deaths: 0, margin: 0, byStage: [0, 0, 0].map(() => ({ loss: 0, deaths: 0, q: 0, w: 0, e: 0, r: 0, b: 0, obj: 0, items: 0, haz: 0, broken: 0, battles: 0, bh: {} })), champ: {}, item: {},
+    depthM: 0, nM: 0, depthR: 0, nR: 0, contact: 0, cond: {}, lit: 0, litAny: 0, nLit: 0, apLeft: 0, nAp: 0, firstWin: 0, behind2: 0, comeback: 0, lead2: 0, bigN: 0, bigCb: 0, smallN: 0, smallCb: 0, raised: 0, raiserWin: 0, raisedBehind: 0, stageWins: [0, 0, 0], huntDecided: 0, huntStages: 0, slain: 0 };
   const t0 = performance.now();
   window.ONBATTLE = () => { const W = boardWorld(); for (const t of ['A', 'B']) { S.apLeft += G.ap[t]; S.nAp++; }
     for (const u of G.units.filter(u => !u.dead && u.pos)) { const d = depth(u.team, u.pos), l = litKeys(u, W, STAGE_K[G.stage]).length; S.lit += l; S.litAny += l > 0 ? 1 : 0; S.nLit++;
@@ -873,18 +919,18 @@ function simulate(n, seed = 1, cfg) {
       if (G.stage === 0) { if (u.def.rng === 1) { S.depthM += d; S.nM++; if (W.foes(u).some(e => dist(e.pos, u.pos) === 1)) S.contact++; } else { S.depthR += d; S.nR++; } } } };
   try { for (let i = 0; i < n; i++) { newMatch('watch', seed + i * 7919);
       if (G.winner === 'A') S.winA++; if (G.winner === G.coin) S.firstWin++;
-      if (G.after2 && G.after2.A !== G.after2.B) { S.behind2++; if (G.winner === (G.after2.A < G.after2.B ? 'A' : 'B')) S.comeback++; }
+      if (G.after2 && G.after2.A !== G.after2.B) { S.behind2++; const cb = G.winner === (G.after2.A < G.after2.B ? 'A' : 'B'), big = Math.abs(G.after2.A - G.after2.B) >= 20; S.lead2 += Math.abs(G.after2.A - G.after2.B); if (cb) S.comeback++; S[big ? 'bigN' : 'smallN']++; if (cb) S[big ? 'bigCb' : 'smallCb']++; }
       if (G.raised) { S.raised++; if (G.winner === G.raised) S.raiserWin++; if (G.after2 && G.after2[G.raised] < G.after2[other(G.raised)]) S.raisedBehind++; }
       for (const H of G.hist) if (G.maps[H.stage].rule === 'hunt') { S.huntStages++; if (H.slain) S.slain++; if (H.slain && H.loss[H.slain] >= H.loss[other(H.slain)]) S.huntDecided++; } S.margin += Math.abs(G.nexus.A - G.nexus.B);
-      for (const H of G.hist) { const b = S.byStage[H.stage]; b.loss += H.loss.A + H.loss.B; b.deaths += H.deaths.A + H.deaths.B; S.deaths += H.deaths.A + H.deaths.B; for (const k of ['q', 'w', 'e', 'r', 'b', 'obj', 'items', 'haz']) b[k] += H.used[k]; b.battles += H.battles; b.bh[H.battles] = (b.bh[H.battles] || 0) + 1; }
+      for (const H of G.hist) { const b = S.byStage[H.stage]; b.loss += H.loss.A + H.loss.B; b.deaths += H.deaths.A + H.deaths.B; S.deaths += H.deaths.A + H.deaths.B; for (const k of ['q', 'w', 'e', 'r', 'b', 'obj', 'items', 'haz', 'broken']) b[k] += H.used[k] || 0; b.battles += H.battles; b.bh[H.battles] = (b.bh[H.battles] || 0) + 1; }
       for (const u of G.units) { const z = S.champ[u.def.id] || (S.champ[u.def.id] = { g: 0, w: 0 }); z.g++; if (u.team === G.winner) z.w++;
         for (const id of u.items) { const y = S.item[id] || (S.item[id] = { g: 0, w: 0 }); y.g++; if (u.team === G.winner) y.w++; } } } }
   finally { HEADLESS = false; window.ONBATTLE = null; Object.assign(CFG, keep); }
   const f = x => +(x / n).toFixed(2);
-  return { matches: n, cfg: cfg || null, winA: Math.round(100 * S.winA / n) + '%', coinWin: Math.round(100 * S.firstWin / n) + '%', avgMargin: f(S.margin), deathsPerMatch: f(S.deaths), comeback: `behind after stage 2 and still won: ${Math.round(100 * S.comeback / Math.max(1, S.behind2))}%`, raise: `raised in ${Math.round(100 * S.raised / n)}% of matches (by the team behind ${Math.round(100 * S.raisedBehind / Math.max(1, S.raised))}%), the raiser won ${Math.round(100 * S.raiserWin / Math.max(1, S.raised))}%`, hunt: `monster slain in ${Math.round(100 * S.slain / Math.max(1, S.huntStages))}% of monster stages; decided by the slay against the damage: ${Math.round(100 * S.huntDecided / Math.max(1, S.huntStages))}%`,
+  return { matches: n, cfg: cfg || null, winA: Math.round(100 * S.winA / n) + '%', coinWin: Math.round(100 * S.firstWin / n) + '%', avgMargin: f(S.margin), deathsPerMatch: f(S.deaths), comeback: `behind after stage 2 and still won: ${Math.round(100 * S.comeback / Math.max(1, S.behind2))}% (average lead ${(S.lead2 / Math.max(1, S.behind2)).toFixed(1)}; lead under 20: ${Math.round(100 * S.smallCb / Math.max(1, S.smallN))}% of ${S.smallN}, 20 or more: ${Math.round(100 * S.bigCb / Math.max(1, S.bigN))}% of ${S.bigN})`, raise: `raised in ${Math.round(100 * S.raised / n)}% of matches (by the team behind ${Math.round(100 * S.raisedBehind / Math.max(1, S.raised))}%), the raiser won ${Math.round(100 * S.raiserWin / Math.max(1, S.raised))}%`, hunt: `monster slain in ${Math.round(100 * S.slain / Math.max(1, S.huntStages))}% of monster stages; decided by the slay against the damage: ${Math.round(100 * S.huntDecided / Math.max(1, S.huntStages))}%`,
     placing: `stage 1 depth (0 = own back row, 4 = enemy back row): melee ${(S.depthM / S.nM).toFixed(2)}, ranged ${(S.depthR / S.nR).toFixed(2)}; melee touching an enemy ${Math.round(100 * S.contact / S.nM)}%; AP left ${(S.apLeft / S.nAp).toFixed(2)}`,
     lit: `at battle start: ${(S.lit / S.nLit).toFixed(2)} abilities lit per champion, ${Math.round(100 * S.litAny / S.nLit)}% have at least one`,
-    stages: S.byStage.map((b, i) => `stage ${i + 1}: battles ${f(b.battles)} ${JSON.stringify(b.bh)}, nexus lost ${f(b.loss)}, deaths ${f(b.deaths)}, Q ${f(b.q)} W ${f(b.w)} E ${f(b.e)} R ${f(b.r)} basic ${f(b.b)}, item actions ${f(b.items)}, hazard hits ${f(b.haz)}, objective hits ${f(b.obj)}`),
+    stages: S.byStage.map((b, i) => `stage ${i + 1}: battles ${f(b.battles)} ${JSON.stringify(b.bh)}, nexus lost ${f(b.loss)}, deaths ${f(b.deaths)}, Q ${f(b.q)} W ${f(b.w)} E ${f(b.e)} R ${f(b.r)} basic ${f(b.b)}, item actions ${f(b.items)}, hazard hits ${f(b.haz)}, broken ${f(b.broken)}, objective hits ${f(b.obj)}`),
     champWin: Object.fromEntries(Object.entries(S.champ).sort((a, b) => b[1].w / b[1].g - a[1].w / a[1].g).map(([k, z]) => [k, `${Math.round(100 * z.w / z.g)}%`])),
     itemWin: Object.fromEntries(Object.entries(S.item).sort((a, b) => b[1].w / b[1].g - a[1].w / a[1].g).map(([k, z]) => [k, `${Math.round(100 * z.w / z.g)}% (${z.g})`])), condOk: Object.fromEntries(Object.entries(S.cond).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([k, z]) => [k, Math.round(100 * z[0] / z[1])])), msPerMatch: Math.round((performance.now() - t0) / n) };
 }
