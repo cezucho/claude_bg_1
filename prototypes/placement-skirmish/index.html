@@ -625,7 +625,8 @@ const boardWorld = () => world(G.units, G.terrain, G.hexFx);
 
 // ═════════════ the match ═════════════
 let G = null, HEADLESS = false;
-const UI = { sel: null, hover: null, speed: 'normal', fc: true, timer: null, anim: null, level: 'medium' };
+const PACE = { slow: 1.9, normal: 1.3, fast: .45 }, CAST_PACE = { slow: 1.5, normal: 1.15, fast: .6 };   // battle replay delay multipliers (normal was 1 before v12)
+const UI = { sel: null, hover: null, speed: (() => { try { const v = localStorage.getItem('augury-place-speed'); return v in PACE ? v : 'normal'; } catch (e) { return 'normal'; } })(), fc: true, timer: null, anim: null, level: 'medium' };
 try { const l = localStorage.getItem('augury-place-level'); if (['easy', 'medium', 'hard'].includes(l)) UI.level = l; } catch (e) { }
 // What the forecast shows: everything (numbers and every battle) on easy and when watching; on medium and hard only
 // the plan of battle 1 (who uses what on whom, as arrows), so the player still has to judge the consequences.
@@ -787,9 +788,9 @@ function stepAnim() {
   if (!UI.anim) return; UI.anim.i++;
   if (UI.anim.i >= UI.anim.ev.length) { UI.anim = null; return endBattle(); }
   const e = UI.anim.ev[UI.anim.i], who = e.actor != null ? G.units[e.actor].def.name : e.name;
-  if (e.k === 'battle') { logLine('s', `— ${e.name} —${e.text.length ? ' ' + e.text.join(' · ') : ''}`); castEvent(e); render(); UI.timer = setTimeout(stepAnim, (e.n > 1 ? 1300 : 800) * (UI.speed === 'fast' ? .45 : 1)); return; }
+  if (e.k === 'battle') { logLine('s', `— ${e.name} —${e.text.length ? ' ' + e.text.join(' · ') : ''}`); castEvent(e); render(); UI.timer = setTimeout(stepAnim, (e.n > 1 ? 1300 : 800) * PACE[UI.speed]); return; }
   logLine(e.team || 's', `${who}: ${KS.includes(e.k) ? `<b>${e.k.toUpperCase()} ${e.name}</b>` : e.name}${e.hits.length ? ' → ' + e.hits.map(x => `${G.units[x.id].def.name} −${x.d}`).join(', ') : ''}${e.objHits.length ? ` (${e.objHits.map(x => '−' + x.d).join(', ')})` : ''}${e.heals.length ? ' · ' + e.heals.map(x => `${G.units[x.id].def.name} ${x.g ? '+' + x.g : 'shield ' + x.s}`).join(', ') : ''}${e.text.length ? ' · ' + e.text.join(' · ') : ''}`);
-  castEvent(e); render(); UI.timer = setTimeout(stepAnim, (e.k === 'idle' ? 250 : KS.includes(e.k) ? 1000 : 700) * (UI.speed === 'fast' ? .45 : 1));
+  castEvent(e); render(); UI.timer = setTimeout(stepAnim, (e.k === 'idle' ? 250 : KS.includes(e.k) ? 1000 : 700) * PACE[UI.speed]);
 }
 function endBattle() {
   const res = G.res; for (const r of res.units) { const u = G.units[r.id]; u.hp = r.hp; u.dead = r.dead; u.pos = r.dead ? null : r.pos; }
@@ -888,7 +889,7 @@ function talk(v, html, tier = 'full', tip = false) {
   const d = document.createElement('div'); d.className = `cl ${v}${tip ? ' hint' : ''}`; d.innerHTML = `<b class="v">${V}</b>${html}`; box.appendChild(d);
   while (box.children.length > 2) box.firstChild.remove();
   [...box.children].forEach((c, i, a) => c.classList.toggle('old', i < a.length - 1));
-  setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 650); }, (tip ? 11000 : 6500) * (UI.speed === 'fast' ? .6 : 1));
+  setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 650); }, (tip ? 11000 : 6500) * CAST_PACE[UI.speed]);
 }
 // one battle event as it is animated: at most one line from each voice
 function castEvent(e) {
@@ -1188,7 +1189,7 @@ document.getElementById('b-menu').addEventListener('click', e => { e.stopPropaga
 document.getElementById('tools').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') document.getElementById('tools').classList.remove('open'); });
 addEventListener('resize', () => { if (G) render(); });
 document.getElementById('b-cast').addEventListener('click', () => { CAST.mode = { full: 'key', key: 'off', off: 'full' }[CAST.mode]; try { localStorage.setItem('augury-place-cast', CAST.mode); } catch (x) { } if (CAST.mode === 'off') document.getElementById('casters').innerHTML = ''; render(); });
-document.getElementById('b-speed').addEventListener('click', () => { UI.speed = UI.speed === 'normal' ? 'fast' : 'normal'; render(); });
+document.getElementById('b-speed').addEventListener('click', () => { UI.speed = { slow: 'normal', normal: 'fast', fast: 'slow' }[UI.speed]; try { localStorage.setItem('augury-place-speed', UI.speed); } catch (e) {} render(); });
 document.getElementById('b-rules').addEventListener('click', () => { UI.rules = true; render(); });
 document.addEventListener('pointerdown', e => { UI.touchMode = e.pointerType === 'touch'; }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { UI.sel = null; UI.hover = null; render(); } });

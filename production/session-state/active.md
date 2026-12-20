@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v12 — 2026-12-20.** Owner: slow replay mode, normal a bit slower; rejected 'no repeat from same hex' (cooldown once per stage is enough). Done (D-105): speed slow/normal/fast ×1.9/×1.3/×0.45, saved in localStorage. Artifact updated.
+
 **PLACEMENT PROTOTYPE v11 — 2026-12-20.** Owner: harder conditions + step after attack (D-103 options 1–2). Done (D-104): 6 enemy-geometry conditions, 26 `then` steps (+3 fwd/back). Random lit 28/33/33% (was 36/40/41), battles unchanged, lazy team still fires ~75% and loses all. Balance 41–56%. Proposed next: no repeat from the same hex / battle cap. Artifact updated.
 
 **GEOMETRY MEASUREMENT — 2026-12-20.** Owner: battles chain too easily, champions stand still; measure before redesign. Done (D-103): conditions too easy (random lights ~40% vs AI 46–49%; foes2/foeAdj near-free); standing still keeps 70–80% of fired abilities but loses 0/200; extra battles mostly from in-battle movement and deaths. Proposed options to owner (harder conditions, "moved this stage"/self-move-after-attack, battle cap); awaiting choice.

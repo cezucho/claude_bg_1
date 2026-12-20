@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–11 on 2026-12-20. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–12 on 2026-12-20. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -16,6 +16,16 @@ much easier to learn and every decision is a visible, deliberate one.
 Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install.
 "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
+
+## What version 12 changes (2026-12-20: replay speed)
+
+The owner could not follow the battles at normal speed. The speed button now cycles **slow → normal →
+fast** and remembers the choice (localStorage `augury-place-speed`). Delays between battle events:
+slow ×1.9, normal ×1.3 (was ×1.0, so normal is about 30% slower than before), fast ×0.45 (as before).
+Caster lines stay up ×1.5 / ×1.15 / ×0.6. Presentation only; `simulate()` is not affected.
+
+The owner turned down the "no repeat from the same hex" proposal from v11: each ability already fires
+once per stage, and a different ability lighting up on the same hex is fine.
 
 ## What version 11 changes (2026-12-20: harder conditions, a step after the attack)
 
@@ -71,8 +81,8 @@ Per condition under random placement: *a clear shot* 10–17%, *exactly one enem
    result, not lit abilities, so it does not chase the new conditions on its own (for *exactly one enemy
    beside* it is below chance).
 
-Next lever, if the owner wants standing still to cost more: an ability cannot fire again from the hex
-where it fired in the previous stage (or "moved this stage" as a condition), and a stricter battle cap.
+Proposed next lever (an ability cannot fire again from the hex where it fired in the previous stage):
+turned down by the owner, see version 12.
 
 ## Measurement: how much geometry does the game ask for? (2026-12-20)
 
