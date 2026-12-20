@@ -62,8 +62,9 @@ Android, which async PvP needs. The `ms` value tells us how fast the AI search r
 
 The owner installed the release APK on his Android phone. It starts, and **both hashes match the desktop
 values** (`2599019F62EB100E` / `5C2AF412E471DAC5`): the engine-free C# rules give bit-identical results on
-ARM Android under Mono/.NET 9 and on x64 Linux under .NET 10. Not reported yet: the search time in ms,
-the phone model, and touch behaviour.
+ARM Android under Mono/.NET 9 and on x64 Linux under .NET 10. On the phone (Xiaomi Redmi Note 13 Pro, a mid-range
+device) the search of 1,800 battles took **about 110 ms**, against ~90 ms on the desktop. That is well
+inside the 1.5 s budget for an AI turn. Touch works: the tapped hex lights up and its coordinates show.
 
 ## How to reproduce
 

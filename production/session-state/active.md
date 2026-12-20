@@ -4,7 +4,7 @@
 
 ## Current Task
 
-**GODOT C# ANDROID EXPORT TEST — 2026-12-20.** Owner asked for a hands-on test. Done (D-101): `prototypes/godot-android-test/` exports to a signed arm64 APK with Godot 4.6.3 mono (no Gradle). Needs net9.0 for Android, a .sln, and a post-publish target dropping static .a files (APK 41.8 MB release). Environment got hosts github.com (+ release assets), builds.dotnet.microsoft.com, dl.google.com. Owner installed it: runs, hashes MATCH desktop (2599019F62EB100E / 5C2AF412E471DAC5). Still unreported: search ms (desktop ~90), phone model, touch.
+**GODOT C# ANDROID EXPORT TEST — 2026-12-20.** Owner asked for a hands-on test. Done (D-101): `prototypes/godot-android-test/` exports to a signed arm64 APK with Godot 4.6.3 mono (no Gradle). Needs net9.0 for Android, a .sln, and a post-publish target dropping static .a files (APK 41.8 MB release). Environment got hosts github.com (+ release assets), builds.dotnet.microsoft.com, dl.google.com. Owner installed it: runs, hashes MATCH desktop (2599019F62EB100E / 5C2AF412E471DAC5). Redmi Note 13 Pro: search ~110 ms (desktop ~90), touch works. Test COMPLETE. Next proposed: ADR for Godot 4.6 + C# mobile and .NET 10 baseline.
 
 **PLACEMENT PROTOTYPE v10 — 2026-12-20.** Owner: build the landscape phone layout with side rails. Done (D-100): landscape media query (h ≤ 520): team rails with HP/status/letter chips, tap/long-press full card sheet, board fills height with casters + prompt beside it, ☰ header menu, compact draft. Tested 844×390 full game, 740×360; PC/portrait unchanged. Next: playtest portrait vs landscape. Artifact updated.
 
