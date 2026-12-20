@@ -4,7 +4,7 @@
 version to it?
 **Answer:** yes. Godot 4.6.3 .NET exports a working, signed C# APK for arm64 Android with no Gradle
 and no NDK, in about 20 s on this machine. There are two catches, both handled in this project. The test
-APK has not run on a phone yet (this container has no KVM, so no emulator): that is the last step.
+APK was then installed on the owner's Android phone: it runs, and both hashes match desktop.
 
 ## What the test project is
 
@@ -57,6 +57,13 @@ AUGURY_TEST battle=2599019F62EB100E search=5C2AF412E471DAC5 battles=1800 ms=88..
 A phone must show the **same two hashes**. That proves the C# rules give bit-identical results on ARM
 Android, which async PvP needs. The `ms` value tells us how fast the AI search runs there; the budget is
 1.5 s per AI turn.
+
+## Result on a real phone (2026-12-20)
+
+The owner installed the release APK on his Android phone. It starts, and **both hashes match the desktop
+values** (`2599019F62EB100E` / `5C2AF412E471DAC5`): the engine-free C# rules give bit-identical results on
+ARM Android under Mono/.NET 9 and on x64 Linux under .NET 10. Not reported yet: the search time in ms,
+the phone model, and touch behaviour.
 
 ## How to reproduce
 
