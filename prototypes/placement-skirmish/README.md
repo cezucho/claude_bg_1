@@ -17,6 +17,31 @@ Open `index.html` in a browser (it loads the champion art from `../../game/art/`
 "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
 
+## What version 10 adds (2026-12-20: landscape phone layout)
+
+On a phone held sideways (landscape, at most 520 px tall), the page uses one screen with no scrolling,
+laid out like the PC version:
+
+- **Champion rails at the sides**, Blue on the left and Red on the right. Each row shows:
+  - portrait, name and HP bar;
+  - HP as a number;
+  - status icons;
+  - the four letters, gold when lit, ✓ when spent and dim while locked.
+  A dashed border means the champion is on the bench.
+- **Tap and long-press.** Tapping a champion you can place selects it, as before. Tapping any other
+  champion opens its full card, and a long press opens it for any champion. Tap again to close it.
+- **The board in the middle**, as tall as the screen allows. The free space beside the board holds the
+  map name and the casters on the left, and the prompt and its buttons on the right. The action queue is
+  one scrolling row underneath.
+- **Header in one row:** stages as numbers with the rule icon and letters, the two nexus bars, and the
+  other buttons in a ☰ menu.
+- **Hidden in this layout:** the map legend and the log. The casters carry the commentary, and the
+  Rules button explains the terrain.
+- **Draft and overlays** use compact map previews and tiles.
+
+PC and portrait phone layouts are unchanged. The layout is CSS plus small hooks (`LAND()`, `openSheet`,
+`fitLand`), so the game logic and `simulate()` are untouched.
+
 ## What version 9 adds (2026-12-20: the casters)
 
 Two casters comment in a subtitle strip under the board (and in the log): **KIP** calls the play,

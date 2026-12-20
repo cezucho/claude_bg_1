@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v10 — 2026-12-20.** Owner: build the landscape phone layout with side rails. Done (D-100): landscape media query (h ≤ 520): team rails with HP/status/letter chips, tap/long-press full card sheet, board fills height with casters + prompt beside it, ☰ header menu, compact draft. Tested 844×390 full game, 740×360; PC/portrait unchanged. Next: playtest portrait vs landscape. Artifact updated.
+
 **PLACEMENT PROTOTYPE v9 — 2026-12-20.** Owner: add casters to the prototype; then check Godot C# Android export; opinion on landscape vs portrait mobile UI (owner leans landscape: champion icons, HP bars, status icons on the sides; PC shows more text). Done (D-099): KIP + MARLOW subtitle strip, full/key/off, battle calls, first-sight status explanations, placement tips capped by forecast mode; simulate unchanged. Godot C# Android: experimental in 4.6 docs (and 4.7/latest) — recommend a hands-on test export before committing. Artifact updated.
 
 **PLACEMENT PROTOTYPE v8 — 2026-12-20.** Owner: why AI skips fire champs; HP min 12. Done (D-098): mapFit bug (bonus per met terrain need → no-needs champs scored 0; now share of needs met); HP floor 12 with compensation via dmg/spd/atk in TUNE; Anchor hook chills, kit tweaks. Random drafts 43–59% (SD 4.1); AI drafts picks 157–372 (was 16–648), 40–59%. Open: Moss/Anchor/Seer ~43–44%, Flint/Talon low in AI drafts. Artifact updated.

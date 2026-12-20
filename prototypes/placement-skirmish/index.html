@@ -92,6 +92,40 @@ svg#board { display: block; width: 100%; height: auto; max-height: calc(100vh - 
   .nbar { width: 110px; } .rrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); } .rrow .rlab { grid-column: 1 / -1; }
   .tile { flex-direction: column; text-align: center; gap: 3px; } .tile img { width: 42px; height: 42px; } .tile span { display: none; } .tile b { font-size: 14px; } .tile span.theme { display: block; }
   .items { grid-template-columns: 1fr; } .box { padding: 12px; } .overlay { padding: 10px max(8px, env(safe-area-inset-left, 0px)); } .mapname span { display: none; } svg#board { max-height: none; } .sum { grid-template-columns: 1fr; } }
+/* ── landscape phone (v10): champion rails at the sides, the board in the middle; tap a card for a quick look,
+   long-press for the full card; tools go into a menu ── */
+.mini, #b-menu { display: none; }
+.sheet { position: fixed; inset: 0; z-index: 40; background: #05080fcc; display: flex; align-items: center; justify-content: center; padding: 10px; }
+.sheet .card { width: min(440px, 100%); max-height: 100%; overflow: auto; } .sheet .mini { display: none !important; }
+@media (orientation: landscape) and (max-height: 520px) {
+  header { flex-wrap: nowrap; gap: 8px; height: 38px; padding: 3px max(8px, env(safe-area-inset-right, 0px)) 3px max(8px, env(safe-area-inset-left, 0px)); position: relative; }
+  header h1 { font-size: 16px; } header h1 small, .stg .sl, .stg .sn { display: none; } .stg { padding: 2px 7px; font-size: 11px; } .stages { gap: 4px; }
+  .nbar { width: 78px; } .nex { gap: 5px; } .nex .tl { font-size: 13px; }
+  #b-menu { display: inline-block; margin-left: auto; padding: 4px 10px; }
+  .tools { display: none; position: absolute; right: 8px; top: 38px; z-index: 30; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; box-shadow: 0 6px 20px #000a; }
+  .tools.open { display: flex; }
+  main { grid-template-columns: 126px minmax(0, 1fr) 126px; gap: 6px; height: calc(100dvh - 38px); padding: 0 max(6px, env(safe-area-inset-right, 0px)) 4px max(6px, env(safe-area-inset-left, 0px)); }
+  .centre { order: 0; position: relative; height: 100%; gap: 4px; min-height: 0; }
+  .side { overflow-y: auto; height: 100%; gap: 4px; overscroll-behavior: contain; } .side h2 { font-size: 14px; } .ap { font-size: 10px; } .ap i { width: 9px; height: 9px; }
+  .side .card { padding: 4px 5px; gap: 3px; border-radius: 9px; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+  .side .card > :not(.chd):not(.mini) { display: none; } .side .card.bench { border-style: dashed; }
+  .side .chd { gap: 5px; } .side .chd img { width: 28px; height: 28px; border-radius: 6px; } .side .chd .nm span, .side .chd .tag, .side .stl { display: none; }
+  .side .chd .nm b { font-size: 12.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .side .hp { height: 5px; }
+  .side .mini { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; font-size: 10px; }
+  .mini i { font: 12px var(--display); font-style: normal; width: 14px; height: 15px; line-height: 15px; text-align: center; border-radius: 4px; background: #0b1020; color: #6d7896; }
+  .mini i.lit { background: var(--gold); color: #241a05; } .mini i.spent { color: var(--good); } .mini i.lock { opacity: .3; } .mini .hpn { font: 800 10px var(--mono); color: #dfe7ff; margin-right: 2px; } .mini .si { font-size: 11px; }
+  .boardwrap { flex: 1; min-height: 0; display: flex; justify-content: center; } svg#board { width: auto; height: 100%; max-height: none; max-width: 100%; }
+  .mapname { font-size: 13px; left: 8px; top: 6px; max-width: var(--free, 120px); } .mapname span { display: none; }
+  .casters { position: absolute; left: 6px; top: 34px; width: var(--free, 120px); height: auto; max-height: calc(100% - 90px); z-index: 4; justify-content: flex-start; }
+  .casters .cl { white-space: normal; font-size: 10.5px; padding: 3px 6px; line-height: 1.25; } .casters .cl b.v { display: block; font-size: 9px; }
+  .prompt { position: absolute; right: 6px; top: 6px; width: var(--free, 120px); flex-direction: column; align-items: stretch; gap: 5px; padding: 6px; max-height: calc(100% - 60px); overflow: auto; z-index: 4; background: #19213ae6; }
+  .prompt p { min-width: 0; font-size: 10.5px; line-height: 1.3; order: 2; } #btns { order: 1; display: flex; flex-direction: column; gap: 4px; } #btns button { padding: 5px 6px; font-size: 12px; }
+  .queue { flex: none; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; min-height: 0; padding: 3px 6px; gap: 4px; } .qc { width: 26px; height: 26px; flex: none; } .queue .qh { white-space: nowrap; }
+  #mapinfo, .log { display: none; }
+  .overlay { padding: 6px max(8px, env(safe-area-inset-right, 0px)) 6px max(8px, env(safe-area-inset-left, 0px)); } .box { padding: 10px; gap: 6px; } .box h2 { font-size: 20px; }
+  .mapc { padding: 3px; font-size: 10px; } .mapc svg { max-width: 92px; } .mapc .mr { display: none; } .maps { gap: 6px; }
+  .rrow { grid-template-columns: 46px repeat(6, minmax(0, 1fr)); gap: 4px; } .tile { flex-direction: column; text-align: center; gap: 2px; padding: 4px; } .tile img { width: 36px; height: 36px; } .tile span { display: none; } .tile b { font-size: 13px; } .tile span.theme { display: block; }
+}
 </style>
 </head>
 <body>
@@ -99,7 +133,7 @@ svg#board { display: block; width: 100%; height: auto; max-height: calc(100vh - 
   <h1>Augury <small>placement prototype</small></h1>
   <div class="stages" id="stages"></div>
   <div class="nex"><span class="tl A">Blue</span><div class="nbar A"><i id="nA"></i><b id="nAv"></b></div><div class="nbar B"><i id="nB"></i><b id="nBv"></b></div><span class="tl B">Red</span></div>
-  <div class="tools"><button id="b-play">New: play vs AI</button><button id="b-watch">Watch AI vs AI</button><select id="b-level" aria-label="AI level"><option value="easy">AI: easy</option><option value="medium">AI: medium</option><option value="hard">AI: hard</option></select><button id="b-fc" class="on">Forecast: on</button><button id="b-speed">Speed: normal</button><button id="b-cast">Casters: full</button><button id="b-rules">Rules</button></div>
+  <button id="b-menu" aria-label="Menu">☰</button><div class="tools" id="tools"><button id="b-play">New: play vs AI</button><button id="b-watch">Watch AI vs AI</button><select id="b-level" aria-label="AI level"><option value="easy">AI: easy</option><option value="medium">AI: medium</option><option value="hard">AI: hard</option></select><button id="b-fc" class="on">Forecast: on</button><button id="b-speed">Speed: normal</button><button id="b-cast">Casters: full</button><button id="b-rules">Rules</button></div>
 </header>
 <main>
   <section class="side A" id="side-A"></section>
@@ -913,12 +947,12 @@ const px = ([q, r]) => [HEXR * SQ3 * (q + r / 2), -HEXR * 1.5 * r];
 const hexPts = (cx, cy, s = 1) => Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 180 * (60 * k - 30); return `${(cx + HEXR * s * Math.cos(a)).toFixed(1)},${(cy + HEXR * s * Math.sin(a)).toFixed(1)}`; }).join(' ');
 function render() {
   if (HEADLESS || !G) return;
-  document.getElementById('stages').innerHTML = G.maps.map((m, i) => `<span class="stg ${i === G.stage && G.phase !== 'draft' ? 'now' : i < G.stage || G.phase === 'over' ? 'done' : ''}" title="${esc(`${m.t} Rule: ${RULES[m.rule].name}: ${RULES[m.rule].t} Stage bonus ${CFG.bonus[i]}.`)}">Stage ${i + 1} · ${esc(m.name)}<i>${RULES[m.rule].ic}</i><b>${STAGE_K[i].map(k => k.toUpperCase()).join('')}</b>${i === 2 && G.raised ? '<span class="x2"> ×2</span>' : ''}</span>`).join('');
+  document.getElementById('stages').innerHTML = G.maps.map((m, i) => `<span class="stg ${i === G.stage && G.phase !== 'draft' ? 'now' : i < G.stage || G.phase === 'over' ? 'done' : ''}" title="${esc(`${m.t} Rule: ${RULES[m.rule].name}: ${RULES[m.rule].t} Stage bonus ${CFG.bonus[i]}.`)}"><span class="sl">Stage </span>${i + 1}<span class="sn"> · ${esc(m.name)}</span><i>${RULES[m.rule].ic}</i><b>${STAGE_K[i].map(k => k.toUpperCase()).join('')}</b>${i === 2 && G.raised ? '<span class="x2"> ×2</span>' : ''}</span>`).join('');
   document.getElementById('b-level').value = UI.level;
   for (const t of ['A', 'B']) { const v = Math.max(0, G.nexus[t]); document.getElementById('n' + t).style.width = `${100 * v / NEXUS}%`; document.getElementById(`n${t}v`).textContent = G.nexus[t]; }
   document.getElementById('b-fc').textContent = `Forecast: ${{ off: 'off', full: 'full', plan: 'plan' }[fcMode()]}`; document.getElementById('b-fc').classList.toggle('on', UI.fc);
   document.getElementById('b-speed').textContent = `Speed: ${UI.speed}`; document.getElementById('b-cast').textContent = `Casters: ${CAST.mode}`; document.getElementById('b-cast').classList.toggle('on', CAST.mode !== 'off'); document.getElementById('casters').classList.toggle('off', CAST.mode === 'off');
-  renderSide('A'); renderSide('B'); renderBoard(); renderPrompt(); renderLog(); renderOverlay();
+  renderSide('A'); renderSide('B'); renderBoard(); renderPrompt(); renderLog(); renderOverlay(); fitLand();
 }
 const badgeSvg = (ics, cx, cy) => { if (!ics.length) return ''; const w = 19, x0 = cx - (ics.length * w) / 2, y = cy + HEXR * .78;
   return `<rect x="${x0 - 3}" y="${y - 3}" width="${ics.length * w + 6}" height="22" rx="8" fill="#2a0f1ce6" stroke="#ff7aa8" stroke-width="1.5"></rect>` + ics.map((ic, i) => `<text x="${x0 + i * w + w / 2}" y="${y + 14}" text-anchor="middle" style="font:700 13px var(--mono);fill:#fff">${ic}</text>`).join(''); };
@@ -928,6 +962,11 @@ function abilityRows(d, u0, W) {
   return KS.map(k => { const a = d.ab[k], open = G.phase === 'draft' ? true : STAGE_K[G.stage].includes(k), ok = u0 && u0.pos && !u0.dead && W ? condOk(u0, abCond(u0, k), W) : false, spent = u0 && usedNow.includes(u0.id + k);
     return `<div class="ab ${ok && open && !spent ? 'lit' : ''} ${open ? '' : 'lock'} ${spent ? 'spent' : ''}" title="${esc(`${k.toUpperCase()} ${a.name}: needs ${conds(a.cond).map(c => COND[c].t).join(' and ')}. ${fxText(a)}.${open ? '' : ` Unlocks in stage ${STAGE_K.findIndex(s => s.includes(k)) + 1}.`} Fires at most once per stage.`)}"><span class="k">${k.toUpperCase()}${spent ? '✓' : ''}</span><span class="t">${condHtml(u0 ? abCond(u0, k) : a.cond, ok && open)}<b>${esc(a.name)}</b> <span class="spd" title="speed: higher acts earlier">⚡${a.spd}</span> <i>${esc(fxText(a))}</i></span></div>`; }).join('');
 }
+const LAND = () => !HEADLESS && matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
+function openSheet(card) { const sh = h('<div class="sheet" role="dialog"></div>'), c = card.cloneNode(true); c.classList.remove('sel', 'can'); sh.appendChild(c); sh.addEventListener('click', () => sh.remove()); document.body.appendChild(sh); }
+function fitLand() {   // the casters and the prompt sit in the free space beside the board
+  const c = document.querySelector('.centre'); if (!LAND()) return c.style.removeProperty('--free');
+  const w = document.getElementById('board').getBoundingClientRect().width; c.style.setProperty('--free', `${Math.max(96, Math.floor((c.clientWidth - w) / 2) - 10)}px`); }
 function renderSide(t) {
   const el = document.getElementById('side-' + t); el.innerHTML = '';
   const mine = G.humans.includes(t), W = G.phase === 'draft' ? null : boardWorld();
@@ -942,7 +981,14 @@ function renderSide(t) {
     const card = h(`<div class="card ${t} ${UI.sel === u0.id ? 'sel' : ''} ${can ? 'can' : ''} ${u.dead ? 'dead' : ''} ${!u0.pos && !u.dead ? 'bench' : ''}">
       <div class="chd"><img src="${pic(d.id)}" alt=""><div class="nm"><b>${esc(d.name)}</b><span>${d.role} · ❤ ${Math.max(0, u.hp)}/${u.maxHp} · 🗡️ ${d.atk} · ◎ ${d.rng} · ⚡ ${d.init}${u.shield ? ` · 🛡 ${u.shield}` : ''}${fx ? ' · ' + fx : ''}</span><div class="hp"><i style="width:${100 * Math.max(0, u.hp) / u.maxHp}%"></i></div>${sts.length ? `<div class="stl">${sts.map(([k, n]) => `<span title="${esc(STAT[k].t)}">${STAT[k].ic} ${STAT[k].name}${typeof n === 'number' && n > 1 ? ' ×' + n : ''}</span>`).join('')}</div>` : ''}</div><span class="tag">${st}</span></div>
       <div class="dep" title="Happens every time it is placed or moved."><b>On placing${DEPLOY[d.deploy].mv ? ' 🌀' : ''}:</b> ${esc(DEPLOY[d.deploy].t)}</div>${items}
-      <div class="abs">${abilityRows(d, u0, W)}</div></div>`);
+      <div class="abs">${abilityRows(d, u0, W)}</div><div class="mini"><span class="hpn">${Math.max(0, u.hp)}</span></div></div>`);
+    const mini = card.querySelector('.mini');   // the rail view (landscape phone): HP, status icons, the four letters lit or not
+    mini.insertAdjacentHTML('beforeend', sts.map(([k, n]) => `<span class="si" title="${esc(STAT[k].name)}">${STAT[k].ic}${typeof n === 'number' && n > 1 ? n : ''}</span>`).join('') + [...card.querySelectorAll('.ab')].map(a => `<i class="${a.className.replace('ab', '')}">${a.querySelector('.k').textContent[0]}</i>`).join(''));
+    if (LAND()) { let tm = null, long = false;   // tap: select a champion you can place, otherwise open its card; long-press: always open its card
+      card.addEventListener('pointerdown', () => { long = false; clearTimeout(tm); tm = setTimeout(() => { long = true; openSheet(card); }, 450); });
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) card.addEventListener(ev, () => clearTimeout(tm));
+      card.addEventListener('contextmenu', e => e.preventDefault());
+      card.addEventListener('click', e => { if (long || !can) { e.stopImmediatePropagation(); if (!long) openSheet(card); } }); }
     if (can) card.addEventListener('click', () => { UI.sel = UI.sel === u0.id ? null : u0.id; render();
       const bw = document.querySelector('.boardwrap'), r = bw.getBoundingClientRect(); if (UI.sel != null && (r.top < 0 || r.bottom > innerHeight + r.height * .3)) bw.scrollIntoView({ block: 'start' }); });   // on a phone the cards sit below the board: bring the board back
     el.appendChild(card); }
@@ -1123,6 +1169,9 @@ document.getElementById('b-play').addEventListener('click', () => newMatch('play
 document.getElementById('b-watch').addEventListener('click', () => newMatch('watch'));
 document.getElementById('b-fc').addEventListener('click', () => { UI.fc = !UI.fc; render(); });
 document.getElementById('b-level').addEventListener('change', e => { UI.level = e.target.value; try { localStorage.setItem('augury-place-level', UI.level); } catch (x) { } if (G && G.mode === 'play') G.level.B = UI.level; render(); });
+document.getElementById('b-menu').addEventListener('click', e => { e.stopPropagation(); document.getElementById('tools').classList.toggle('open'); });
+document.getElementById('tools').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') document.getElementById('tools').classList.remove('open'); });
+addEventListener('resize', () => { if (G) render(); });
 document.getElementById('b-cast').addEventListener('click', () => { CAST.mode = { full: 'key', key: 'off', off: 'full' }[CAST.mode]; try { localStorage.setItem('augury-place-cast', CAST.mode); } catch (x) { } if (CAST.mode === 'off') document.getElementById('casters').innerHTML = ''; render(); });
 document.getElementById('b-speed').addEventListener('click', () => { UI.speed = UI.speed === 'normal' ? 'fast' : 'normal'; render(); });
 document.getElementById('b-rules').addEventListener('click', () => { UI.rules = true; render(); });
