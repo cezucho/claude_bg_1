@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5 and 6 on 2026-12-20. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5, 6 and 7 on 2026-12-20. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -16,6 +16,21 @@ much easier to learn and every decision is a visible, deliberate one.
 Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install.
 "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
+
+## What version 7 adds (2026-12-20: 30 champions, first balance pass)
+
+- **Six champions per role (30).** New, with placeholder portraits (coloured disc + emoji, no art yet):
+  **Talon** (Jungle, air: dives at the weakest and knocks it up), **Mirage** (Mid, mind: silence, berserk,
+  blind), **Blaze** (Bottom, fire marksman: burns, sets hexes alight), **Nimbus** (Support, air: pushes,
+  knocks up, cleanses with Tailwind).
+- **Balance.** `TUNE` in `index.html` adds HP and damage (to every damaging ability) per champion on top of
+  the base values; `retune({...})` tries a table in the console. A few kits changed where numbers alone did
+  not move a champion: Wisp places forest instead of blinding and its Glimmer hits one enemy; Cinder sets
+  the hexes in front on fire instead of burning everyone beside it; Nimbus' Cyclone knocks up one enemy;
+  Bulwark's Avalanche reaches 1 hex (not 2); Anchor's Shield Bash stuns and its E became Riptide (damage +
+  chill); Moss has range 2, its Root Snare poisons and Barkskin cleanses; Quartz' W and R deal damage.
+- Balance is measured with **random drafts** (`simulate(n, seed, { randomDraft: true })`): the AI's own draft
+  picks some champions 20 times in 800 matches and others 600 times, too few to judge.
 
 ## What version 6 adds (2026-12-20: statuses and 26 champions)
 
@@ -127,6 +142,25 @@ dealt minus taken, deaths weighted by the stages still to come, +1 per lit abili
 whose condition is most likely to hold. About 0.2 s per match headless.
 
 ## Findings
+
+### Version 7: balance pass (hard AI, random drafts, 4 × 400 matches per step, about 530 games per champion)
+
+| Step | Spread (min–max) | Standard deviation | Within 45–55% |
+|---|---|---|---|
+| 30 champions, no tuning | 34–73% (Wisp 73, Quartz 34) | 7.3 | 18 / 30 |
+| kit changes only | 39–59% | 4.5 | 23 / 30 |
+| **kit changes + `TUNE` (final, fresh seeds)** | **42–56%** | **4.0** | **23 / 30** |
+
+- With about 530 games per champion, sampling noise alone gives a standard deviation of about 2.2, and a
+  champion's rate moves 3–5 points between steps as the field around it changes; further steps chase noise.
+- Still at the low end: Anchor 42%, Moss 42%, Viper 43%, Thorn 44% (tanks and a fragile assassin). At the top:
+  Bulwark 56%, Shiver 56%, Ember 55%, Flint 55%.
+- In normal play (the hard AI drafts for the maps, 400 matches): comeback 42% (50% / 33%), first placer 49%,
+  7.1 deaths, 11 burn and poison damage and 6.7 lost actions per match. Champions 29–60% there, but the AI
+  rarely drafts some of them (the fire champions Ember 29%, Blaze 35%, Pyra 36%, and Fang 35%), so those rates
+  rest on few games; worth checking why the AI's draft passes them by.
+- Control is what the numbers say is strongest: with damage and HP equal, champions that blind, knock up,
+  berserk or silence won 55–73% before tuning; tanks that only absorb damage won 38–44%.
 
 ### Version 6 (hard AI against hard AI, 400 matches, seed 11)
 

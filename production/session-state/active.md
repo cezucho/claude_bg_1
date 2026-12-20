@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v7 — 2026-12-20.** Owner: 4 more champions (6 per role, placeholder art), then balance. Done (D-097): Talon, Mirage, Blaze, Nimbus (emoji placeholder portraits via `pic()`); `TUNE` table + `retune()`; kit changes (Wisp, Cinder, Nimbus, Bulwark, Anchor, Moss, Quartz); balance with random drafts: 34–73% → 42–56% (SD 7.3 → 4.0). Open: AI draft rarely picks fire champs; Anchor/Moss/Viper ~42–43%. Artifact updated.
+
 **PLACEMENT PROTOTYPE v6 — 2026-12-20.** Owner: stun hard to see; wants many statuses (burning hex ignites, burn/poison per battle, berserk, airborne, blind…) and more champions (from the 26 of the old game) so statuses form families; roster first, balance after. Done (D-096): 11 statuses with board badges/labels/banners/card names, cleanse, poison blocks heals, water extinguishes; 26 champions (+Cinder, Gale, Reaper, Shiver, Wisp, Umbra, Quartz, Hail, Dusk, Ash, Moss); draft 6 per row with status icons. 400 matches: ~20 statuses/match, comeback 35%, champs 39–68% → BALANCE PASS NEXT. Artifact updated.
 
 **PLACEMENT PROTOTYPE v5 — 2026-12-20.** Owner: maps known before draft, comeback via R not stage bonus, per-ability initiative (it was per champion before — told owner), the fallen must return. Done (D-095): map previews + terrain needs in draft, AI drafts for maps; per-ability speeds with declared actions (broken → basic attack); fallen return next stage at 50% HP, joining at battle 2; stage-3 R item; stage 3 losses ×0.6. Comeback 41% (lead<20: 53%, ≥20: 29%); coin 49%; champs 39–59% (Lens/Bulwark/Ranger low — balance pass next). Artifact updated.

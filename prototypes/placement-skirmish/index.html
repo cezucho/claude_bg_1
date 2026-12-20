@@ -264,7 +264,7 @@ const ITEMS = {
   shock: { name: 'Shock Gauntlet', ic: '💥', cond: 'foeAdj', t: 'its hits push the target 1 hex away', fx: { push: 1 } },
 };
 
-// ── champions: 26, five or six per role. Each ability has one condition (R: two). Effects: dmg, splash (also every
+// ── champions: 30, six per role (Talon, Mirage, Blaze and Nimbus have placeholder art). Each ability has one condition (R: two). Effects: dmg, splash (also every
 // enemy beside the target), behind (the enemy just past it), push/pull/dash n, stun (loses its next action),
 // root (cannot be moved this stage), heal, shield, swap, back / fwd (a step after acting), n (up to n enemies),
 // fetch (pulls the ally beside itself), ignite (sets the target hexes on fire). tg: near, low (lowest HP), far,
@@ -272,11 +272,11 @@ const ITEMS = {
 const A = (name, cond, fx) => ({ name, cond, ...fx });
 const ROSTER = [
   { id: 'anchor', name: 'Anchor', role: 'Top', hp: 20, atk: 2, rng: 1, init: 2, deploy: 'hookFoe', ab: {
-    q: A('Shield Bash', 'behind', { tg: 'near', dmg: 3, push: 1 }), w: A('Anchor Chain', 'noFoeAdj', { tg: 'near', pull: 2, dmg: 2, root: 1 }),
-    e: A('Brace', 'pack', { tg: 'allies', rad: 1, shield: 3 }), r: A('Bastion', ['behind', 'foeAdj'], { tg: 'around', rad: 1, dmg: 4, allyShield: 3 }) } },
+    q: A('Shield Bash', 'behind', { tg: 'near', dmg: 3, stun: 1 }), w: A('Anchor Chain', 'noFoeAdj', { tg: 'near', pull: 2, dmg: 2, root: 1 }),
+    e: A('Riptide', 'pack', { tg: 'around', rad: 1, dmg: 3, chill: 1 }), r: A('Bastion', ['behind', 'foeAdj'], { tg: 'around', rad: 1, dmg: 4, allyShield: 3 }) } },
   { id: 'bulwark', name: 'Bulwark', role: 'Top', hp: 22, atk: 2, rng: 1, init: 1, deploy: 'selfShield', ab: {
     q: A('Shove', 'foeAdj', { tg: 'near', dmg: 4, push: 2 }), w: A('Brace', 'side', { tg: 'around', rad: 1, dmg: 3, selfShield: 3 }),
-    e: A('Mudslide', 'water', { tg: 'around', rad: 1, dmg: 2, push: 1 }), r: A('Avalanche', ['pack', 'foeAdj'], { tg: 'around', rad: 2, dmg: 3, air: 1 }) } },
+    e: A('Mudslide', 'water', { tg: 'around', rad: 1, dmg: 2, push: 1 }), r: A('Avalanche', ['pack', 'foeAdj'], { tg: 'around', rad: 1, dmg: 4, air: 1 }) } },
   { id: 'thorn', name: 'Thorn', role: 'Top', hp: 16, atk: 3, rng: 1, init: 3, deploy: 'forestBehind', ab: {
     q: A('Vines', 'side', { tg: 'near', dmg: 3, root: 1 }), w: A('Hook', 'noFoeAdj', { tg: 'near', pull: 2, dmg: 3 }),
     e: A('Bramble', 'forest', { tg: 'around', rad: 1, dmg: 2, root: 1, poison: 1 }), r: A('Overgrowth', ['forest', 'pack'], { tg: 'allies', rad: 2, heal: 4 }) } },
@@ -316,7 +316,19 @@ const ROSTER = [
   { id: 'brook', name: 'Brook', role: 'Support', hp: 16, atk: 3, rng: 2, init: 1, deploy: 'waterFront', ab: {
     q: A('Ward', 'side', { tg: 'allyLow', r: 2, shield: 5 }), w: A('Wave', 'water', { tg: 'around', rad: 1, dmg: 2, push: 1 }),
     e: A('Spring', 'pack', { tg: 'allyLow', r: 2, heal: 4, cleanse: 1 }), r: A('Tide', ['water', 'foeAdj'], { tg: 'around', rad: 2, dmg: 2, push: 1, allyHeal: 3 }) } },
-  { id: 'cinder', name: 'Cinder', role: 'Top', hp: 19, atk: 3, rng: 1, init: 2, deploy: 'burnAdj', ab: {
+  { id: 'talon', name: 'Talon', role: 'Jungle', hp: 14, atk: 3, rng: 1, init: 5, deploy: 'markFoe', ab: {
+    q: A('Dive', 'alone', { tg: 'low', dash: 2, dmg: 3, air: 1 }), w: A('Rend', 'foeHurt', { tg: 'low', dmg: 5 }),
+    e: A('Updraft', 'hill', { tg: 'near', dash: 1, dmg: 3, air: 1 }), r: A('Skyfall', ['deep', 'alone'], { tg: 'low', dash: 3, dmg: 7, air: 1 }) } },
+  { id: 'mirage', name: 'Mirage', role: 'Mid', hp: 12, atk: 3, rng: 3, init: 3, deploy: 'silenceFoe', ab: {
+    q: A('Daze', 'noFoeAdj', { tg: 'near', dmg: 2, silence: 1 }), w: A('Delusion', 'front', { tg: 'near', dmg: 2, berserk: 1 }),
+    e: A('Mirror Image', 'water', { tg: 'near', n: 2, dmg: 2, blind: 1 }), r: A('Mass Hysteria', ['foes2', 'home'], { tg: 'near', n: 3, dmg: 2, berserk: 1 }) } },
+  { id: 'blaze', name: 'Blaze', role: 'Bottom', hp: 12, atk: 4, rng: 3, init: 3, deploy: 'fireFoe', ab: {
+    q: A('Fire Arrow', 'side', { tg: 'near', dmg: 3, burn: 1 }), w: A('Scatter Shot', 'noFoeAdj', { tg: 'near', n: 2, dmg: 2, ignite: 1 }),
+    e: A('Flare Shot', 'fire', { tg: 'far', r: 4, dmg: 5, burn: 1 }), r: A('Firestorm', ['behind', 'foes2'], { tg: 'near', n: 3, dmg: 3, burn: 1, ignite: 1 }) } },
+  { id: 'nimbus', name: 'Nimbus', role: 'Support', hp: 14, atk: 2, rng: 2, init: 3, deploy: 'hasteAllies', ab: {
+    q: A('Zephyr', 'front', { tg: 'near', dmg: 2, push: 1 }), w: A('Tailwind', 'pack', { tg: 'allies', rad: 1, shield: 2, cleanse: 1 }),
+    e: A('Cyclone', 'foeAdj', { tg: 'near', dmg: 2, air: 1 }), r: A('Eye of the Storm', ['side', 'noFoeAdj'], { tg: 'around', rad: 2, dmg: 2, air: 1 }) } },
+  { id: 'cinder', name: 'Cinder', role: 'Top', hp: 19, atk: 3, rng: 1, init: 2, deploy: 'fireFront', ab: {
     q: A('Magma Punch', 'foeAdj', { tg: 'near', dmg: 3, burn: 1 }), w: A('Magma Hook', 'noFoeAdj', { tg: 'near', pull: 2, dmg: 2, burn: 1 }),
     e: A('Scorch', 'fire', { tg: 'around', rad: 1, dmg: 3, ignite: 1 }), r: A('Eruption', ['foeAdj', 'hurt'], { tg: 'around', rad: 2, dmg: 4, burn: 1 }) } },
   { id: 'gale', name: 'Gale', role: 'Top', hp: 17, atk: 3, rng: 1, init: 4, deploy: 'pushAdj', ab: {
@@ -328,15 +340,15 @@ const ROSTER = [
   { id: 'shiver', name: 'Shiver', role: 'Jungle', hp: 15, atk: 3, rng: 1, init: 4, deploy: 'chillAdj', ab: {
     q: A('Chill Claw', 'foeAdj', { tg: 'near', dmg: 3, chill: 2 }), w: A('Ice Fang', 'behind', { tg: 'near', dash: 2, dmg: 4, root: 1 }),
     e: A('Frost Pounce', 'water', { tg: 'low', dash: 2, dmg: 4, stun: 1 }), r: A('Glacial Rush', ['deep', 'foes2'], { tg: 'around', rad: 1, dmg: 4, stun: 1 }) } },
-  { id: 'wisp', name: 'Wisp', role: 'Jungle', hp: 12, atk: 3, rng: 2, init: 5, deploy: 'blindFoe', ab: {
+  { id: 'wisp', name: 'Wisp', role: 'Jungle', hp: 12, atk: 3, rng: 2, init: 5, deploy: 'forestSelf', ab: {
     q: A('Flash', 'alone', { tg: 'near', dmg: 2, blind: 1 }), w: A('Blink Strike', 'foeHurt', { tg: 'low', dash: 2, dmg: 4, silence: 1 }),
-    e: A('Glimmer', 'forest', { tg: 'near', n: 2, dmg: 2, blind: 1 }), r: A('Sunbeam', ['alone', 'deep'], { tg: 'near', r: 3, dmg: 6, behind: 1, blind: 1 }) } },
+    e: A('Glimmer', 'forest', { tg: 'near', dmg: 2, blind: 1 }), r: A('Sunbeam', ['alone', 'deep'], { tg: 'near', r: 3, dmg: 6, behind: 1, blind: 1 }) } },
   { id: 'umbra', name: 'Umbra', role: 'Mid', hp: 12, atk: 3, rng: 3, init: 3, deploy: 'curseFoe', ab: {
     q: A('Shade Bolt', 'home', { tg: 'near', dmg: 3, blind: 1 }), w: A('Blight', 'noFoeAdj', { tg: 'near', n: 2, dmg: 2, poison: 1 }),
     e: A('Madness', 'foes2', { tg: 'near', dmg: 2, berserk: 1 }), r: A('Eclipse', ['foes2', 'behind'], { tg: 'near', n: 3, dmg: 3, silence: 1 }) } },
   { id: 'quartz', name: 'Quartz', role: 'Mid', hp: 15, atk: 3, rng: 2, init: 2, deploy: 'shieldAllies', ab: {
-    q: A('Shard', 'front', { tg: 'near', dmg: 3, root: 1 }), w: A('Refraction', 'pack', { tg: 'allies', rad: 1, shield: 3 }),
-    e: A('Crystal Spike', 'hill', { tg: 'near', dmg: 4, behind: 1 }), r: A('Prism Lance', ['pack', 'foes2'], { tg: 'near', r: 3, dmg: 5, behind: 1, blind: 1 }) } },
+    q: A('Shard', 'front', { tg: 'near', dmg: 3, root: 1 }), w: A('Refraction', 'noFoeAdj', { tg: 'near', n: 2, dmg: 2, chill: 1 }),
+    e: A('Crystal Spike', 'side', { tg: 'near', dmg: 4, behind: 1 }), r: A('Prism Lance', ['front', 'foes2'], { tg: 'near', r: 3, dmg: 6, behind: 1, blind: 1 }) } },
   { id: 'hail', name: 'Hail', role: 'Bottom', hp: 12, atk: 3, rng: 3, init: 3, deploy: 'slowFoe', ab: {
     q: A('Ice Arrow', 'noFoeAdj', { tg: 'near', dmg: 3, chill: 2 }), w: A('Hailstorm', 'side', { tg: 'near', dmg: 2, splash: 1, chill: 1 }),
     e: A('Frostbite', 'foeHurt', { tg: 'low', dmg: 4, stun: 1 }), r: A('Deep Freeze', ['behind', 'foes2'], { tg: 'near', n: 3, dmg: 3, stun: 1 }) } },
@@ -346,11 +358,14 @@ const ROSTER = [
   { id: 'ash', name: 'Ash', role: 'Support', hp: 13, atk: 3, rng: 2, init: 3, deploy: 'hasteAllies', ab: {
     q: A('Kindle', 'front', { tg: 'near', dmg: 2, burn: 1 }), w: A('Fan the Flames', 'fire', { tg: 'near', n: 2, dmg: 2, ignite: 1 }),
     e: A('Cauterize', 'pack', { tg: 'allyLow', r: 2, heal: 4, cleanse: 1 }), r: A('Phoenix Dance', ['behind', 'pack'], { tg: 'allies', rad: 2, heal: 5, cleanse: 1 }) } },
-  { id: 'moss', name: 'Moss', role: 'Support', hp: 17, atk: 2, rng: 1, init: 1, deploy: 'forestSelf', ab: {
-    q: A('Root Snare', 'foeAdj', { tg: 'near', dmg: 2, root: 1 }), w: A('Barkskin', 'side', { tg: 'allies', rad: 1, shield: 3 }),
+  { id: 'moss', name: 'Moss', role: 'Support', hp: 17, atk: 2, rng: 2, init: 1, deploy: 'forestSelf', ab: {
+    q: A('Root Snare', 'foeAdj', { tg: 'near', dmg: 2, root: 1, poison: 1 }), w: A('Barkskin', 'side', { tg: 'allies', rad: 1, shield: 4, cleanse: 1 }),
     e: A('Spore Burst', 'forest', { tg: 'around', rad: 1, dmg: 1, poison: 2 }), r: A('Grove', ['side', 'forest'], { tg: 'allies', rad: 2, heal: 4, shield: 2, cleanse: 1 }) } },
 ];
 const DEF = Object.fromEntries(ROSTER.map(d => [d.id, d]));
+// placeholder portraits for champions without art: a coloured disc with an emoji and the initial
+const PLACE = { talon: ['🦅', '#3d6f9e'], mirage: ['🌀', '#7a4fa8'], blaze: ['🏹', '#b5532a'], nimbus: ['☁️', '#4f8f9a'] };
+const pic = id => !PLACE[id] ? `${ART}${id}.png` : 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="${PLACE[id][1]}" stop-opacity="0"/></radialGradient></defs><rect width="100" height="100" fill="${PLACE[id][1]}"/><rect width="100" height="100" fill="url(#g)"/><text x="50" y="56" text-anchor="middle" font-size="46">${PLACE[id][0]}</text><text x="50" y="92" text-anchor="middle" font-size="22" font-family="sans-serif" font-weight="700" fill="#fff">${DEF[id].name[0]}</text></svg>`);
 // the statuses a champion deals (its abilities and what it does when placed), for the draft
 const DEP_STAT = { fireFront: 'burn', fireFoe: 'burn', burnAdj: 'burn', snareFront: 'root', slowFoe: 'chill', chillAdj: 'chill', poisonFoe: 'poison', blindFoe: 'blind', silenceFoe: 'silence', curseFoe: 'curse', markFoe: 'mark' };
 const themeOf = d => { const ks = new Set(); for (const a of Object.values(d.ab)) for (const k of STAT_KEYS) if (a[k] || (k === 'burn' && a.ignite)) ks.add(k); if (DEP_STAT[d.deploy]) ks.add(DEP_STAT[d.deploy]);
@@ -363,9 +378,15 @@ const TEAMN = { A: 'Blue', B: 'Red' };
 const SPD = { anchor: [4, 6, 5, 2], bulwark: [5, 3, 4, 3], thorn: [5, 6, 3, 1], ember: [4, 5, 3, 2], viper: [6, 3, 5, 1], fang: [4, 6, 3, 4],
   lens: [3, 4, 2, 5], rime: [4, 6, 5, 3], pyra: [3, 5, 4, 2], ranger: [5, 2, 6, 3], gunner: [4, 2, 3, 1], flint: [2, 5, 6, 4],
   oriel: [3, 6, 5, 1], seer: [7, 5, 3, 4], brook: [6, 4, 2, 3],
-  cinder: [4, 5, 3, 1], gale: [6, 4, 5, 2], reaper: [3, 4, 5, 2], shiver: [5, 3, 4, 2], wisp: [7, 5, 4, 3], umbra: [4, 3, 5, 2],
-  quartz: [3, 5, 4, 2], hail: [5, 3, 4, 2], dusk: [6, 5, 3, 3], ash: [5, 3, 6, 2], moss: [4, 5, 3, 1] };
+  cinder: [4, 5, 3, 1], gale: [6, 4, 5, 2], reaper: [3, 4, 5, 2], shiver: [5, 3, 4, 2], wisp: [5, 4, 4, 3], umbra: [4, 3, 5, 2],
+  quartz: [3, 5, 4, 2], hail: [5, 3, 4, 2], dusk: [6, 5, 3, 3], ash: [5, 3, 6, 2], moss: [4, 5, 3, 1],
+  talon: [6, 4, 5, 3], mirage: [5, 4, 3, 2], blaze: [4, 5, 3, 2], nimbus: [6, 4, 5, 3] };
 for (const d of ROSTER) KS.forEach((k, i) => { d.ab[k].k = k; d.ab[k].spd = SPD[d.id][i]; });
+// balance (measured, see README): HP and damage (every damaging ability) per champion, on top of the values above
+const TUNE = { anchor: { hp: 12, dmg: 2 }, ash: { hp: 2, dmg: 1 }, blaze: { hp: -2 }, brook: { hp: -9 }, bulwark: { hp: 2, dmg: 1 }, cinder: { hp: -5, dmg: -1 }, dusk: { hp: -7, dmg: -1 }, ember: { hp: 2, dmg: 1 }, fang: { hp: 10, dmg: 1 }, flint: { hp: -5, dmg: -1 }, gale: { hp: -7, dmg: -1 }, gunner: { hp: 10, dmg: 1 }, lens: { hp: 1, dmg: 1 }, mirage: { hp: -4, dmg: -1 }, moss: { hp: 14, dmg: 2 }, nimbus: { hp: -7, dmg: -1 }, oriel: { hp: 3 }, pyra: { hp: -5 }, quartz: { hp: 6, dmg: 1 }, ranger: { hp: 5, dmg: 1 }, reaper: { hp: -5, dmg: -1 }, rime: { hp: -4 }, seer: { hp: -2, dmg: -1 }, shiver: { hp: 10, dmg: 1 }, talon: { hp: -7, dmg: -1 }, thorn: { hp: 12, dmg: 1 }, umbra: { hp: -3, dmg: -1 }, viper: { hp: 7, dmg: 1 }, wisp: { hp: -6, dmg: -1 } };
+const BASE = JSON.parse(JSON.stringify(ROSTER.map(d => ({ id: d.id, hp: d.hp, dmg: KS.map(k => d.ab[k].dmg || 0) }))));
+function retune(T) { for (const b of BASE) { const d = DEF[b.id], t = T[b.id] || {}; d.hp = b.hp + (t.hp || 0); KS.forEach((k, i) => { if (b.dmg[i]) d.ab[k].dmg = Math.max(1, b.dmg[i] + (t.dmg || 0)); }); } }
+retune(TUNE);
 
 function fxText(a) {
   const tg = { near: 'the nearest enemy', low: 'the weakest enemy', far: 'the farthest enemy', allyLow: 'the most hurt ally', allies: `every ally within ${a.rad}`, around: `every enemy within ${a.rad}` }[a.tg];
@@ -582,7 +603,7 @@ const MAKES = { forestBehind: 'forest', forestSelf: 'forest', waterFront: 'water
 function terrNeeds(d) { const out = []; KS.forEach(k => { for (const c of conds(d.ab[k].cond)) if (['forest', 'water', 'hill'].includes(c)) out.push({ k, t: c, from: STAGE_K.findIndex(x => x.includes(k)) }); }); return out; }
 const terrCount = (m, t) => m.terr.filter(([, x]) => x === t).length;
 function mapFit(d) { let v = 0; for (const n of terrNeeds(d)) { const c = G.maps.slice(n.from).reduce((s, m) => s + terrCount(m, n.t), 0); v += MAKES[d.deploy] === n.t ? .5 : c ? Math.min(1, c / 4) : -1; } return v; }
-function aiDraft(t) { const opts = draftOptions(); if (G.level[t] === 'easy') return pick(opts); return opts.map(d => ({ d, v: mapFit(d) * 1.5 + rng() * 2 })).sort((a, b) => b.v - a.v)[0].d; }
+function aiDraft(t) { const opts = draftOptions(); if (G.level[t] === 'easy' || CFG.randomDraft) return pick(opts); return opts.map(d => ({ d, v: mapFit(d) * 1.5 + rng() * 2 })).sort((a, b) => b.v - a.v)[0].d; }
 function startPlay() {
   if (!HEADLESS) hideTip();
   let id = 0; for (const t of ['A', 'B']) for (const role of ROLES) { const d = DEF[G.draft.picks[t][role]]; const hp = Math.round(d.hp * CFG.hp); G.units.push({ id: id++, team: t, def: d, hp, maxHp: hp, pos: null, dead: false, items: [], st: {} }); }
@@ -819,7 +840,7 @@ function renderSide(t) {
     const fx = [u0.st.init ? `⚡${u0.st.init > 0 ? '+' : ''}${u0.st.init}` : '', u0.st.shield ? `🛡 ${u0.st.shield}` : ''].filter(Boolean).join(' · '), sts = u.dead ? [] : statusesOf(UI.anim && UI.anim.i >= 0 ? u : u0);
     const items = u0.items.map(id => { const it = ITEMS[id], on = u0.pos && !u0.dead && condOk(u0, it.cond, W); return `<div class="itm ${on ? 'on' : ''}" title="${esc(`${it.name}: when ${COND[it.cond].t}, ${it.t}.`)}">${it.ic} <b>${esc(it.name)}</b> ${condHtml(it.cond, on)} ${esc(it.t)}</div>`; }).join('');
     const card = h(`<div class="card ${t} ${UI.sel === u0.id ? 'sel' : ''} ${can ? 'can' : ''} ${u.dead ? 'dead' : ''} ${!u0.pos && !u.dead ? 'bench' : ''}">
-      <div class="chd"><img src="${ART}${d.id}.png" alt=""><div class="nm"><b>${esc(d.name)}</b><span>${d.role} · ❤ ${Math.max(0, u.hp)}/${u.maxHp} · 🗡️ ${d.atk} · ◎ ${d.rng} · ⚡ ${d.init}${u.shield ? ` · 🛡 ${u.shield}` : ''}${fx ? ' · ' + fx : ''}</span><div class="hp"><i style="width:${100 * Math.max(0, u.hp) / u.maxHp}%"></i></div>${sts.length ? `<div class="stl">${sts.map(([k, n]) => `<span title="${esc(STAT[k].t)}">${STAT[k].ic} ${STAT[k].name}${typeof n === 'number' && n > 1 ? ' ×' + n : ''}</span>`).join('')}</div>` : ''}</div><span class="tag">${st}</span></div>
+      <div class="chd"><img src="${pic(d.id)}" alt=""><div class="nm"><b>${esc(d.name)}</b><span>${d.role} · ❤ ${Math.max(0, u.hp)}/${u.maxHp} · 🗡️ ${d.atk} · ◎ ${d.rng} · ⚡ ${d.init}${u.shield ? ` · 🛡 ${u.shield}` : ''}${fx ? ' · ' + fx : ''}</span><div class="hp"><i style="width:${100 * Math.max(0, u.hp) / u.maxHp}%"></i></div>${sts.length ? `<div class="stl">${sts.map(([k, n]) => `<span title="${esc(STAT[k].t)}">${STAT[k].ic} ${STAT[k].name}${typeof n === 'number' && n > 1 ? ' ×' + n : ''}</span>`).join('')}</div>` : ''}</div><span class="tag">${st}</span></div>
       <div class="dep" title="Happens every time it is placed or moved."><b>On placing${DEPLOY[d.deploy].mv ? ' 🌀' : ''}:</b> ${esc(DEPLOY[d.deploy].t)}</div>${items}
       <div class="abs">${abilityRows(d, u0, W)}</div></div>`);
     if (can) card.addEventListener('click', () => { UI.sel = UI.sel === u0.id ? null : u0.id; render();
@@ -862,7 +883,7 @@ function renderBoard() {
     if (cost != null && !wall) svg.appendChild(sv(`<text x="${cx}" y="${cy + HEXR * .62}" text-anchor="middle" style="font:800 12px var(--mono);fill:${can ? '#f1c35a' : '#56607a'};pointer-events:none">${cost} AP</text>`)); }
   G.objs.forEach((o, i) => { const [cx, cy] = px(o.pos), D = OBJ[o.kind], hp = ev ? ev.snap.objs[i].hp : o.hp, col = o.team ? (o.team === 'A' ? 'var(--a)' : 'var(--b)') : '#c49bff';
     if (hp <= 0) { svg.appendChild(sv(`<text x="${cx}" y="${cy + 5}" text-anchor="middle" style="font:800 12px sans-serif;fill:#8a93a8">rubble</text>`)); return; }
-    const g = sv(`<g style="pointer-events:none"><circle cx="${cx}" cy="${cy}" r="${HEXR * .62}" fill="#120d24" stroke="${col}" stroke-width="3"></circle><image href="${ART}${D.art}.png" x="${cx - HEXR * .6}" y="${cy - HEXR * .7}" width="${HEXR * 1.2}" height="${HEXR * 1.2}"></image>
+    const g = sv(`<g style="pointer-events:none"><circle cx="${cx}" cy="${cy}" r="${HEXR * .62}" fill="#120d24" stroke="${col}" stroke-width="3"></circle><image href="${pic(D.art)}" x="${cx - HEXR * .6}" y="${cy - HEXR * .7}" width="${HEXR * 1.2}" height="${HEXR * 1.2}"></image>
       <rect x="${cx - HEXR * .5}" y="${cy + HEXR * .55}" width="${HEXR}" height="6" rx="3" fill="#0b1020"></rect><rect x="${cx - HEXR * .5}" y="${cy + HEXR * .55}" width="${HEXR * hp / o.max}" height="6" rx="3" fill="${col}"></rect></g>`);
     if (ev && ev.obj === i) g.setAttribute('style', 'pointer-events:none;filter: drop-shadow(0 0 10px #ffe07a)');
     svg.appendChild(g); });
@@ -873,7 +894,7 @@ function renderBoard() {
     const lit = ghost ? (guide.get(K(UI.hover)) || []) : ev || G.phase !== 'place' ? [] : litKeys(u0, W, STAGE_K[G.stage]);
     const f = fc && fcMode() === 'full' && fc.units.find(x => x.id === u0.id), dd = f ? f.hp - u0.hp : 0;
     svg.appendChild(sv(`<g style="pointer-events:none;${isActor ? 'filter: drop-shadow(0 0 12px #ffe07a)' : ''};opacity:${ghost ? .85 : (ev ? u.late : CFG.late && u0.back === G.stage && G.phase === 'place') ? .45 : 1}"><circle cx="${cx}" cy="${cy}" r="${HEXR * .66}" fill="#0b1020" stroke="${col}" stroke-width="${isActor ? 5 : 3.5}"></circle>
-      <clipPath id="cp${u0.id}"><circle cx="${cx}" cy="${cy - 2}" r="${HEXR * .58}"></circle></clipPath><image href="${ART}${d.id}.png" x="${cx - HEXR * .62}" y="${cy - HEXR * .66}" width="${HEXR * 1.24}" height="${HEXR * 1.24}" clip-path="url(#cp${u0.id})" preserveAspectRatio="xMidYMin slice"></image>
+      <clipPath id="cp${u0.id}"><circle cx="${cx}" cy="${cy - 2}" r="${HEXR * .58}"></circle></clipPath><image href="${pic(d.id)}" x="${cx - HEXR * .62}" y="${cy - HEXR * .66}" width="${HEXR * 1.24}" height="${HEXR * 1.24}" clip-path="url(#cp${u0.id})" preserveAspectRatio="xMidYMin slice"></image>
       <rect x="${cx - HEXR * .55}" y="${cy + HEXR * .56}" width="${HEXR * 1.1}" height="6" rx="3" fill="#0b1020"></rect><rect x="${cx - HEXR * .55}" y="${cy + HEXR * .56}" width="${HEXR * 1.1 * Math.max(0, u.hp) / u.maxHp}" height="6" rx="3" fill="${col}"></rect>
       ${lit.length ? `<text x="${cx}" y="${cy - HEXR * .72}" text-anchor="middle" style="font:400 15px var(--display);fill:#ffe07a;paint-order:stroke;stroke:#0b1020;stroke-width:4px">${lit.map(x => x.toUpperCase()).join(' ')}</text>` : ''}
       <text x="${cx - HEXR * .62}" y="${cy - HEXR * .35}" text-anchor="middle" style="font:800 11px var(--mono);fill:#fff;paint-order:stroke;stroke:#0b1020;stroke-width:3px">${d.init + (u0.st.init || 0)}</text>
@@ -914,7 +935,7 @@ function renderQueue(fc) {
   const QK = { q: 'Q', w: 'W', e: 'E', r: 'R', b: '🗡️', stun: '💫', skip: '💫', miss: '🙈', idle: '–', obj: '!' };
   el.innerHTML = `<span class="qh">${UI.anim ? 'Battle' : fcMode() === 'plan' ? 'Plan' : 'Forecast'}</span>` + es.filter(e => e.k !== 'idle').map(e => { const idx = es.indexOf(e); if (e.k === 'battle') return `<span class="qh" style="margin-left:6px">${e.n > 1 ? '▶ ' : ''}${esc(e.name)}</span>`;
     const u = e.actor != null ? G.units[e.actor] : null, art = u ? u.def.id : OBJ[G.objs[e.obj].kind].art;
-    return `<div class="qc ${u ? u.team : 'O'} ${UI.anim && idx === UI.anim.i ? 'now' : UI.anim && idx < UI.anim.i ? 'done' : ''}" title="${esc(`${u ? u.def.name : e.name}: ${e.k === 'b' ? 'basic attack' : e.name}`)}"><img src="${ART}${art}.png" alt=""><b class="k">${e.ic || QK[e.k] || '·'}</b></div>`; }).join('');
+    return `<div class="qc ${u ? u.team : 'O'} ${UI.anim && idx === UI.anim.i ? 'now' : UI.anim && idx < UI.anim.i ? 'done' : ''}" title="${esc(`${u ? u.def.name : e.name}: ${e.k === 'b' ? 'basic attack' : e.name}`)}"><img src="${pic(art)}" alt=""><b class="k">${e.ic || QK[e.k] || '·'}</b></div>`; }).join('');
 }
 function renderPrompt() {
   const p = document.getElementById('prompt'), b = document.getElementById('btns'); b.innerHTML = '';
@@ -958,7 +979,7 @@ function renderOverlay() {
       <div class="maps">${G.maps.map((m, i) => `<div class="mapc"><b>${i + 1}. ${esc(m.name)}</b>${miniMap(m)}<span>${['forest', 'water', 'hill'].map(x => `${TERR[x].ic}${terrCount(m, x)}`).join(' ')} · ${STAGE_K[i].map(k => k.toUpperCase()).join('')}</span><span class="mr"><br>${RULES[m.rule].ic} ${esc(RULES[m.rule].name)}</span></div>`).join('')}</div>
       <div class="picks">${['A', 'B'].map(x => `<div class="${x}"><b>${TEAMN[x]}</b>: ${ROLES.map(r => D.picks[x][r] ? DEF[D.picks[x][r]].name : '·').join(', ')}${D.bans.size ? ` · bans: ${ROSTER.filter(d => D.bans.has(d.id)).map(d => d.name).join(', ')}` : ''}</div>`).join('')}</div>
       <div class="dgrid">${ROLES.map(r => `<div class="rrow"><span class="rlab">${r}</span>${ROSTER.filter(d => d.role === r).map(d => { const own = ['A', 'B'].find(x => Object.values(D.picks[x]).includes(d.id));
-        return `<div class="tile ${mine && opts.includes(d) ? 'can' : ''} ${own ? 'taken ' + own : ''} ${D.bans.has(d.id) ? 'ban' : ''}" data-id="${d.id}"><img src="${ART}${d.id}.png" alt=""><div><b>${d.name}</b><span>❤ ${d.hp} · 🗡️ ${d.atk} · ◎ ${d.rng}</span>${themeHtml(d)}${needsHtml(d)}</div></div>`; }).join('')}</div>`).join('')}</div>
+        return `<div class="tile ${mine && opts.includes(d) ? 'can' : ''} ${own ? 'taken ' + own : ''} ${D.bans.has(d.id) ? 'ban' : ''}" data-id="${d.id}"><img src="${pic(d.id)}" alt=""><div><b>${d.name}</b><span>❤ ${d.hp} · 🗡️ ${d.atk} · ◎ ${d.rng}</span>${themeHtml(d)}${needsHtml(d)}</div></div>`; }).join('')}</div>`).join('')}</div>
       <p>Hover (or tap once) a champion for its abilities, their conditions and what it does when placed.</p></div>`);
     box.querySelectorAll('.tile').forEach(el => { const d = DEF[el.dataset.id];
       el.addEventListener('mouseenter', ev => { if (!UI.touchMode) showTip(ev, tipOf(d)); }); el.addEventListener('mouseleave', hideTip);
@@ -968,7 +989,7 @@ function renderOverlay() {
   if (G.phase === 'armory' && G.humans.length && G.need[G.humans[0]] > 0) { ov.hidden = false; ov.innerHTML = ''; const t = G.humans[0], it = UI.item;
     const box = h(`<div class="box" style="width:min(820px,100%)"><h2>Armory · before stage ${G.stage + 1}</h2><p>${G.offer[t].length > 3 || G.need[t] > 1 ? `<b>You are behind: take two items.</b> ${G.need[t]} left. ` : ''}Choose an item, then the champion who carries it (two items at most each; fallen champions return next stage). An item works whenever its condition holds.</p>
       <div class="items">${G.offer[t].map(id => { const x = ITEMS[id]; return `<div class="item ${it === id ? 'on' : ''}" data-id="${id}"><span class="ii">${x.ic}</span><b>${esc(x.name)}</b>${condHtml(x.cond, false)}<span>${esc(x.t)}</span></div>`; }).join('')}</div>
-      ${it ? `<h3>Give ${esc(ITEMS[it].name)} to:</h3><div class="holders">${G.units.filter(u => u.team === t).map(u => `<button data-u="${u.id}" ${u.items.length >= 2 ? 'disabled' : ''}><img src="${ART}${u.def.id}.png" alt="">${esc(u.def.name)}${u.items.length ? ` (${u.items.map(i => ITEMS[i].ic).join('')})` : ''}</button>`).join('')}</div>` : ''}</div>`);
+      ${it ? `<h3>Give ${esc(ITEMS[it].name)} to:</h3><div class="holders">${G.units.filter(u => u.team === t).map(u => `<button data-u="${u.id}" ${u.items.length >= 2 ? 'disabled' : ''}><img src="${pic(u.def.id)}" alt="">${esc(u.def.name)}${u.items.length ? ` (${u.items.map(i => ITEMS[i].ic).join('')})` : ''}</button>`).join('')}</div>` : ''}</div>`);
     box.querySelectorAll('.item').forEach(el => el.addEventListener('click', () => { UI.item = el.dataset.id; render(); const hd = document.querySelector('.holders'); if (hd) hd.scrollIntoView({ block: 'nearest' }); }));
     box.querySelectorAll('[data-u]').forEach(el => el.addEventListener('click', () => humanGive(UI.item, G.units[+el.dataset.u])));
     ov.appendChild(box); return; }
@@ -1032,7 +1053,7 @@ function simulate(n, seed = 1, cfg) {
     lit: `at battle start: ${(S.lit / S.nLit).toFixed(2)} abilities lit per champion, ${Math.round(100 * S.litAny / S.nLit)}% have at least one`,
     stages: S.byStage.map((b, i) => `stage ${i + 1}: battles ${f(b.battles)} ${JSON.stringify(b.bh)}, nexus lost ${f(b.loss)}, deaths ${f(b.deaths)}, Q ${f(b.q)} W ${f(b.w)} E ${f(b.e)} R ${f(b.r)} basic ${f(b.b)}, item actions ${f(b.items)}, hazard hits ${f(b.haz)}, broken ${f(b.broken)}, objective hits ${f(b.obj)}`),
     statuses: `per match: ${Object.entries(S.stat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${f(v)}`).join(', ')} (dot = burn and poison damage, lost = actions lost or turned into a basic attack)`,
-    champWin: Object.fromEntries(Object.entries(S.champ).sort((a, b) => b[1].w / b[1].g - a[1].w / a[1].g).map(([k, z]) => [k, `${Math.round(100 * z.w / z.g)}%`])),
+    champRaw: S.champ, champWin: Object.fromEntries(Object.entries(S.champ).sort((a, b) => b[1].w / b[1].g - a[1].w / a[1].g).map(([k, z]) => [k, `${Math.round(100 * z.w / z.g)}%`])),
     itemWin: Object.fromEntries(Object.entries(S.item).sort((a, b) => b[1].w / b[1].g - a[1].w / a[1].g).map(([k, z]) => [k, `${Math.round(100 * z.w / z.g)}% (${z.g})`])), condOk: Object.fromEntries(Object.entries(S.cond).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([k, z]) => [k, Math.round(100 * z[0] / z[1])])), msPerMatch: Math.round((performance.now() - t0) / n) };
 }
 newMatch('play');
