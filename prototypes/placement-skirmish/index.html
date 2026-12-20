@@ -635,7 +635,7 @@ function newMatch(mode, seed) {
   clearTimeout(UI.timer); UI.anim = null; UI.sel = null; UI.hover = null; UI.closed = false; UI.item = null;
   SEED = seed ?? (Date.now() & 0x7fffffff);
   G = { mode, humans: mode === 'play' ? ['A'] : [], phase: 'draft', seed: SEED, units: [], objs: [], walls: new Set(), terrain: new Map(), hexFx: new Map(), stage: 0, nexus: { A: NEXUS, B: NEXUS }, log: [], hist: [],
-        draft: { order: [['A', 'ban'], ['B', 'ban'], ...['A', 'B', 'B', 'A', 'A', 'B', 'B', 'A', 'A', 'B'].map(t => [t, 'pick'])], i: 0, bans: new Set(), picks: { A: {}, B: {} } } };
+        draft: { order: DRAFT_ORDER.map(x => [x[0], x[1] === 'x' ? 'ban' : 'pick']), i: 0, bans: new Set(), banBy: {}, picks: { A: {}, B: {} } } };
   G.coin = rng() < .5 ? 'A' : 'B'; G.raised = null;
   G.level = CFG.levels ? { ...CFG.levels } : mode === 'play' ? { A: 'hard', B: UI.level } : { A: 'hard', B: 'hard' };
   G.maps = [];
@@ -645,13 +645,15 @@ function newMatch(mode, seed) {
     G.maps.push({ id, rule: MAP_RULE[id], name: M.name, t: M.t, objs: M.objs, walls: M.walls, terr: terr.filter(([k]) => !blocked.has(k)) }); }
   castReset(); render(); draftStep();
 }
-// ── the draft: one ban each (not from the same role), then picks A B B A A B B A A B, one per role ──
+// ── the draft: two bans each in two phases (at most one ban per role), picks one per role ──
+// phase 1: ban A B, pick A B B A A B; phase 2: ban B A (now aimed at the roles still open), pick B A A B
+const DRAFT_ORDER = ['Ax', 'Bx', 'Ap', 'Bp', 'Bp', 'Ap', 'Ap', 'Bp', 'Bx', 'Ax', 'Bp', 'Ap', 'Ap', 'Bp'];
 const draftTurn = () => G.draft.order[G.draft.i];
 function draftOptions() { const [t, kind] = draftTurn(), D = G.draft, taken = new Set([...D.bans, ...Object.values(D.picks.A), ...Object.values(D.picks.B)]);
   return ROSTER.filter(d => !taken.has(d.id) && (kind === 'ban' ? ![...D.bans].some(b => DEF[b].role === d.role) : !D.picks[t][d.role])); }
 function draftChoose(d) {
   const D = G.draft, [t, kind] = draftTurn(); if (!draftOptions().includes(d)) return;
-  if (kind === 'ban') { D.bans.add(d.id); logLine(t, `${TEAMN[t]} bans ${d.name}`); } else { D.picks[t][d.role] = d.id; logLine(t, `${TEAMN[t]} picks ${d.name}`); }
+  if (kind === 'ban') { D.bans.add(d.id); D.banBy[d.id] = t; logLine(t, `${TEAMN[t]} bans ${d.name}`); } else { D.picks[t][d.role] = d.id; logLine(t, `${TEAMN[t]} picks ${d.name}`); }
   D.i++; if (D.i >= D.order.length) return startPlay(); render(); draftStep();
 }
 function draftStep() { const [t] = draftTurn(); if (G.humans.includes(t)) return; later(() => draftChoose(aiDraft(t)), 220); }
@@ -663,7 +665,10 @@ const terrCount = (m, t) => m.terr.filter(([, x]) => x === t).length;
 // how well the three maps suit a champion, 0..1: the share of its terrain needs the maps (or its own deploy) meet. No terrain needs = fits every map
 // (an earlier version summed bonuses, so champions with no terrain needs, such as the fire champions, were almost never drafted).
 function mapFit(d) { const ns = terrNeeds(d); if (!ns.length) return 1; let v = 0; for (const n of ns) { const c = G.maps.slice(n.from).reduce((s, m) => s + terrCount(m, n.t), 0); v += MAKES[d.deploy] === n.t ? 1 : Math.min(1, c / 3); } return v / ns.length; }
-function aiDraft(t) { const opts = draftOptions(); if (G.level[t] === 'easy' || CFG.randomDraft) return pick(opts); return opts.map(d => ({ d, v: mapFit(d) * 2 + rng() * 2 })).sort((a, b) => b.v - a.v)[0].d; }
+function aiDraft(t) { const opts = draftOptions(); if (G.level[t] === 'easy' || CFG.randomDraft) return pick(opts);
+  const o = t === 'A' ? 'B' : 'A', ban = draftTurn()[1] === 'ban', P = G.draft.picks;
+  // a ban counts only where the opponent still has to pick (worth more if we have already filled that role ourselves)
+  return opts.map(d => ({ d, v: mapFit(d) * 2 + rng() * 2 + (ban ? (P[o][d.role] ? -10 : P[t][d.role] ? 1 : 0) : 0) })).sort((a, b) => b.v - a.v)[0].d; }
 function startPlay() {
   if (!HEADLESS) hideTip();
   let id = 0; for (const t of ['A', 'B']) for (const role of ROLES) { const d = DEF[G.draft.picks[t][role]]; const hp = Math.round(d.hp * CFG.hp); G.units.push({ id: id++, team: t, def: d, hp, maxHp: hp, pos: null, dead: false, items: [], st: {} }); }
@@ -1118,7 +1123,7 @@ const tipOf = d => `<b>${d.name}</b> · ${d.role} · ❤ ${d.hp} 🗡️ ${d.atk
 function renderOverlay() {
   const ov = document.getElementById('overlay');
   if (UI.rules) { ov.hidden = false; ov.innerHTML = ''; const box = h(`<div class="box help"><h2>How it works</h2>
-    <ul><li><b>Draft</b>: each team bans one champion (not both from the same role), then picks one per role (A B B A A B B A A B).</li>
+    <ul><li><b>Draft</b>: two bans per team in two phases, at most one ban per role. Ban Blue, Red; picks Blue Red Red Blue Blue Red; ban Red, Blue (now you see which roles are still open); picks Red Blue Blue Red. One champion per role.</li>
     <li><b>Three stages</b> on three small pieces of the map, with terrain (forest, water, hills), walls and objectives. Stage 1 unlocks Q and W, stage 2 adds E, stage 3 adds R.</li>
     <li><b>Armory</b>: before each stage each team is offered three items and gives one to a champion (two at most each). An item has a condition and an effect, like the abilities.</li>
     <li><b>Placing</b>: the teams take turns. In stage 1 a coin decides who places first; in stages 2 and 3 the team ahead places first and the team behind answers; the team placing second gets 1 more AP. Stage 1: place every champion from the bench, paying its depth (${CFG.ap[0]} AP; your back row is free). Stages 2 and 3: champions start where the last battle left them; move each at most once, paying the distance (${CFG.ap[1]} AP), then press Done. <b>Every placement or move triggers the champion's "On placing" effect</b> (fire, snares, forest, water, a curse…). With a champion selected, each gold hex shows the abilities that would light there.</li>
@@ -1137,9 +1142,9 @@ function renderOverlay() {
     <div><button id="close-rules" class="primary">Close</button></div></div>`);
     box.querySelector('#close-rules').addEventListener('click', () => { UI.rules = false; render(); }); ov.appendChild(box); return; }
   if (G.phase === 'draft') { ov.hidden = false; ov.innerHTML = ''; const [t, kind] = draftTurn(), mine = G.humans.includes(t), opts = draftOptions(), D = G.draft;
-    const box = h(`<div class="box"><h2>Draft · ${kind === 'ban' ? 'ban' : 'pick'} · ${TEAMN[t]}${mine ? ' (you)' : ''}</h2>
+    const box = h(`<div class="box"><h2>Draft · ${kind === 'ban' ? (D.i < 2 ? 'ban (1st round)' : 'ban (2nd round)') : 'pick'} · ${TEAMN[t]}${mine ? ' (you)' : ''}</h2>
       <div class="maps">${G.maps.map((m, i) => `<div class="mapc"><b>${i + 1}. ${esc(m.name)}</b>${miniMap(m)}<span>${['forest', 'water', 'hill'].map(x => `${TERR[x].ic}${terrCount(m, x)}`).join(' ')} · ${STAGE_K[i].map(k => k.toUpperCase()).join('')}</span><span class="mr"><br>${RULES[m.rule].ic} ${esc(RULES[m.rule].name)}</span></div>`).join('')}</div>
-      <div class="picks">${['A', 'B'].map(x => `<div class="${x}"><b>${TEAMN[x]}</b>: ${ROLES.map(r => D.picks[x][r] ? DEF[D.picks[x][r]].name : '·').join(', ')}${D.bans.size ? ` · bans: ${ROSTER.filter(d => D.bans.has(d.id)).map(d => d.name).join(', ')}` : ''}</div>`).join('')}</div>
+      <div class="picks">${['A', 'B'].map(x => `<div class="${x}"><b>${TEAMN[x]}</b>: ${ROLES.map(r => D.picks[x][r] ? DEF[D.picks[x][r]].name : '·').join(', ')}${ROSTER.some(d => D.banBy[d.id] === x) ? ` · bans: ${ROSTER.filter(d => D.banBy[d.id] === x).map(d => d.name).join(', ')}` : ''}</div>`).join('')}</div>
       <div class="dgrid">${ROLES.map(r => `<div class="rrow"><span class="rlab">${r}</span>${ROSTER.filter(d => d.role === r).map(d => { const own = ['A', 'B'].find(x => Object.values(D.picks[x]).includes(d.id));
         return `<div class="tile ${mine && opts.includes(d) ? 'can' : ''} ${own ? 'taken ' + own : ''} ${D.bans.has(d.id) ? 'ban' : ''}" data-id="${d.id}"><img src="${pic(d.id)}" alt=""><div><b>${d.name}</b><span>❤ ${d.hp} · 🗡️ ${d.atk} · ◎ ${d.rng}</span>${themeHtml(d)}${needsHtml(d)}</div></div>`; }).join('')}</div>`).join('')}</div>
       <p>Hover (or tap once) a champion for its abilities, their conditions and what it does when placed.</p></div>`);

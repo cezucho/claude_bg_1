@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–12 on 2026-12-20. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–13 on 2026-12-20. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -16,6 +16,22 @@ much easier to learn and every decision is a visible, deliberate one.
 Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install.
 "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
+
+## What version 13 changes (2026-12-20: more bans)
+
+With 30 champions (6 per role) one ban per team was too few. The draft now has **two bans per team in two
+rounds**, at most one ban per role:
+
+ban Blue, Red → picks Blue Red Red Blue Blue Red → ban Red, Blue → picks Red Blue Blue Red.
+
+The second round comes when both teams have shown three champions, so a ban can take away what the
+opponent still needs in an open role (Red bans first in round 2, since Blue had the first pick). The AI's
+ban ignores roles the opponent has already filled. The draft screen shows each team's own bans and which
+round it is.
+
+Measured (hard AI drafts, 800 matches, same seeds as the old draft): picks per champion 162–351 (SD 53;
+was 161–392, SD 58), win rates 41–59% (was 40–56%), Blue 49–50%. The pool stays wide and balance is
+unchanged within noise.
 
 ## What version 12 changes (2026-12-20: replay speed)
 
