@@ -258,7 +258,9 @@ var weaponData = GD.Load<WeaponData>("res://data/weapons/sword.tres");
 Recommended settings for Godot 4 C# projects:
 ```xml
 <PropertyGroup>
-  <TargetFramework>net8.0</TargetFramework>
+  <!-- .NET 10 baseline; Godot 4.6's Android export template only accepts net9.0 (ADR-0008) -->
+  <TargetFramework>net10.0</TargetFramework>
+  <TargetFramework Condition=" '$(GodotTargetPlatform)' == 'android' ">net9.0</TargetFramework>
   <Nullable>enable</Nullable>
   <LangVersion>latest</LangVersion>
 </PropertyGroup>

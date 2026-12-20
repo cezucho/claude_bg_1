@@ -31,7 +31,7 @@ APK was then installed on the owner's Android phone: it runs, and both hashes ma
 1. **The Android template accepts only `net9.0`.** With `net8.0` the export stops: *"C# project
    targets 'net8.0' but the export template only supports 'net9.0'. Consider using gradle builds
    instead."* Fix: `<TargetFramework Condition=" '$(GodotTargetPlatform)' == 'android' ">net9.0</TargetFramework>`.
-   The desktop stays on net8.0, and the `Sim` library (net8.0) is used by both. The APK carries .NET
+   Since ADR-0008 the desktop targets net10.0 and the `Sim` library builds for `net10.0;net9.0` (a net10.0-only library breaks the Android export). This was re-verified: same hashes on .NET 10 desktop, and a signed 41.8 MB APK. The APK carries .NET
    9.0.23 (Mono runtime).
 2. **A `.sln` file is required.** Without it the export "succeeds" but leaves the C# code out
    (*"res://Main.cs is a C# file but no solution file exists"*). The editor makes one when you create a

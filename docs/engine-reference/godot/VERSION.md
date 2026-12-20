@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Engine Version** | Godot 4.6 |
-| **Language** | C# (.NET 8+) |
+| **Language** | C# (.NET 10; Android build on net9.0, ADR-0008) |
 | **Release Date** | January 2026 |
 | **Project Pinned** | 2026-08-14 |
 | **Last Docs Verified** | 2026-08-14 |
@@ -66,9 +66,14 @@ training data and requires reference docs before use.
   entirely — see `.claude/docs/technical-preferences.md`.
 - **Physics is cosmetic only.** Jolt is the 4.6 default and must never carry
   game state.
-- **C# specifics.** Godot C# classes must be declared `partial`. C# web export
-  remains weak in 4.x — irrelevant for this PC-only project, but it does close
-  the browser-PvP door.
+- **C# specifics.** Godot C# classes must be declared `partial`. There is no C#
+  web export in 4.x, which closes the browser-PvP door.
+- **C# on Android (verified 2026-12-20, ADR-0008, D-101).** It works on 4.6.3 but
+  is labelled experimental. The prebuilt Android template accepts **net9.0 only**,
+  so the game assembly switches to net9.0 for Android and the rules library builds
+  for `net10.0;net9.0`. Without a `.sln` file the export silently leaves C# out of
+  the APK. Drop the static `.a` archives after publish, which takes the APK from
+  ~101 MB to ~42 MB. Retest the Android export before any engine upgrade.
 
 ## Verified Sources
 

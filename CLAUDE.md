@@ -6,7 +6,8 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
 ## Technology Stack
 
 - **Engine**: Godot 4.6
-- **Language**: C# (.NET 8+, primary), C++ via GDExtension (native plugins only)
+- **Language**: C# (.NET 10, primary; the Android build targets net9.0, see ADR-0008), C++ via GDExtension (native plugins only)
+- **Platforms**: PC (Steam / Epic) first, Android next, from one codebase (ADR-0008)
 - **Version Control**: Git with trunk-based development
 - **Build System**: .NET SDK + Godot Export Templates
 - **Current main game**: `game/` (Pattern Skirmish), a single-page HTML/JS build that is played and measured today and is the

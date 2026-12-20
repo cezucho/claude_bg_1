@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <!-- net10.0 for desktop and tests; net9.0 only because the Godot 4.6 Android build is pinned to it (ADR-0008). -->
+    <TargetFrameworks>net10.0;net9.0</TargetFrameworks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Augury.Sim</RootNamespace>

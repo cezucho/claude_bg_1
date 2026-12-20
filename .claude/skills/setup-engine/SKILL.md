@@ -133,7 +133,7 @@ If Godot was chosen, ask the user which language to use **before** showing the p
 > "Godot supports two primary languages:
 >
 >   **A) GDScript** — Python-like, Godot-native, fastest iteration. Best for beginners, solo devs, and teams coming from Python or Lua.
->   **B) C#** — .NET 8+, familiar to Unity developers, stronger IDE tooling (Rider / Visual Studio), slight performance advantage on heavy logic.
+>   **B) C#** — .NET 10 (LTS), familiar to Unity developers, stronger IDE tooling (Rider / Visual Studio), slight performance advantage on heavy logic.
 >   **C) Both** — GDScript for gameplay/UI scripting, C# for performance-critical systems. Advanced setup — requires .NET SDK alongside Godot.
 >
 > Which will this project primarily use?"
@@ -601,7 +601,7 @@ All Godot-specific variants for language-dependent configuration. Referenced fro
 **C#:**
 ```markdown
 - **Engine**: Godot [version]
-- **Language**: C# (.NET 8+, primary), C++ via GDExtension (native plugins only)
+- **Language**: C# (.NET 10, primary), C++ via GDExtension (native plugins only)
 - **Build System**: .NET SDK + Godot Export Templates
 - **Asset Pipeline**: Godot Import System + custom resource pipeline
 ```

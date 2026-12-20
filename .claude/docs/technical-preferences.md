@@ -6,7 +6,10 @@
 ## Engine & Language
 
 - **Engine**: Godot 4.6
-- **Language**: C# (.NET 8+, primary), C++ via GDExtension (native plugins only)
+- **Language**: C# (.NET 10, primary), C++ via GDExtension (native plugins only)
+- **.NET targets** (ADR-0008): everything on `net10.0`; the Godot game assembly switches to `net9.0` for
+  Android only (the Godot 4.6 Android template requires it); the engine-free rules library builds for
+  `net10.0;net9.0`
 - **Rendering**: Forward+ (desktop default)
 - **Physics**: Jolt (Godot 4.6 default) — **but see note below**
 
@@ -22,11 +25,11 @@
 <!-- Written by /setup-engine. Read by /ux-design, /ux-review, /test-setup, /team-ui, and /dev-story -->
 <!-- to scope interaction specs, test helpers, and implementation to the correct input methods. -->
 
-- **Target Platforms**: PC (Steam / Epic)
+- **Target Platforms**: PC (Steam / Epic) first, then Android (ADR-0008; export tested on a real phone, D-101). iOS untested
 - **Input Methods**: Keyboard/Mouse
 - **Primary Input**: Keyboard/Mouse
 - **Gamepad Support**: Partial (menu navigation; not required for tactical play)
-- **Touch Support**: None
+- **Touch Support**: Required for Android (landscape layout with champion rails prototyped, D-100); none on PC
 - **Platform Notes**: Ability hotkeys map to **Q / W / E / R** to borrow MOBA
   muscle memory directly — this is a deliberate onboarding shortcut, not an
   arbitrary binding. Hover-based inspection is acceptable and expected, since
@@ -87,7 +90,9 @@
 ## Architecture Decisions Log
 
 <!-- Quick reference linking to full ADRs in docs/architecture/ -->
-- [No ADRs yet — use /architecture-decision to create one]
+- [ADR-0008](../../docs/architecture/adr-0008-godot-csharp-platforms-and-dotnet-baseline.md): Godot 4.6 + C# for PC and Android, .NET 10 baseline (Android build on net9.0)
+- ADR-0001…0007 describe the archived v2 simulation (superseded as code records, D-086); their principles
+  (rules outside the engine, integer-only determinism) still apply
 
 ## Engine Specialists
 
