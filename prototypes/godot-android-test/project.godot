@@ -1,0 +1,29 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="Augury Android Test"
+run/main_scene="res://Main.tscn"
+config/icon="res://icon.svg"
+config/features=PackedStringArray("4.6", "C#", "Mobile")
+
+[display]
+
+window/handheld/orientation=0
+window/stretch/mode="canvas_items"
+window/size/viewport_width=844
+window/size/viewport_height=390
+
+[dotnet]
+
+project/assembly_name="AndroidTest"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true

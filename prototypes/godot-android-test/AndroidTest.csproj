@@ -1,0 +1,23 @@
+<Project Sdk="Godot.NET.Sdk/4.6.3">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- Godot 4.6's prebuilt Android export template only accepts net9.0 (found in this test). -->
+    <TargetFramework Condition=" '$(GodotTargetPlatform)' == 'android' ">net9.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The simulation is its own engine-free library (the ADR-0001 split), so it is not compiled into the game assembly twice. -->
+    <Compile Remove="Sim/**" />
+    <ProjectReference Include="Sim/Sim.csproj" />
+  </ItemGroup>
+  <!-- dotnet publish for android-arm64 also emits ~60 MB of static .a archives that the Mono runtime never loads;
+       Godot copies them into the APK, so drop them after publishing. -->
+  <Target Name="DropStaticArchives" AfterTargets="Publish" Condition=" '$(GodotTargetPlatform)' == 'android' ">
+    <ItemGroup>
+      <_StaticArchives Include="$(PublishDir)**/*.a" />
+    </ItemGroup>
+    <Delete Files="@(_StaticArchives)" />
+  </Target>
+</Project>

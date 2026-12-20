@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**GODOT C# ANDROID EXPORT TEST — 2026-12-20.** Owner asked for a hands-on test. Done (D-101): `prototypes/godot-android-test/` exports to a signed arm64 APK with Godot 4.6.3 mono (no Gradle). Needs net9.0 for Android, a .sln, and a post-publish target dropping static .a files (APK 41.8 MB release). Environment got hosts github.com (+ release assets), builds.dotnet.microsoft.com, dl.google.com. Waiting: owner installs the APK on a phone and reports hashes + ms (desktop: 2599019F62EB100E / 5C2AF412E471DAC5, ~90 ms).
+
 **PLACEMENT PROTOTYPE v10 — 2026-12-20.** Owner: build the landscape phone layout with side rails. Done (D-100): landscape media query (h ≤ 520): team rails with HP/status/letter chips, tap/long-press full card sheet, board fills height with casters + prompt beside it, ☰ header menu, compact draft. Tested 844×390 full game, 740×360; PC/portrait unchanged. Next: playtest portrait vs landscape. Artifact updated.
 
 **PLACEMENT PROTOTYPE v9 — 2026-12-20.** Owner: add casters to the prototype; then check Godot C# Android export; opinion on landscape vs portrait mobile UI (owner leans landscape: champion icons, HP bars, status icons on the sides; PC shows more text). Done (D-099): KIP + MARLOW subtitle strip, full/key/off, battle calls, first-sight status explanations, placement tips capped by forecast mode; simulate unchanged. Godot C# Android: experimental in 4.6 docs (and 4.7/latest) — recommend a hands-on test export before committing. Artifact updated.
