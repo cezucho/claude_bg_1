@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–13 on 2026-12-20, versions 14–15 (career, finals) on 2026-12-22. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–13 on 2026-12-20, versions 14–16 (career, finals, tutorial) on 2026-12-22. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -14,8 +14,38 @@ much easier to learn and every decision is a visible, deliberate one.
 ## How to run
 
 Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install.
-"Career" for the league mode, "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
+"Tutorial" for the beginner lessons, "Career" for the league mode, "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
+
+## What version 16 adds (2026-12-22: an optional tutorial, "First steps")
+
+Offered once at the first visit ("New to Augury? Play the tutorial / Skip"), then always in the ☰ menu
+(**Tutorial**) and on the draft screen. The code is in `tutorial.js`; the game exposes a few hooks
+(`TUT_SETUP`, `TUT_END`, `BOARD_EXTRA`, `AFTER_RENDER`, a `dummy` flag that keeps a unit from acting).
+KIP and MARLOW are the coaches, in a panel at the bottom right (on small screens it folds once you act).
+
+**Three lessons on a fixed training board**, one goal each, with the full forecast on:
+
+| Lesson | You place | Goal | Teaches | Placements that work |
+|---|---|---|---|---|
+| 1. Conditions light abilities | Flint, Brook (4 AP) vs 2 dummies | Flint's Q fires | conditions, lit letters on hexes, AP | 15 of 186 |
+| 2. One battle leads to the next | Ember (Brook already placed) vs 2 dummies | Ember's Q in battle 1, then W in a later battle | once per stage, the step after the hit, new battles | 1 of 16 |
+| 3. Speed: break their ability | Nimbus (Moss already placed) vs Red's Gunner | Gunner's Q is broken | speed order, breaking a slower ability | 1 of 16 |
+
+The battles are deterministic, so the lesson checks its goal on the real battle result. A failure is
+explained from the placement at the start of battle 1 (the ability was not lit and needs *…*, was broken,
+had no target). The lesson tries every placement itself, which gives **Hint** (glowing hexes with the
+champion's name) and **Show me** (it places a working solution and plays it). The positions of lessons 2
+and 3 were chosen by a search over 400 random boards for exactly one solution that matches the lesson's story.
+
+**4. A guided first match** against the easy AI with the full forecast: a coach note the first time each
+phase comes up (bans, picks, second ban round, armory, stage 1 placement, battles, stage end and the nexus,
+stage 2 moves and returns, raising the stakes, stage 3 and R, the end). "Stop the tips" turns them off.
+
+Progress is saved in localStorage (`augury-place-tut`); the menu marks finished lessons. Checked: all three
+lessons through the UI on desktop, phone portrait and landscape (a wrong placement → explanation → Show me →
+success; a wrong placement → Hint → success; direct success), the guided match to the end with all its
+notes, and no change to `simulate()`.
 
 ## What version 15 adds (2026-12-22: best-of-3 finals)
 

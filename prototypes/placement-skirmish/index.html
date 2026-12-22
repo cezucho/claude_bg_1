@@ -261,6 +261,7 @@ const RULES = {
   ambush: { ic: '🌲', name: 'Ambush', t: 'a champion standing in forest gets +2 initiative.' },
   hunt: { ic: '👑', name: 'The hunt', t: 'basic attacks on the monster deal double damage, and the team that slays it wins the stage, whatever the damage.' },
   laststand: { ic: '🛡️', name: 'Last stand', t: 'a champion in its own half takes 1 less from every hit (at least 1).' },
+  training: { ic: '🎓', name: 'Training', t: 'a tutorial board: no special rule.', tut: true },
 };
 const MAP_RULE = { lane: 'siege', river: 'springs', jungle: 'ambush', dragon: 'hunt', inhib: 'laststand', baron: 'hunt' };
 const STAGE_POOL = [['lane', 'river', 'jungle'], ['dragon', 'jungle', 'river'], ['baron', 'inhib']];
@@ -591,7 +592,7 @@ function battle(st, record) {
         if (!near.length) continue; E = { obj: O.indexOf(o), k: 'obj', name: D.name, hits: [], heals: [], moves: [], objHits: [], text: [] };
         for (const u of (o.team ? near.slice(0, 1) : near)) hurt(u, D.dmg, null);
         if (record) { E.snap = snap(); ev.push(E); } continue; }
-      const c = ac.u; if (c.dead) continue;
+      const c = ac.u; if (c.dead || c.dummy) continue;   // tutorial dummies never act
       E = { actor: c.id, team: c.team, k: 'b', name: 'attack', hits: [], heals: [], moves: [], objHits: [], text: [] };
       if (c.stunned || c.air) { const k0 = c.air ? 'air' : 'stun'; c.stunned = c.air = false; E.k = 'skip'; E.ic = STAT[k0].ic; E.st = [{ id: c.id, k: k0 }]; E.name = k0 === 'air' ? 'airborne: loses its action and lands' : 'stunned: loses its action'; used.s_lost = (used.s_lost || 0) + 1; E.text.push(`${c.def.name} is ${E.name}`); if (record) { E.snap = snap(); ev.push(E); } continue; }
       const mad = c.berserk, mute = c.silence; c.berserk = c.silence = false;
@@ -709,6 +710,7 @@ function setupStage(s) {
   logLine('s', `Stage ${s + 1}: ${m.name}. ${s ? 'Re-place your champions' : 'Place your champions'}; ${STAGE_K[s].map(k => k.toUpperCase()).join(' ')} are unlocked. ${TEAMN[G.first]} goes first.`);
   if (!HEADLESS) castStageStart();
   if (window.ONSTAGE) window.ONSTAGE();   // measurement hook only
+  if (G.tut && window.TUT_SETUP) window.TUT_SETUP();   // tutorial.js: a lesson's AP and who places first
   for (const t of ['A', 'B']) checkDone(t);
   if (G.done[G.turn]) G.turn = other(G.turn);
   turnStep();
@@ -813,8 +815,10 @@ function endBattle() {
   G.phase = G.stage === 2 ? 'over' : 'stageEnd';   // all three stages are always played; the higher nexus wins
   if (G.phase === 'over') G.winner = G.nexus.A > G.nexus.B ? 'A' : G.nexus.B > G.nexus.A ? 'B' : (aliveHp('A') >= aliveHp('B') ? 'A' : 'B');
   if (G.phase === 'over' && G.career && window.CAREER_OVER) CAREER_OVER();
-  if (!HEADLESS) castStageEnd(w, res, mult);
+  if (G.tut) G.phase = 'tutEnd';   // a tutorial lesson ends after its one stage
+  if (!HEADLESS && !G.tut) castStageEnd(w, res, mult);
   render();
+  if (G.tut && window.TUT_END) window.TUT_END();
   if (HEADLESS && G.phase === 'stageEnd') advance();
 }
 const aliveHp = t => G.units.filter(u => u.team === t && !u.dead).reduce((s, u) => s + u.hp, 0);
@@ -980,6 +984,7 @@ function render() {
   document.getElementById('b-fc').textContent = `Forecast: ${{ off: 'off', full: 'full', plan: 'plan' }[fcMode()]}`; document.getElementById('b-fc').classList.toggle('on', UI.fc);
   document.getElementById('b-speed').textContent = `Speed: ${UI.speed}`; document.getElementById('b-cast').textContent = `Casters: ${CAST.mode}`; document.getElementById('b-cast').classList.toggle('on', CAST.mode !== 'off'); document.getElementById('casters').classList.toggle('off', CAST.mode === 'off');
   renderSide('A'); renderSide('B'); renderBoard(); renderPrompt(); renderLog(); renderOverlay(); fitLand();
+  if (window.AFTER_RENDER) window.AFTER_RENDER();   // tutorial.js: the coach
 }
 const badgeSvg = (ics, cx, cy) => { if (!ics.length) return ''; const w = 19, x0 = cx - (ics.length * w) / 2, y = cy + HEXR * .78;
   return `<rect x="${x0 - 3}" y="${y - 3}" width="${ics.length * w + 6}" height="22" rx="8" fill="#2a0f1ce6" stroke="#ff7aa8" stroke-width="1.5"></rect>` + ics.map((ic, i) => `<text x="${x0 + i * w + w / 2}" y="${y + 14}" text-anchor="middle" style="font:700 13px var(--mono);fill:#fff">${ic}</text>`).join(''); };
@@ -1064,7 +1069,7 @@ function renderBoard() {
   for (const u0 of G.units) { const u = view(u0); if (u.dead || !u.pos) continue;
     const ghost = u0 === sel && UI.hover && canPlace(sel, UI.hover), pos = ghost ? UI.hover : u.pos, [cx, cy0] = px(pos), cy = cy0 - (ev && u.air ? HEXR * .25 : 0), d = u0.def, col = u0.team === 'A' ? 'var(--a)' : 'var(--b)';
     const isActor = ev && ev.actor === u0.id;
-    const lit = ghost ? (guide.get(K(UI.hover)) || []) : ev || G.phase !== 'place' ? [] : litKeys(u0, W, STAGE_K[G.stage]);
+    const lit = ghost ? (guide.get(K(UI.hover)) || []) : ev || G.phase !== 'place' || u0.dummy ? [] : litKeys(u0, W, STAGE_K[G.stage]);
     const f = fc && fcMode() === 'full' && fc.units.find(x => x.id === u0.id), dd = f ? f.hp - u0.hp : 0;
     svg.appendChild(sv(`<g style="pointer-events:none;${isActor ? 'filter: drop-shadow(0 0 12px #ffe07a)' : ''};opacity:${ghost ? .85 : (ev ? u.late : CFG.late && u0.back === G.stage && G.phase === 'place') ? .45 : 1}"><circle cx="${cx}" cy="${cy}" r="${HEXR * .66}" fill="#0b1020" stroke="${col}" stroke-width="${isActor ? 5 : 3.5}"></circle>
       <clipPath id="cp${u0.id}"><circle cx="${cx}" cy="${cy - 2}" r="${HEXR * .58}"></circle></clipPath><image href="${pic(d.id)}" x="${cx - HEXR * .62}" y="${cy - HEXR * .66}" width="${HEXR * 1.24}" height="${HEXR * 1.24}" clip-path="url(#cp${u0.id})" preserveAspectRatio="xMidYMin slice"></image>
@@ -1098,6 +1103,7 @@ function renderBoard() {
         svg.appendChild(sv(`<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" style="stroke:${col};stroke-width:3.5;stroke-dasharray:7 5;opacity:.85;pointer-events:none" marker-end="url(#ar${help.has(id) ? 'G' : team})"></line>`));
         if (KS.includes(e.k)) svg.appendChild(sv(`<g style="pointer-events:none"><circle cx="${sx + (ex - sx) * .45}" cy="${sy + (ey - sy) * .45}" r="11" fill="#0b0f16" stroke="${col}" stroke-width="2"></circle><text x="${sx + (ex - sx) * .45}" y="${sy + (ey - sy) * .45 + 5}" text-anchor="middle" style="font:400 14px var(--display);fill:#ffe07a">${e.k.toUpperCase()}</text></g>`)); } } }
   svg.appendChild(sv(`<defs>${[['A', '#5ab4ff'], ['B', '#ff7a59'], ['G', '#8ef0a0']].map(([k, c]) => `<marker id="ar${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="${c}"></path></marker>`).join('')}</defs>`));
+  if (window.BOARD_EXTRA) window.BOARD_EXTRA(svg, sv);   // tutorial.js: hint rings
   svg.appendChild(sv(`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c49bff"></path></marker></defs>`));
   renderQueue(fc);
 }
@@ -1138,7 +1144,7 @@ function renderOverlay() {
     <li><b>Terrain and hex effects</b>:<table>${Object.values(TERR).map(t => `<tr><td>${t.ic}</td><td>${esc(t.t)}</td></tr>`).join('')}${Object.values(HAZ).map(t => `<tr><td>${t.ic}</td><td>${esc(t.t)}</td></tr>`).join('')}</table></li>
     <li><b>Conditions</b>:<table>${Object.values(COND).filter(c => c.t !== 'always').map(c => `<tr><td>${c.ic}</td><td>${esc(c.t)}</td></tr>`).join('')}</table></li>
     <li><b>The nexus</b> loses the HP your champions lose, ${DEATH_COST} more for each death and the value of a fallen tower or inhibitor; slaying the Dragon or Baron takes points off the enemy nexus. After stage 3 the higher nexus wins.</li>
-    <li><b>Stages are won and lost</b>: the team that lost less nexus in a stage wins it, and the loser's nexus loses ${CFG.bonus.join(' / ')} more (stages 1 / 2 / 3). Each map has <b>one rule</b> on top of that:<table>${Object.values(RULES).map(r => `<tr><td>${r.ic}</td><td><b>${r.name}</b>: ${esc(r.t)}</td></tr>`).join('')}</table></li>
+    <li><b>Stages are won and lost</b>: the team that lost less nexus in a stage wins it, and the loser's nexus loses ${CFG.bonus.join(' / ')} more (stages 1 / 2 / 3). Each map has <b>one rule</b> on top of that:<table>${Object.values(RULES).filter(r => !r.tut).map(r => `<tr><td>${r.ic}</td><td><b>${r.name}</b>: ${esc(r.t)}</td></tr>`).join('')}</table></li>
     <li><b>Raising the stakes</b>: before stage 3 the team behind may raise, then the team ahead. Stage 3 then counts double (nexus losses and its bonus); the raiser places first in stage 3 and the other team gets 1 more AP.</li>
     <li><b>Speed</b>: every ability has its own speed (⚡ on the card). As a battle starts, each champion takes the best ability it can fire and acts at that ability's speed (nothing to fire: its own ⚡, a basic attack). If its geometry is broken before its turn (it was moved, its ally fell…), the ability is <b>broken</b> and it makes a basic attack instead. A quick Q can break a slow R.</li>
     <li><b>The fallen return</b> in the next stage with ${Math.round(CFG.respawn * 100)}% of their HP; place them first, free, on your own back rows. ${CFG.late ? 'They join the fight at battle 2 (shown faded until then), so battle 1 is fought without them. ' : ''}${CFG.lossW && CFG.lossW[2] !== 1 ? `Stage 3 nexus losses count ${Math.round(CFG.lossW[2] * 100)}% (the stage-win bonus counts in full). ` : ''} The team behind takes two items from four in the armory; stage 3 always offers an R item (Ultimate Core: R +4; Focus Crystal: R needs only its first condition).</li>
@@ -1238,5 +1244,6 @@ function simulate(n, seed = 1, cfg) {
 newMatch('play');
 </script>
 <script src="career.js"></script>
+<script src="tutorial.js"></script>
 </body>
 </html>

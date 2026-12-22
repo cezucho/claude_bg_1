@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v16 TUTORIAL — 2026-12-22.** Owner: build the full tutorial. Done (D-109): `tutorial.js`, 3 lessons (conditions / chain / speed) with goal check, explanations, Hint, Show me (exhaustive solver), casters as coaches; guided first match vs easy; welcome offer at first visit. Artifact updated.
+
 **PLACEMENT PROTOTYPE v15 FINALS — 2026-12-22.** Owner: Bo3 finals; think about an optional beginner tutorial. Done (D-108): finals top-2 per league, Rookie final winner promoted, revenge bans. Tutorial: proposal sent (3 scripted lessons with casters as coaches + guided first match); awaiting choice.
 
 **PLACEMENT PROTOTYPE v14 CAREER — 2026-12-22.** Owner: pros/cons of manager career with 5 players → chose team-identity only (player's skill alone). Done (D-107): `career.js`, 2 leagues × 6, Elo, AI identities (favourites, signature, never-picks, ban habit), scouting, record, localStorage. Next ideas: Bo3 finals / fearless series, map pools per league, season patches.
