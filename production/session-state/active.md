@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v15 FINALS — 2026-12-22.** Owner: Bo3 finals; think about an optional beginner tutorial. Done (D-108): finals top-2 per league, Rookie final winner promoted, revenge bans. Tutorial: proposal sent (3 scripted lessons with casters as coaches + guided first match); awaiting choice.
+
 **PLACEMENT PROTOTYPE v14 CAREER — 2026-12-22.** Owner: pros/cons of manager career with 5 players → chose team-identity only (player's skill alone). Done (D-107): `career.js`, 2 leagues × 6, Elo, AI identities (favourites, signature, never-picks, ban habit), scouting, record, localStorage. Next ideas: Bo3 finals / fearless series, map pools per league, season patches.
 
 **PLACEMENT PROTOTYPE v13 — 2026-12-20.** Owner: more bans for 30 champions. Done (D-106): 2 bans each in two rounds (ban A B, 6 picks, ban B A, 4 picks), max 1 per role. Picks 162–351, win 41–59%. Artifact updated.

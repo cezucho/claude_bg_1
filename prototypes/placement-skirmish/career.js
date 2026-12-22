@@ -50,7 +50,9 @@
   }
   const levelOf = t => t.league === 1 || t.rating >= 1050 ? 'hard' : 'medium';
   const myPair = () => C.sched[me().league][C.round].find(p => p.includes(0));
-  const nextOpp = () => { const p = myPair(); return team(p[0] === 0 ? p[1] : p[0]); };
+  const inFinal = () => !!(C.final && !C.final.done[me().league] && C.final.pairs[me().league].includes(0));
+  const nextOpp = () => { const p = inFinal() ? C.final.pairs[me().league] : myPair(); return team(p[0] === 0 ? p[1] : p[0]); };
+  const FINAL_TO = 2;   // best of 3
 
   // what you have played lately (the last 8 career matches), for scouting and for the AI's bans
   function yourPlays() { const n = {}; for (const m of C.stats.recent.slice(-8)) for (const id of m) n[id] = (n[id] || 0) + 1; return n; }
@@ -59,10 +61,10 @@
   // ── the AI team's draft in a career match (called from index.html's aiDraft) ──
   window.CAREER_DRAFT = (t, opts) => {
     if (!C || !G.career || t !== 'B') return null;
-    const T = team(G.career.opp), kind = draftTurn()[1], P = G.draft.picks, o = 'A';
+    const T = team(G.career.opp), kind = draftTurn()[1], P = G.draft.picks, o = 'A', revenge = G.career.revenge || [];
     if (kind === 'pick') return opts.map(d => ({ d, v: (T.dislikes.includes(d.id) ? -50 : 0) + (T.pool[d.id] || 0) * 1.2 + mapFit(d) * 2 + rng() * 1.5 })).sort((a, b) => b.v - a.v)[0].d;
     const plays = yourPlays(), round2 = G.draft.i >= 2;
-    return opts.map(d => { let v = (P[o][d.role] ? -10 : 0) + (P[t][d.role] ? 1 : 0) - (T.pool[d.id] ? 4 : 0) + rng() * .5;
+    return opts.map(d => { let v = (P[o][d.role] ? -10 : 0) + (P[t][d.role] ? 1 : 0) - (T.pool[d.id] ? 4 : 0) + rng() * .5 + (revenge.includes(d.id) ? 4 : 0);   // in a final: ban what beat it
       if (T.habit === 'maps') v += mapFit(d) * 2;
       else if (T.habit === 'target') v += (plays[d.id] || 0) * 1.5 + mapFit(d);
       else v += round2 ? (plays[d.id] || 0) * 2 + mapFit(d) + (P[o][d.role] ? 0 : 2) : mapFit(d) * 2;
@@ -74,8 +76,8 @@
     team(a).rating = Math.round(team(a).rating + K_ELO * (sa - ea)); team(b).rating = Math.round(team(b).rating + K_ELO * ((1 - sa) - (1 - ea))); }
   function fakeDraft(t) { return ROLES.map(r => { const c = ROSTER.filter(d => d.role === r && !t.dislikes.includes(d.id)); let s = c.reduce((x, d) => x + (t.pool[d.id] || .5), 0) * crng();
     for (const d of c) { s -= t.pool[d.id] || .5; if (s <= 0) return d.id; } return c[0].id; }); }
-  function record(a, b, w, picks) {
-    C.res.push({ s: C.season, r: C.round, a, b, w }); elo(a, b, w);
+  function record(a, b, w, picks, final) {
+    C.res.push({ s: C.season, r: C.round, a, b, w, f: !!final }); elo(a, b, w);
     for (const id of [a, b]) { const t = team(id); if (!t.human) { t.recent.push(picks && picks[id] || fakeDraft(t)); t.recent = t.recent.slice(-5); } }
   }
   function playRest() {   // every other match of this round, by rating
@@ -84,37 +86,52 @@
   }
   function standings(L, s = C.season) {
     const rows = C.teams.filter(t => t.league === L).map(t => ({ t, w: 0, l: 0 }));
-    for (const m of C.res.filter(m => m.s === s)) for (const row of rows) if (row.t.id === m.a || row.t.id === m.b) { if (m.w === row.t.id) row.w++; else row.l++; }
-    const h2h = (x, y) => { const m = C.res.find(m => m.s === s && [m.a, m.b].includes(x.t.id) && [m.a, m.b].includes(y.t.id)); return m ? (m.w === x.t.id ? -1 : 1) : 0; };
+    for (const m of C.res.filter(m => m.s === s && !m.f)) for (const row of rows) if (row.t.id === m.a || row.t.id === m.b) { if (m.w === row.t.id) row.w++; else row.l++; }
+    const h2h = (x, y) => { const m = C.res.find(m => m.s === s && !m.f && [m.a, m.b].includes(x.t.id) && [m.a, m.b].includes(y.t.id)); return m ? (m.w === x.t.id ? -1 : 1) : 0; };
     return rows.sort((x, y) => y.w - x.w || h2h(x, y) || y.t.rating - x.t.rating);
   }
+  // after round 5 the top two of each league play a best-of-3 final for the title (the Rookie winner goes up)
+  function startFinals() {
+    C.final = { pairs: [0, 1].map(L => standings(L).slice(0, 2).map(r => r.t.id)), score: [[0, 0], [0, 0]], done: [false, false] };
+    for (let L = 0; L < 2; L++) if (!C.final.pairs[L].includes(0)) simSeries(L);
+    if (C.final.done[0] && C.final.done[1]) endSeason();
+  }
+  function simSeries(L) { const F = C.final, [a, b] = F.pairs[L];
+    while (Math.max(...F.score[L]) < FINAL_TO) { const w = crng() < expect(team(a).rating, team(b).rating) ? a : b; record(a, b, w, null, true); F.score[L][w === a ? 0 : 1]++; }
+    F.done[L] = true; }
+  const finalWinner = L => { const F = C.final; return team(F.pairs[L][F.score[L][0] >= FINAL_TO ? 0 : 1]); };
   function endSeason() {
-    const sR = standings(0), sP = standings(1), up = sR[0].t, down = sP[5].t, mePos = standings(me().league).findIndex(r => r.t.human) + 1;
-    const sum = { season: C.season, league: me().league, pos: mePos, champ: [sR[0].t.name, sP[0].t.name], up: up.name, down: down.name, rating: me().rating };
-    if (sR[0].t.human) C.trophies.push(`Rookie League ${C.season}`); if (sP[0].t.human) C.trophies.push(`Pro League ${C.season}`);
+    const sP = standings(1), up = finalWinner(0), down = sP[5].t, mePos = standings(me().league).findIndex(r => r.t.human) + 1, F = C.final;
+    const sum = { season: C.season, league: me().league, pos: mePos, champ: [up.name, finalWinner(1).name], up: up.name, down: down.name, rating: me().rating,
+      finals: [0, 1].map(L => ({ a: team(F.pairs[L][0]).name, b: team(F.pairs[L][1]).name, sa: F.score[L][0], sb: F.score[L][1], you: F.pairs[L].includes(0) })) };
+    if (up.human) C.trophies.push(`Rookie League ${C.season}`); if (finalWinner(1).human) C.trophies.push(`Pro League ${C.season}`);
     up.league = 1; down.league = 0; sum.youMoved = up.human ? 'up' : down.human ? 'down' : null;
     for (const t of C.teams) if (!t.human && crng() < .3) {   // some teams change a favourite between seasons
       const r = cpick(ROLES), old = Object.keys(t.pool).find(id => DEF[id].role === r && id !== t.sig), nw = cpick(ROSTER.filter(d => d.role === r && !t.pool[d.id] && !t.dislikes.includes(d.id)).map(d => d.id));
       if (old && nw) { t.pool[nw] = t.pool[old]; delete t.pool[old]; (sum.changes || (sum.changes = [])).push(`${t.name}: ${DEF[old].name} → ${DEF[nw].name}`); } }
     for (const t of C.teams.filter(t => !t.human)) t.habit = t.league === 0 ? (t.habit === 'deny' ? 'target' : t.habit) : t.habit;
-    C.seasons.push(sum); C.last = sum; C.season++; C.round = 0; schedule();
+    C.seasons.push(sum); C.last = sum; C.final = null; C.season++; C.round = 0; schedule();
   }
   // index.html calls this once when a career match is over
   window.CAREER_OVER = () => {
     const ctx = G.career; if (!C || !ctx || ctx.done) return; ctx.done = true;
-    if (ctx.season !== C.season || ctx.round !== C.round) return;   // a stale match (the career moved on)
+    if (ctx.season !== C.season || (ctx.final ? !inFinal() || ctx.game !== C.final.score[me().league][0] + C.final.score[me().league][1] + 1 : C.final || ctx.round !== C.round)) return;   // a stale match (the career moved on)
     const opp = ctx.opp, w = G.winner === 'A' ? 0 : opp, mine = ROLES.map(r => G.draft.picks.A[r]), theirs = ROLES.map(r => G.draft.picks.B[r]);
     if (!ctx.auto) { C.stats.recent.push(mine); C.stats.recent = C.stats.recent.slice(-20);
       for (const id of mine) { const z = C.stats.champs[id] || (C.stats.champs[id] = { g: 0, w: 0 }); z.g++; if (w === 0) z.w++; } }
-    record(0, opp, w, { [opp]: theirs });
+    record(0, opp, w, { [opp]: theirs }, ctx.final);
     C.res[C.res.length - 1].you = { nexus: { ...G.nexus }, mine, theirs, auto: !!ctx.auto };
+    if (ctx.final) { const L = me().league, F = C.final; F.score[L][F.pairs[L][0] === w ? 0 : 1]++; C.stats.elo.push(me().rating);
+      if (Math.max(...F.score[L]) >= FINAL_TO) { F.done[L] = true; endSeason(); } save(); return; }
     playRest(); C.stats.elo.push(me().rating); C.round++;
-    if (C.round >= ROUNDS) endSeason();
+    if (C.round >= ROUNDS) startFinals();
     save();
   };
   function play(auto) {
-    const o = nextOpp();
-    window.NEXT_CAREER = { opp: o.id, season: C.season, round: C.round, level: levelOf(o), auto, names: { A: me().short, B: o.short } };
+    const o = nextOpp(), fin = inFinal(), sc = fin ? C.final.score[me().league] : null;
+    const prev = fin ? C.res.filter(m => m.s === C.season && m.f && m.you).pop() : null;   // the last game of this final
+    window.NEXT_CAREER = { opp: o.id, season: C.season, round: C.round, level: fin ? 'hard' : levelOf(o), auto, names: { A: me().short, B: o.short },
+      final: fin, game: fin ? sc[0] + sc[1] + 1 : 0, revenge: prev && prev.w === 0 ? prev.you.mine : null };
     close(); newMatch(auto ? 'watch' : 'play', Math.floor(crng() * 0x7fffffff)); save();
   }
 
@@ -149,21 +166,24 @@
     return `<div class="ccard"><div class="chead"><h3>${esc(t.name)}</h3><span class="cnote">${LEAGUES[t.league]} · rating <b>${t.rating}</b> · ${rec(t.id)} this season · ${lvl(t)}</span></div>
       <div class="cnote"><b>Favourites</b> (gold ring: signature)</div>
       ${ROLES.map(r => `<div class="crow"><span class="rl">${r}</span>${Object.keys(t.pool).filter(id => DEF[id].role === r).sort((a, b) => t.pool[b] - t.pool[a]).map(id => port(id, id === t.sig ? 'sig' : '')).join('')}${t.dislikes.filter(id => DEF[id].role === r).map(id => port(id, 'no')).join('')}</div>`).join('')}
-      <p class="cnote"><b>Never picks</b> (✖): ${t.dislikes.map(id => DEF[id].name).join(', ')}. If forced onto one, it would play it badly; it will avoid them.</p>
+      <p class="cnote"><b>Never picks</b> (✖): ${t.dislikes.map(id => DEF[id].name).join(', ')}; it avoids them in every draft.</p>
       <p class="cnote"><b>Ban habit — ${HABITS[t.habit].name}</b>: ${HABITS[t.habit].t}.${ban.length ? ` Likely to ban: <b>${ban.map(id => DEF[id].name).join(', ')}</b>.` : t.habit !== 'maps' && !Object.keys(plays).length ? ' You have no record yet, so it bans for the maps.' : ''}</p>
       ${full && t.recent.length ? `<div class="cnote"><b>Recent drafts</b></div>${t.recent.slice(-3).reverse().map(dr => `<div class="crow">${dr.map(id => port(id)).join('')}</div>`).join('')}` : ''}
       ${full ? `<p class="cnote">Against you: ${h2h.length ? `${hw}–${h2h.length - hw}` : 'never met'}.</p>` : ''}</div>`;
   }
   function table(L) {
     const st = standings(L), played = C.res.filter(m => m.s === C.season).length ? '' : '';
-    return `<div class="ccard"><h3>${LEAGUES[L]}</h3><table class="ctable"><tr><th>#</th><th>Team</th><th>W–L</th><th>Rating</th></tr>${st.map((r, i) => `<tr class="${r.t.human ? 'me' : ''}"><td>${i + 1}${L === 0 && i === 0 ? ' <span class="up">▲</span>' : L === 1 && i === 5 ? ' <span class="down">▼</span>' : ''}</td><td>${esc(r.t.name)}</td><td>${r.w}–${r.l}</td><td>${r.t.rating}</td></tr>`).join('')}</table>${played}
-      <p class="cnote">${L === 0 ? '▲ the winner goes up to the Pro League.' : '▼ the last goes down to the Rookie League.'}</p></div>`;
+    return `<div class="ccard"><h3>${LEAGUES[L]}</h3><table class="ctable"><tr><th>#</th><th>Team</th><th>W–L</th><th>Rating</th></tr>${st.map((r, i) => `<tr class="${r.t.human ? 'me' : ''}"><td>${i + 1}${i < 2 ? ' <span class="up">🏆</span>' : L === 1 && i === 5 ? ' <span class="down">▼</span>' : ''}</td><td>${esc(r.t.name)}</td><td>${r.w}–${r.l}</td><td>${r.t.rating}</td></tr>`).join('')}</table>${played}
+      <p class="cnote">🏆 The top two play a best-of-3 final for the title. ${L === 0 ? '▲ The Rookie champion goes up to the Pro League.' : '▼ The last goes down to the Rookie League.'}</p></div>`;
   }
   function lastRound() {
     const r = C.round ? C.round - 1 : null, s = r === null ? C.season - 1 : C.season, rr = r === null ? ROUNDS - 1 : r, ms = C.res.filter(m => m.s === s && m.r === rr);
     if (!ms.length) return '';
     return `<div class="ccard"><h3>Results · season ${s}, round ${rr + 1}</h3>${ms.map(m => `<div class="${m.a === 0 || m.b === 0 ? (m.w === 0 ? 'cwin' : 'closs') : ''}">${esc(team(m.a).name)} – ${esc(team(m.b).name)}: <b>${esc(team(m.w).short)}</b> win${m.you ? ` (nexus ${m.you.nexus.A} : ${m.you.nexus.B}${m.you.auto ? ', played by the AI' : ''})` : ''}</div>`).join('')}</div>`;
   }
+  function finalsCard() { const F = C.final;
+    return `<div class="ccard"><h3>Finals · best of 3</h3>${[0, 1].map(L => { const [a, b] = F.pairs[L], g = C.res.filter(x => x.s === C.season && x.f && [x.a, x.b].includes(a) && [x.a, x.b].includes(b));
+      return `<div><b>${LEAGUES[L]}</b>: ${esc(team(a).name)} <b>${F.score[L][0]}–${F.score[L][1]}</b> ${esc(team(b).name)}${F.done[L] ? ` · <b>${esc(finalWinner(L).short)}</b> win` : ''}${g.length ? `<div class="cnote">${g.map((x, i) => `game ${i + 1}: ${esc(team(x.w).short)}`).join(', ')}</div>` : ''}</div>`; }).join('')}</div>`; }
   function spark(xs) { if (xs.length < 2) return ''; const lo = Math.min(...xs) - 10, hi = Math.max(...xs) + 10, W = 260, H = 60;
     const pts = xs.map((x, i) => `${(i / (xs.length - 1) * W).toFixed(1)},${(H - (x - lo) / (hi - lo) * H).toFixed(1)}`).join(' ');
     return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:${H}px"><polyline points="${pts}" fill="none" stroke="var(--gold)" stroke-width="2"/></svg>`; }
@@ -172,21 +192,23 @@
     load(); ov.hidden = false; ov.innerHTML = ''; hideTip();
     if (!C) { const box = h(`<div class="box"><h2>Career</h2>
       <p>Manage a team through two leagues of six. <b>Only you play</b>: your team has no stats and no penalties, so skill alone decides. The AI teams each have favourite champions, a signature champion, champions they never pick, a ban habit and an AI level, so scout them before each match and draft against them.</p>
-      <p class="cnote">Season: 5 rounds, everyone in your league once. The Rookie League winner goes up, the Pro League's last goes down. An Elo rating follows every result. Saved in this browser.</p>
+      <p class="cnote">Season: 5 rounds, everyone in your league once, then a best-of-3 final between the top two. The Rookie champion goes up, the Pro League's last goes down. An Elo rating follows every result. Saved in this browser.</p>
       <div class="cacts"><input id="cname" maxlength="16" placeholder="Team name (e.g. Augurs)"><button class="primary" id="cstart">Start career</button><button id="cclose">Back</button></div></div>`);
       box.querySelector('#cstart').addEventListener('click', () => { newCareer(box.querySelector('#cname').value); open(); });
       box.querySelector('#cclose').addEventListener('click', close); ov.appendChild(box); return; }
     const m = me(), o = nextOpp(), tabs = [['next', 'Next match'], ['leagues', 'Leagues'], ['teams', 'Scout all'], ['you', 'Your record']];
     let body = '';
     if (VIEW.tab === 'next') {
-      const L = C.last && !C.last.seen ? C.last : null;
-      body = `${L ? `<div class="cnews"><b>Season ${L.season} over.</b> You finished <b>${L.pos}.</b> in the ${LEAGUES[L.league]}${L.youMoved === 'up' ? ' and <b class="cwin">go up to the Pro League!</b>' : L.youMoved === 'down' ? ' and <b class="closs">go down to the Rookie League</b>.' : '.'} Champions: ${esc(L.champ[0])} (Rookie), ${esc(L.champ[1])} (Pro). Up: ${esc(L.up)}, down: ${esc(L.down)}.${L.changes ? `<div class="cnote">Pool changes: ${L.changes.map(esc).join('; ')}</div>` : ''}</div>` : ''}
-        <div class="cgrid"><div class="ccard"><h3>Round ${C.round + 1} of ${ROUNDS}</h3><div class="cbig">${esc(m.short)} vs ${esc(o.short)}</div>
+      const L = C.last && !C.last.seen ? C.last : null, fin = inFinal(), fs = fin ? C.final.score[m.league] : [0, 0], first = fin && C.final.pairs[m.league][0] === 0, myScore = first ? fs : [fs[1], fs[0]];
+      const pg = fin ? C.res.filter(x => x.s === C.season && x.f && x.you).pop() : null, revengeNote = pg && pg.w === 0 ? ` Expect its two bans among ${pg.you.mine.map(id => DEF[id].name).join(', ')}.` : '';
+      body = `${L ? `<div class="cnews"><b>Season ${L.season} over.</b> You finished <b>${L.pos}.</b> in the ${LEAGUES[L.league]}${L.youMoved === 'up' ? ' and <b class="cwin">go up to the Pro League!</b>' : L.youMoved === 'down' ? ' and <b class="closs">go down to the Rookie League</b>.' : '.'} Finals: ${(L.finals || []).map(f => `${esc(f.a)} ${f.sa}–${f.sb} ${esc(f.b)}`).join(' · ')}. Champions: ${esc(L.champ[0])} (Rookie), ${esc(L.champ[1])} (Pro). Up: ${esc(L.up)}, down: ${esc(L.down)}.${L.changes ? `<div class="cnote">Pool changes: ${L.changes.map(esc).join('; ')}</div>` : ''}</div>` : ''}
+        <div class="cgrid"><div class="ccard"><h3>${fin ? `${LEAGUES[m.league]} final · game ${fs[0] + fs[1] + 1} · best of 3` : `Round ${C.round + 1} of ${ROUNDS}`}</h3><div class="cbig">${esc(m.short)} vs ${esc(o.short)}${fin ? ` <span style="color:var(--gold)">${myScore[0]}–${myScore[1]}</span>` : ''}</div>
+          ${fin ? `<p class="cnote">The title${m.league === 0 ? ' and promotion to the Pro League' : ''} for the first to win 2 games. The opponent plays on AI hard, and after losing a game it bans what beat it.${revengeNote}</p>` : ''}
           <p class="cnote">You are Blue. Win chance by rating alone: ${Math.round(100 * expect(m.rating, o.rating))}% (${m.rating} vs ${o.rating}). Win: about +${Math.round(K_ELO * (1 - expect(m.rating, o.rating)))}, loss: −${Math.round(K_ELO * expect(m.rating, o.rating))}.</p>
           <div class="cacts"><button class="primary" id="cplay">Play the match</button><button id="cauto" title="Watch your team played by the hard AI; it counts, but not in your champion record">Let the AI play it</button></div></div>
-          ${lastRound()}</div>${scout(o, true)}`;
+          ${fin ? finalsCard() : lastRound()}</div>${scout(o, true)}`;
       if (L) L.seen = true, save();
-    } else if (VIEW.tab === 'leagues') body = `<div class="cgrid">${table(m.league)}${table(1 - m.league)}</div>${lastRound()}`;
+    } else if (VIEW.tab === 'leagues') body = `<div class="cgrid">${table(m.league)}${table(1 - m.league)}</div>${C.final ? finalsCard() : lastRound()}`;
     else if (VIEW.tab === 'teams') body = `<p class="cnote">Every AI team's identity. Teams sometimes change a favourite between seasons.</p><div class="cgrid">${C.teams.filter(t => !t.human).sort((a, b) => a.league - b.league || b.rating - a.rating).map(t => scout(t, false)).join('')}</div>`;
     else { const ch = Object.entries(C.stats.champs).sort((a, b) => b[1].g - a[1].g);
       body = `<div class="cgrid"><div class="ccard"><h3>Rating ${m.rating}</h3>${spark(C.stats.elo)}<p class="cnote">Rank ${[...C.teams].sort((a, b) => b.rating - a.rating).findIndex(t => t.human) + 1} of ${C.teams.length} by rating · trophies: ${C.trophies.length ? C.trophies.map(esc).join(', ') : 'none yet'}</p>

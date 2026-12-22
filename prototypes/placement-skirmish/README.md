@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–13 on 2026-12-20, version 14 (career) on 2026-12-22. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–13 on 2026-12-20, versions 14–15 (career, finals) on 2026-12-22. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -16,6 +16,20 @@ much easier to learn and every decision is a visible, deliberate one.
 Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install.
 "Career" for the league mode, "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
+
+## What version 15 adds (2026-12-22: best-of-3 finals)
+
+After round 5 the top two of each league play a **best-of-3 final** for the title. The Rookie champion goes up
+to the Pro League (the table winner no longer goes up by itself); the Pro League's last still goes down. In
+your final the opponent plays on AI hard, and after it loses a game it bans what beat it in the next one
+(your champions from that game get a large bonus in its ban choice; the career screen warns you). The other
+final is decided by rating, game by game. Final games change the Elo rating but not the table. The league
+tables mark the top two (🏆), the "Next match" screen shows the series score and the finals card, the
+season summary lists both finals.
+
+Checked: 40 career matches over 5 full seasons with the AI playing your side (finals with and without you, 2–0,
+2–1, promotion through the final, relegation); in 4 finals where you won game 1, the opponent's two bans in
+game 2 hit your game-1 champions in 7 of 8 cases.
 
 ## What version 14 adds (2026-12-22: a small career)
 
