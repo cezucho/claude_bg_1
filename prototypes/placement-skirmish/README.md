@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–13 on 2026-12-20. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–13 on 2026-12-20, version 14 (career) on 2026-12-22. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -14,8 +14,36 @@ much easier to learn and every decision is a visible, deliberate one.
 ## How to run
 
 Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install.
-"New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
+"Career" for the league mode, "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
+
+## What version 14 adds (2026-12-22: a small career)
+
+After the discussion of the old career mode (`game/career.js`, D-087) the owner chose a career where **only the
+player's skill counts**: the AI teams have an identity, the player's team has no stats, dislikes or penalties.
+The code is in `career.js`, a separate file loaded after the game; the game only exposes a few hooks
+(`NEXT_CAREER`, `CAREER_DRAFT`, `CAREER_OVER`, `CAREER_OPEN`).
+
+- **Two leagues of six** (Rookie, Pro). You start in the Rookie League. A season is 5 rounds (everyone in your
+  league once). The other matches are decided by rating. The Rookie winner goes up, the Pro League's last goes down.
+- **Elo rating** for every team (K = 32), the expected win chance and the stake of the next match are shown.
+- **AI team identity**: two favourites per role, one of them its signature champion; three champions it never
+  picks; a ban habit (*map bans*, *targets you*: your most-played champions of the last 8 matches, *denies
+  roles*: in the second ban round, your most-played champion in a role you have not filled); AI level medium
+  (Rookie teams under 1050) or hard. Some teams change a favourite between seasons.
+- **Scouting** before every match: favourites, signature, never-picks, ban habit with the likely bans,
+  recent drafts, head-to-head. "Scout all" shows every team.
+- **Your record**: rating graph, rank, trophies, season history, your champions (games, win rate).
+- In a career match the teams carry their short names (e.g. *Augurs* vs *Owls*); you are always Blue.
+  "Let the AI play it" plays your match with the hard AI (it counts for the table, not for your champions).
+- Saved in localStorage (`augury-place-career`); "New career" starts over. Reached from the ☰ / header
+  **Career** button or the **Career** button on the draft screen.
+
+Checked: AI teams pick from their favourites 96% of the time and their signature in 19 of 20 matches,
+never a never-pick (20 career matches); a career match played through the UI records the result, the Elo
+change, your champions and the opponent's draft; 3 seasons with promotion and relegation run without
+errors; desktop, phone portrait and landscape. A never-pick cannot be forced on a team with the current ban
+rules (at most one ban per role), so the "plays it badly" penalty is not built.
 
 ## What version 13 changes (2026-12-20: more bans)
 

@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v14 CAREER — 2026-12-22.** Owner: pros/cons of manager career with 5 players → chose team-identity only (player's skill alone). Done (D-107): `career.js`, 2 leagues × 6, Elo, AI identities (favourites, signature, never-picks, ban habit), scouting, record, localStorage. Next ideas: Bo3 finals / fearless series, map pools per league, season patches.
+
 **PLACEMENT PROTOTYPE v13 — 2026-12-20.** Owner: more bans for 30 champions. Done (D-106): 2 bans each in two rounds (ban A B, 6 picks, ban B A, 4 picks), max 1 per role. Picks 162–351, win 41–59%. Artifact updated.
 
 **PLACEMENT PROTOTYPE v12 — 2026-12-20.** Owner: slow replay mode, normal a bit slower; rejected 'no repeat from same hex' (cooldown once per stage is enough). Done (D-105): speed slow/normal/fast ×1.9/×1.3/×0.45, saved in localStorage. Artifact updated.

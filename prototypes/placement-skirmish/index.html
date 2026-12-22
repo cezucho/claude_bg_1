@@ -133,7 +133,7 @@ svg#board { display: block; width: 100%; height: auto; max-height: calc(100vh - 
   <h1>Augury <small>placement prototype</small></h1>
   <div class="stages" id="stages"></div>
   <div class="nex"><span class="tl A">Blue</span><div class="nbar A"><i id="nA"></i><b id="nAv"></b></div><div class="nbar B"><i id="nB"></i><b id="nBv"></b></div><span class="tl B">Red</span></div>
-  <button id="b-menu" aria-label="Menu">☰</button><div class="tools" id="tools"><button id="b-play">New: play vs AI</button><button id="b-watch">Watch AI vs AI</button><select id="b-level" aria-label="AI level"><option value="easy">AI: easy</option><option value="medium">AI: medium</option><option value="hard">AI: hard</option></select><button id="b-fc" class="on">Forecast: on</button><button id="b-speed">Speed: normal</button><button id="b-cast">Casters: full</button><button id="b-rules">Rules</button></div>
+  <button id="b-menu" aria-label="Menu">☰</button><div class="tools" id="tools"><button id="b-career">Career</button><button id="b-play">New: play vs AI</button><button id="b-watch">Watch AI vs AI</button><select id="b-level" aria-label="AI level"><option value="easy">AI: easy</option><option value="medium">AI: medium</option><option value="hard">AI: hard</option></select><button id="b-fc" class="on">Forecast: on</button><button id="b-speed">Speed: normal</button><button id="b-cast">Casters: full</button><button id="b-rules">Rules</button></div>
 </header>
 <main>
   <section class="side A" id="side-A"></section>
@@ -638,6 +638,9 @@ function newMatch(mode, seed) {
         draft: { order: DRAFT_ORDER.map(x => [x[0], x[1] === 'x' ? 'ban' : 'pick']), i: 0, bans: new Set(), banBy: {}, picks: { A: {}, B: {} } } };
   G.coin = rng() < .5 ? 'A' : 'B'; G.raised = null;
   G.level = CFG.levels ? { ...CFG.levels } : mode === 'play' ? { A: 'hard', B: UI.level } : { A: 'hard', B: 'hard' };
+  G.career = window.NEXT_CAREER || null; window.NEXT_CAREER = null;   // a career match (career.js): team names, the opponent's AI level
+  TEAMN.A = G.career ? G.career.names.A : 'Blue'; TEAMN.B = G.career ? G.career.names.B : 'Red';
+  if (G.career) G.level = { A: 'hard', B: G.career.level };
   G.maps = [];
   for (let s = 0; s < 3; s++) { const opts = STAGE_POOL[s].filter(m => !G.maps.some(x => x.id === m)); const id = pick(opts), M = MAPS[id];
     const terr = Object.entries(M.terr).flatMap(([t, hs]) => hs.map(h => [K(h), t])), blocked = new Set([...M.walls, ...M.objs.map(o => o.pos)].map(K));
@@ -665,7 +668,8 @@ const terrCount = (m, t) => m.terr.filter(([, x]) => x === t).length;
 // how well the three maps suit a champion, 0..1: the share of its terrain needs the maps (or its own deploy) meet. No terrain needs = fits every map
 // (an earlier version summed bonuses, so champions with no terrain needs, such as the fire champions, were almost never drafted).
 function mapFit(d) { const ns = terrNeeds(d); if (!ns.length) return 1; let v = 0; for (const n of ns) { const c = G.maps.slice(n.from).reduce((s, m) => s + terrCount(m, n.t), 0); v += MAKES[d.deploy] === n.t ? 1 : Math.min(1, c / 3); } return v / ns.length; }
-function aiDraft(t) { const opts = draftOptions(); if (G.level[t] === 'easy' || CFG.randomDraft) return pick(opts);
+function aiDraft(t) { const opts = draftOptions(); if (G.career && window.CAREER_DRAFT) { const c = CAREER_DRAFT(t, opts); if (c) return c; }
+  if (G.level[t] === 'easy' || CFG.randomDraft) return pick(opts);
   const o = t === 'A' ? 'B' : 'A', ban = draftTurn()[1] === 'ban', P = G.draft.picks;
   // a ban counts only where the opponent still has to pick (worth more if we have already filled that role ourselves)
   return opts.map(d => ({ d, v: mapFit(d) * 2 + rng() * 2 + (ban ? (P[o][d.role] ? -10 : P[t][d.role] ? 1 : 0) : 0) })).sort((a, b) => b.v - a.v)[0].d; }
@@ -805,9 +809,10 @@ function endBattle() {
   if (w) G.nexus[other(w)] -= bonus;
   G.hist.push({ stage: G.stage, map: G.maps[G.stage].name, loss: { A: res.loss.A * mult, B: res.loss.B * mult }, deaths: { ...res.deaths }, objLoss: { ...res.objLoss }, used: { ...res.used }, battles: res.battles, winner: w, bonus, mult, slain: res.slain });
   if (G.stage === 1) G.after2 = { ...G.nexus };
-  logLine('s', `Stage ${G.stage + 1} over${mult > 1 ? ' (stakes doubled)' : ''}: nexus Blue −${res.loss.A * mult}, Red −${res.loss.B * mult}${w ? `; ${TEAMN[w]} win the stage: ${TEAMN[other(w)]} −${bonus} more` : ''}`);
+  logLine('s', `Stage ${G.stage + 1} over${mult > 1 ? ' (stakes doubled)' : ''}: nexus ${TEAMN.A} −${res.loss.A * mult}, ${TEAMN.B} −${res.loss.B * mult}${w ? `; ${TEAMN[w]} win the stage: ${TEAMN[other(w)]} −${bonus} more` : ''}`);
   G.phase = G.stage === 2 ? 'over' : 'stageEnd';   // all three stages are always played; the higher nexus wins
   if (G.phase === 'over') G.winner = G.nexus.A > G.nexus.B ? 'A' : G.nexus.B > G.nexus.A ? 'B' : (aliveHp('A') >= aliveHp('B') ? 'A' : 'B');
+  if (G.phase === 'over' && G.career && window.CAREER_OVER) CAREER_OVER();
   if (!HEADLESS) castStageEnd(w, res, mult);
   render();
   if (HEADLESS && G.phase === 'stageEnd') advance();
@@ -922,9 +927,9 @@ function castEvent(e) {
     else if (e.k === 'r') k.push([oneOf([`Ultimate! ${cnm(who)} unleashes <b>${esc(e.name)}</b>!`, `There's the R from ${cnm(who)} — <b>${esc(e.name)}</b>!`]), 'key']);
     else { const big = e.hits.reduce((a, h) => h.d > a.d ? h : a, { d: 0 }); if (big.d >= 7) k.push([oneOf([`Huge hit: ${big.d} into ${cnm(U[big.id])}!`, `${cnm(who)} lands ${big.d} on ${cnm(U[big.id])}. Ouch.`]), 'full']); }
   } else if (fell.length) k.push([`${clist(fell.map(n => `<b>${esc(n)}</b>`))} ${fell.length > 1 ? 'go' : 'goes'} down!`, 'key']);
-  for (const t of e.text) { const s = t.match(/^(Blue|Red) slay the (.+)$/), o = t.match(/^(Blue|Red) (.+) falls$/);
-    if (s) k.unshift([`${ctn(s[1] === 'Blue' ? 'A' : 'B')} slay the <b>${esc(s[2])}</b>!`, 'key']);
-    if (o) k.unshift([`The ${ctn(o[1] === 'Blue' ? 'A' : 'B')} <b>${esc(o[2])}</b> falls!`, 'key']); }
+  for (const t of e.text) { const tn = `(${TEAMN.A}|${TEAMN.B})`, s = t.match(new RegExp(`^${tn} slay the (.+)$`)), o = t.match(new RegExp(`^${tn} (.+) falls$`));
+    if (s) k.unshift([`${ctn(s[1] === TEAMN.A ? 'A' : 'B')} slay the <b>${esc(s[2])}</b>!`, 'key']);
+    if (o) k.unshift([`The ${ctn(o[1] === TEAMN.A ? 'A' : 'B')} <b>${esc(o[2])}</b> falls!`, 'key']); }
   for (const s of e.st || []) if (STAT[s.k] && !CAST.seen.has(s.k)) { CAST.seen.add(s.k); m.unshift([`${STAT[s.k].ic} <b>${STAT[s.k].name}</b> — ${esc(STAT[s.k].t)}.`, 'key']); break; }   // first sight of each status: the implicit tutorial
   const best = a => a.find(x => x[1] === 'key') || a[0];
   const kb = best(k), mb = best(m); if (kb) talk('k', ...kb); if (mb) talk('m', ...mb);
@@ -968,6 +973,7 @@ const px = ([q, r]) => [HEXR * SQ3 * (q + r / 2), -HEXR * 1.5 * r];
 const hexPts = (cx, cy, s = 1) => Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 180 * (60 * k - 30); return `${(cx + HEXR * s * Math.cos(a)).toFixed(1)},${(cy + HEXR * s * Math.sin(a)).toFixed(1)}`; }).join(' ');
 function render() {
   if (HEADLESS || !G) return;
+  document.querySelector('.tl.A').textContent = TEAMN.A; document.querySelector('.tl.B').textContent = TEAMN.B;
   document.getElementById('stages').innerHTML = G.maps.map((m, i) => `<span class="stg ${i === G.stage && G.phase !== 'draft' ? 'now' : i < G.stage || G.phase === 'over' ? 'done' : ''}" title="${esc(`${m.t} Rule: ${RULES[m.rule].name}: ${RULES[m.rule].t} Stage bonus ${CFG.bonus[i]}.`)}"><span class="sl">Stage </span>${i + 1}<span class="sn"> · ${esc(m.name)}</span><i>${RULES[m.rule].ic}</i><b>${STAGE_K[i].map(k => k.toUpperCase()).join('')}</b>${i === 2 && G.raised ? '<span class="x2"> ×2</span>' : ''}</span>`).join('');
   document.getElementById('b-level').value = UI.level;
   for (const t of ['A', 'B']) { const v = Math.max(0, G.nexus[t]); document.getElementById('n' + t).style.width = `${100 * v / NEXUS}%`; document.getElementById(`n${t}v`).textContent = G.nexus[t]; }
@@ -1116,7 +1122,7 @@ function renderPrompt() {
     p.textContent = G.stage === 0 ? `Place a champion: pick its card, then a gold hex. Each gold hex shows the abilities that would light there (on a touch screen tap the hex twice: the first tap shows the forecast). Cost: how far forward. ${G.ap[G.turn]} AP left.` : `Move one champion: pick its card, then a gold hex (cost = distance; on a touch screen tap the hex twice), or finish. Each champion moves at most once. ${G.ap[G.turn]} AP left.`;
     if (G.stage > 0 && !benched(G.turn)) btn('Done placing', () => act(G.turn, null), 'primary'); return; }
   if (G.phase === 'stageEnd') { p.textContent = `Stage ${G.stage + 1} is over.`; btn(`Next: stage ${G.stage + 2}`, nextStage, 'primary'); return; }
-  if (G.phase === 'over') { p.textContent = `${TEAMN[G.winner]} wins.`; btn('Play again', () => newMatch(G.mode), 'primary'); }
+  if (G.phase === 'over') { p.textContent = `${TEAMN[G.winner]} wins.`; if (G.career) btn('Back to career', () => window.CAREER_OPEN && CAREER_OPEN(), 'primary'); else btn('Play again', () => newMatch(G.mode), 'primary'); }
 }
 function renderLog() { const el = document.getElementById('log'); el.innerHTML = G.log.slice(-80).map(l => `<div class="${l.cls}">${l.html}</div>`).join(''); el.scrollTop = el.scrollHeight; }
 const tipOf = d => `<b>${d.name}</b> · ${d.role} · ❤ ${d.hp} 🗡️ ${d.atk} ◎ ${d.rng} ⚡ ${d.init} (basic attack)<div style="margin-top:4px"><b style="color:#c49bff">On placing${DEPLOY[d.deploy].mv ? ' 🌀 (moves an enemy)' : ''}:</b> ${esc(DEPLOY[d.deploy].t)}</div>${KS.map(k => `<div style="margin-top:4px"><b>${k.toUpperCase()} ${d.ab[k].name}</b> <span class="spd">⚡${d.ab[k].spd}</span> <i style="color:#93a0bd">(stage ${STAGE_K.findIndex(s => s.includes(k)) + 1}+)</i><br>${condHtml(d.ab[k].cond, false)} ${esc(fxText(d.ab[k]))}</div>`).join('')}`;
@@ -1142,12 +1148,13 @@ function renderOverlay() {
     <div><button id="close-rules" class="primary">Close</button></div></div>`);
     box.querySelector('#close-rules').addEventListener('click', () => { UI.rules = false; render(); }); ov.appendChild(box); return; }
   if (G.phase === 'draft') { ov.hidden = false; ov.innerHTML = ''; const [t, kind] = draftTurn(), mine = G.humans.includes(t), opts = draftOptions(), D = G.draft;
-    const box = h(`<div class="box"><h2>Draft · ${kind === 'ban' ? (D.i < 2 ? 'ban (1st round)' : 'ban (2nd round)') : 'pick'} · ${TEAMN[t]}${mine ? ' (you)' : ''}</h2>
+    const box = h(`<div class="box"><h2>Draft · ${kind === 'ban' ? (D.i < 2 ? 'ban (1st round)' : 'ban (2nd round)') : 'pick'} · ${TEAMN[t]}${mine ? ' (you)' : ''}${G.career ? '' : ' <button id="dr-career" style="float:right;font-size:13px">Career</button>'}</h2>
       <div class="maps">${G.maps.map((m, i) => `<div class="mapc"><b>${i + 1}. ${esc(m.name)}</b>${miniMap(m)}<span>${['forest', 'water', 'hill'].map(x => `${TERR[x].ic}${terrCount(m, x)}`).join(' ')} · ${STAGE_K[i].map(k => k.toUpperCase()).join('')}</span><span class="mr"><br>${RULES[m.rule].ic} ${esc(RULES[m.rule].name)}</span></div>`).join('')}</div>
       <div class="picks">${['A', 'B'].map(x => `<div class="${x}"><b>${TEAMN[x]}</b>: ${ROLES.map(r => D.picks[x][r] ? DEF[D.picks[x][r]].name : '·').join(', ')}${ROSTER.some(d => D.banBy[d.id] === x) ? ` · bans: ${ROSTER.filter(d => D.banBy[d.id] === x).map(d => d.name).join(', ')}` : ''}</div>`).join('')}</div>
       <div class="dgrid">${ROLES.map(r => `<div class="rrow"><span class="rlab">${r}</span>${ROSTER.filter(d => d.role === r).map(d => { const own = ['A', 'B'].find(x => Object.values(D.picks[x]).includes(d.id));
         return `<div class="tile ${mine && opts.includes(d) ? 'can' : ''} ${own ? 'taken ' + own : ''} ${D.bans.has(d.id) ? 'ban' : ''}" data-id="${d.id}"><img src="${pic(d.id)}" alt=""><div><b>${d.name}</b><span>❤ ${d.hp} · 🗡️ ${d.atk} · ◎ ${d.rng}</span>${themeHtml(d)}${needsHtml(d)}</div></div>`; }).join('')}</div>`).join('')}</div>
       <p>Hover (or tap once) a champion for its abilities, their conditions and what it does when placed.</p></div>`);
+    const dc = box.querySelector('#dr-career'); if (dc) dc.addEventListener('click', () => window.CAREER_OPEN && CAREER_OPEN());
     box.querySelectorAll('.tile').forEach(el => { const d = DEF[el.dataset.id];
       el.addEventListener('mouseenter', ev => { if (!UI.touchMode) showTip(ev, tipOf(d)); }); el.addEventListener('mouseleave', hideTip);
       if (mine && opts.includes(d)) el.addEventListener('click', () => { if (UI.touchMode && UI.tipFor !== d.id) { UI.tipFor = d.id; showTip({ currentTarget: el }, tipOf(d)); return; } UI.tipFor = null; hideTip(); draftChoose(d); });   // touch: the first tap shows the champion, the second picks it
@@ -1170,8 +1177,9 @@ function renderOverlay() {
   if ((G.phase === 'stageEnd' || G.phase === 'over') && !UI.closed) { ov.hidden = false; ov.innerHTML = ''; const H = G.hist[G.hist.length - 1];
     const side = t => `<div class="${t}"><h3>${TEAMN[t]} nexus −${H.loss[t]}</h3><ul><li>${H.deaths[t]} champion${H.deaths[t] === 1 ? '' : 's'} fell</li>${H.objLoss[t] ? `<li>objectives: −${H.objLoss[t]}</li>` : ''}${H.winner && H.winner !== t ? `<li>lost the stage: −${H.bonus}${H.winner === H.slain && G.maps[H.stage].rule === 'hunt' ? ' (the monster decided it)' : ''}</li>` : H.winner === t ? '<li><b>won the stage</b></li>' : ''}<li>nexus now ${G.nexus[t]}</li></ul></div>`;
     const box = h(`<div class="box" style="width:min(640px,100%)"><h2>${G.phase === 'over' ? `${TEAMN[G.winner]} wins!` : `Stage ${G.stage + 1} over`}</h2><p>${esc(H.map)} · ${H.battles} battle${H.battles > 1 ? 's' : ''} · abilities fired: Q ${H.used.q}, W ${H.used.w}, E ${H.used.e}, R ${H.used.r}, basic attacks ${H.used.b}${H.mult > 1 ? ' · stakes doubled' : ''}</p>
-      <div class="sum">${side('A')}${side('B')}</div><div style="display:flex;gap:8px">${G.phase === 'over' ? '<button class="primary" id="ov-again">Play again</button>' : `<button class="primary" id="ov-next">Stage ${G.stage + 2}: ${esc(G.maps[G.stage + 1].name)}</button>`}<button id="ov-board">See the board</button></div></div>`);
+      <div class="sum">${side('A')}${side('B')}</div><div style="display:flex;gap:8px">${G.phase === 'over' ? (G.career ? '<button class="primary" id="ov-career">Back to career</button>' : '<button class="primary" id="ov-again">Play again</button>') : `<button class="primary" id="ov-next">Stage ${G.stage + 2}: ${esc(G.maps[G.stage + 1].name)}</button>`}<button id="ov-board">See the board</button></div></div>`);
     const nx = box.querySelector('#ov-next'); if (nx) nx.addEventListener('click', () => { UI.closed = false; nextStage(); });
+    const oc = box.querySelector('#ov-career'); if (oc) oc.addEventListener('click', () => { UI.closed = false; if (window.CAREER_OPEN) CAREER_OPEN(); });
     const ag = box.querySelector('#ov-again'); if (ag) ag.addEventListener('click', () => { UI.closed = false; newMatch(G.mode); });
     box.querySelector('#ov-board').addEventListener('click', () => { UI.closed = true; render(); });
     ov.appendChild(box); return; }
@@ -1229,5 +1237,6 @@ function simulate(n, seed = 1, cfg) {
 }
 newMatch('play');
 </script>
+<script src="career.js"></script>
 </body>
 </html>
