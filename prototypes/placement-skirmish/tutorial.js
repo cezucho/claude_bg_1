@@ -136,7 +136,7 @@
     ['place3', () => G.phase === 'place' && G.stage === 2, '<b>Stage 3</b>: R unlocks. An R needs <b>two conditions</b> at once, so it takes a plan.'],
     ['over', () => G.phase === 'over', 'That is a whole match! Next: play against the medium or hard AI (☰ menu), or start a <b>Career</b> against teams with their own favourite champions.'],
   ];
-  function guided() { closeMenu(); clearTimeout(UI.timer); UI.level = 'easy'; UI.fc = true; newMatch('play'); G.level.B = 'easy'; G.guided = { seen: new Set() }; hideCoach(); render(); }
+  function guided() { closeMenu(); clearTimeout(UI.timer); UI.level = 'easy'; UI.fc = true; window.NEXT_SIDE = 'A'; newMatch('play');  G.level.B = 'easy';   /* the guided match: always Blue */ G.guided = { seen: new Set() }; hideCoach(); render(); }
   function guidedTip() {
     const g = G.guided; for (const [k, when, text] of TIPS) { if (g.seen.has(k) || !when()) continue; g.seen.add(k);
       if (k === 'over') markDone(GUIDED.id);

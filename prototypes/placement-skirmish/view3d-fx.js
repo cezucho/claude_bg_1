@@ -261,16 +261,28 @@ async function postMoves(e, f) {
     if (m.kind === 'push') { decal(V.TEX.ring, mf.root.position, 0xffffff, 1.4, .3, 1.8, .35); await V.moveFig(mf, m.to, 'slide'); }
     else await V.moveFig(mf, m.to, 'hop', .26); }
 }
-const R_CINE = new Set();
+// v18: every R gets the close-up; a stage without an R gives it to its best ability instead (the most damage, knock-outs,
+// statuses and moves), so stages 1 and 2 have their moment too
+V.hlEv = null;
+V.setHighlight = ev => {
+  V.hlEv = null; if (ev.some(e => e.k === 'r')) return;
+  let best = null, bs = 0, dead = new Set();
+  for (const e of ev) { const now = new Set(e.snap.units.filter(u => u.dead).map(u => u.id));
+    if ('qwe'.includes(e.k) && e.k.length === 1) { const kos = [...now].filter(id => !dead.has(id)).length;
+      const sc = e.hits.reduce((a, x) => a + x.d, 0) + e.objHits.reduce((a, x) => a + x.d, 0) * .5 + kos * 10 + (e.st || []).length * 3 + e.moves.length * 2 + e.heals.reduce((a, x) => a + (x.g || 0) + (x.s || 0), 0) * .5;
+      if (sc > bs) { bs = sc; best = e; } }
+    dead = now; }
+  V.hlEv = best;
+};
 // an ability: wind-up, delivery, impact, statuses, moves
 async function ability(e, c, f, a, pal, live) {
-  const kind = kindOf(c.def, a, f), isR = e.k === 'r', cine = isR && V.useCine();
+  const kind = kindOf(c.def, a, f), isR = e.k === 'r' || e === V.hlEv, cine = isR && V.useCine();   // isR: an R, or the stage's highlight
   const hitIds = [...new Set(e.hits.map(x => x.id))], healIds = [...new Set(e.heals.map(x => x.id))].filter(id => !hitIds.includes(id) || kind === 'support');
   const first = hitIds.length ? FIGS().get(hitIds[0]) : healIds.length ? FIGS().get(healIds[0]) : null;
   const pre = e.moves.filter(m => m.kind === 'dash' || m.kind === 'swap' || m.kind === 'pull');
   if (first) V.focus = f.root.position.clone().lerp(first.root.position, .5);
   // the ultimate: a close-up, a banner across the screen, the letterbox
-  if (isR) { V.bigBanner(`<small>${V.esc(c.def.name)}</small>R · ${V.esc(a.name)}`, cine ? 1.3 : .9);
+  if (isR) { V.bigBanner(`<small>${V.esc(c.def.name)}</small>${e.k.toUpperCase()} · ${V.esc(a.name)}${e.k === "r" ? "" : "<small>moment of the stage</small>"}`, cine ? 1.3 : .9);
     if (cine) { const fw = first ? first.root.position.clone().sub(f.root.position).setY(0).normalize() : f.fwd(), sd = new V3(fw.z, 0, -fw.x); let tt = 0;
       V.setCine(dt => { tt += dt; const p = f.root.position.clone(); return { pos: p.clone().addScaledVector(fw, 2.4).addScaledVector(sd, 1.6 + tt * .5).add(new V3(0, 1.1 + tt * .2, 0)), look: p.clone().add(new V3(0, .55, 0)) }; }, .4); } }
   // wind-up: a rune or glow at the weapon, particles pulled in

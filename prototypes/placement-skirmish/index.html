@@ -62,7 +62,7 @@ svg#board { display: block; width: 100%; height: auto; max-height: calc(100vh - 
 .log .c { color: #b9c7e6; font-style: italic; }
 @media (max-width: 640px) { .casters { height: 42px; } .casters .cl { font-size: 11.5px; padding: 3px 7px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .casters .cl:not(:last-child) { display: none; } }
 .mapinfo { font-size: 12.5px; color: var(--dim); padding: 0 6px; } .mapinfo:empty { display: none; } .mapinfo b { color: #dfe7ff; }
-.prompt { display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; flex-wrap: wrap; } .prompt p { margin: 0; flex: 1; min-width: 240px; }
+.prompt { position: relative; padding-right: 32px !important; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; flex-wrap: wrap; } .prompt p { margin: 0; flex: 1; min-width: 240px; }
 .queue { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; background: #070b16d9; border: 1px solid var(--line); border-radius: 12px; padding: 5px 8px; min-height: 46px; }
 .queue .qh { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); margin-right: 4px; }
 .qc { position: relative; width: 34px; height: 34px; border-radius: 8px; border: 2px solid; background: #0b1020; } .qc.A { border-color: var(--a); } .qc.B { border-color: var(--b); } .qc.O { border-color: #c49bff; }
@@ -126,6 +126,25 @@ svg#board { display: block; width: 100%; height: auto; max-height: calc(100vh - 
   .mapc { padding: 3px; font-size: 10px; } .mapc svg { max-width: 92px; } .mapc .mr { display: none; } .maps { gap: 6px; }
   .rrow { grid-template-columns: 46px repeat(6, minmax(0, 1fr)); gap: 4px; } .tile { flex-direction: column; text-align: center; gap: 2px; padding: 4px; } .tile img { width: 36px; height: 36px; } .tile span { display: none; } .tile b { font-size: 13px; } .tile span.theme { display: block; }
 }
+/* v18: messages close with an × or a sideways swipe; the draft keeps its picks and bans in view */
+.xbtn { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; padding: 0; border-radius: 50%; font: 700 15px/20px var(--mono, monospace); background: #0b1020d9; border: 1px solid #4a5a80; color: #dfe7ff; z-index: 6; cursor: pointer; }
+.xbtn:hover { border-color: var(--gold); color: var(--gold); }
+.swipe { touch-action: pan-y; }
+.prompt .pill { display: none; }
+.prompt.min { padding: 0 !important; background: none !important; border: none !important; width: auto !important; max-height: none !important; overflow: visible !important; }
+.prompt.min > :not(.pill) { display: none !important; } .prompt.min .pill { display: block; padding: 5px 10px; font-size: 13px; }
+.casters .cl { position: relative; padding-right: 28px; pointer-events: auto; } .casters .cl .xbtn { width: 18px; height: 18px; font-size: 12px; line-height: 16px; top: 50%; margin-top: -9px; }
+.tip.touch { pointer-events: auto; padding-right: 32px; }
+.sheet .card { position: relative; padding-top: 28px; }
+.dbar { position: sticky; top: -20px; z-index: 3; margin: -16px -16px 0; padding: 12px 16px 8px; background: var(--panel); border-bottom: 1px solid var(--line); border-radius: 14px 14px 0 0; display: flex; flex-direction: column; gap: 5px; box-shadow: 0 6px 12px #0007; }
+.drow { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 13px; } .drow > b { min-width: 78px; font-family: var(--display); font-weight: 400; font-size: 15px; }
+.drow.A > b { color: var(--a); } .drow.B > b { color: var(--b); } .drow.turn > b::before { content: '▸ '; color: var(--gold); }
+.ds { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--line); border-radius: 8px; padding: 2px 7px 2px 2px; background: #0b1020; min-height: 30px; }
+.ds img { width: 26px; height: 26px; border-radius: 6px; object-fit: cover; object-position: top; } .ds i { font-style: normal; font-size: 12px; } .ds.e { opacity: .45; padding: 2px 8px; }
+.drow.A .ds:not(.e) { border-color: var(--a); } .drow.B .ds:not(.e) { border-color: var(--b); }
+.dbn { font-size: 11px; color: var(--dim); margin-left: 8px; } .db { position: relative; display: inline-block; vertical-align: middle; } .db img { width: 24px; height: 24px; border-radius: 6px; filter: grayscale(1); opacity: .55; object-fit: cover; object-position: top; }
+.db::after { content: '✕'; position: absolute; inset: 0; color: #ff6b6b; font-weight: 800; text-align: center; line-height: 24px; font-size: 14px; } .db b { font-size: 11px; color: var(--dim); font-weight: 400; margin-left: 2px; }
+@media (max-width: 700px), (orientation: landscape) and (max-height: 520px) { .ds i, .db b { display: none; } .ds { padding: 2px; } .drow > b { min-width: 0; font-size: 13px; } .dbar { margin: -10px -10px 0; padding: 8px 10px 6px; top: -10px; } }
 </style>
 </head>
 <body>
@@ -142,7 +161,7 @@ svg#board { display: block; width: 100%; height: auto; max-height: calc(100vh - 
     <div class="casters" id="casters" aria-live="polite"></div>
     <div class="queue" id="queue"></div>
     <div class="mapinfo" id="mapinfo"></div>
-    <div class="prompt"><p id="prompt"></p><div id="btns"></div></div>
+    <div class="prompt swipe"><p id="prompt"></p><div id="btns"></div><button class="pill" id="pr-pill" title="Show the message again">💬 Message</button></div>
     <div class="log" id="log"></div>
   </section>
   <section class="side B" id="side-B"></section>
@@ -631,17 +650,21 @@ const UI = { sel: null, hover: null, speed: (() => { try { const v = localStorag
 try { const l = localStorage.getItem('augury-place-level'); if (['easy', 'medium', 'hard'].includes(l)) UI.level = l; } catch (e) { }
 // What the forecast shows: everything (numbers and every battle) on easy and when watching; on medium and hard only
 // the plan of battle 1 (who uses what on whom, as arrows), so the player still has to judge the consequences.
-const fcMode = () => !UI.fc ? 'off' : G.mode === 'watch' || G.level.B === 'easy' ? 'full' : 'plan';
+const aiTeam = () => G.humans.length ? other(G.humans[0]) : 'B';   // the AI's side in a match against the player
+const fcMode = () => !UI.fc ? 'off' : G.mode === 'watch' || G.level[aiTeam()] === 'easy' ? 'full' : 'plan';
 function newMatch(mode, seed) {
   clearTimeout(UI.timer); UI.anim = null; UI.sel = null; UI.hover = null; UI.closed = false; UI.item = null;
   SEED = seed ?? (Date.now() & 0x7fffffff);
-  G = { mode, humans: mode === 'play' ? ['A'] : [], phase: 'draft', seed: SEED, units: [], objs: [], walls: new Set(), terrain: new Map(), hexFx: new Map(), stage: 0, nexus: { A: NEXUS, B: NEXUS }, log: [], hist: [],
+  const car = window.NEXT_CAREER || null; window.NEXT_CAREER = null;
+  // v18: the player is Blue or Red at random (a career passes its own side: random, then alternating in a final series)
+  const side = mode !== 'play' ? null : (car && car.side) || window.NEXT_SIDE || (Math.random() < .5 ? 'A' : 'B'); window.NEXT_SIDE = null;
+  G = { mode, humans: side ? [side] : [], phase: 'draft', seed: SEED, units: [], objs: [], walls: new Set(), terrain: new Map(), hexFx: new Map(), stage: 0, nexus: { A: NEXUS, B: NEXUS }, log: [], hist: [],
         draft: { order: DRAFT_ORDER.map(x => [x[0], x[1] === 'x' ? 'ban' : 'pick']), i: 0, bans: new Set(), banBy: {}, picks: { A: {}, B: {} } } };
   G.coin = rng() < .5 ? 'A' : 'B'; G.raised = null;
-  G.level = CFG.levels ? { ...CFG.levels } : mode === 'play' ? { A: 'hard', B: UI.level } : { A: 'hard', B: 'hard' };
-  G.career = window.NEXT_CAREER || null; window.NEXT_CAREER = null;   // a career match (career.js): team names, the opponent's AI level
+  G.level = CFG.levels ? { ...CFG.levels } : side ? { [side]: 'hard', [other(side)]: UI.level } : { A: 'hard', B: 'hard' };
+  G.career = car;   // a career match (career.js): team names by side, the opponent's AI level
   TEAMN.A = G.career ? G.career.names.A : 'Blue'; TEAMN.B = G.career ? G.career.names.B : 'Red';
-  if (G.career) G.level = { A: 'hard', B: G.career.level };
+  if (G.career) { const me = G.career.side || 'A'; G.level = { [me]: 'hard', [other(me)]: G.career.level }; }
   G.maps = [];
   for (let s = 0; s < 3; s++) { const opts = STAGE_POOL[s].filter(m => !G.maps.some(x => x.id === m)); const id = pick(opts), M = MAPS[id];
     const terr = Object.entries(M.terr).flatMap(([t, hs]) => hs.map(h => [K(h), t])), blocked = new Set([...M.walls, ...M.objs.map(o => o.pos)].map(K));
@@ -793,6 +816,7 @@ function startBattle() {
   if (window.ONBATTLE) window.ONBATTLE();
   logLine('s', `Battles of stage ${G.stage + 1}`);
   if (HEADLESS) return endBattle();
+  if (window.V3D && V3D.highlight) V3D.highlight(res.ev);   // v18: the 3D view picks the stage's best moment for a close-up
   UI.anim = { i: -1, ev: res.ev }; UI.replayT0 = performance.now(); render(); later(stepAnim, 500);
 }
 function stepAnim() {
@@ -905,7 +929,7 @@ function talk(v, html, tier = 'full', tip = false) {
   if (HEADLESS || !G || CAST.mode === 'off' || (CAST.mode === 'key' && tier !== 'key')) return;
   const V = v === 'm' ? 'MARLOW' : 'KIP'; logLine('c', `${V}: ${html}`);
   const box = document.getElementById('casters'); if (!box) return;
-  const d = document.createElement('div'); d.className = `cl ${v}${tip ? ' hint' : ''}`; d.innerHTML = `<b class="v">${V}</b>${html}`; box.appendChild(d);
+  const d = document.createElement('div'); d.className = `cl ${v}${tip ? ' hint' : ''}`; d.innerHTML = `<b class="v">${V}</b>${html}`; box.appendChild(d); closable(d, () => d.remove());
   while (box.children.length > 2) box.firstChild.remove();
   [...box.children].forEach((c, i, a) => c.classList.toggle('old', i < a.length - 1));
   setTimeout(() => { d.classList.add('gone'); setTimeout(() => d.remove(), 650); }, (tip ? 11000 : 6500) * CAST_PACE[UI.speed]);
@@ -988,7 +1012,7 @@ function render() {
   for (const t of ['A', 'B']) { const v = Math.max(0, G.nexus[t]); document.getElementById('n' + t).style.width = `${100 * v / NEXUS}%`; document.getElementById(`n${t}v`).textContent = G.nexus[t]; }
   document.getElementById('b-fc').textContent = `Forecast: ${{ off: 'off', full: 'full', plan: 'plan' }[fcMode()]}`; document.getElementById('b-fc').classList.toggle('on', UI.fc);
   document.getElementById('b-speed').textContent = `Speed: ${UI.speed}`; document.getElementById('b-cast').textContent = `Casters: ${CAST.mode}`; document.getElementById('b-cast').classList.toggle('on', CAST.mode !== 'off'); document.getElementById('casters').classList.toggle('off', CAST.mode === 'off');
-  renderSide('A'); renderSide('B'); renderBoard(); renderPrompt(); renderLog(); renderOverlay(); fitLand();
+  renderSide('A'); renderSide('B'); renderBoard(); renderPrompt(); promptState(); renderLog(); renderOverlay(); fitLand();
   if (window.AFTER_RENDER) window.AFTER_RENDER();   // tutorial.js: the coach
 }
 const badgeSvg = (ics, cx, cy) => { if (!ics.length) return ''; const w = 19, x0 = cx - (ics.length * w) / 2, y = cy + HEXR * .78;
@@ -1000,9 +1024,10 @@ function abilityRows(d, u0, W) {
     return `<div class="ab ${ok && open && !spent ? 'lit' : ''} ${open ? '' : 'lock'} ${spent ? 'spent' : ''}" title="${esc(`${k.toUpperCase()} ${a.name}: needs ${conds(a.cond).map(c => COND[c].t).join(' and ')}. ${fxText(a)}.${open ? '' : ` Unlocks in stage ${STAGE_K.findIndex(s => s.includes(k)) + 1}.`} Fires at most once per stage.`)}"><span class="k">${k.toUpperCase()}${spent ? '✓' : ''}</span><span class="t">${condHtml(u0 ? abCond(u0, k) : a.cond, ok && open)}<b>${esc(a.name)}</b> <span class="spd" title="speed: higher acts earlier">⚡${a.spd}</span> <i>${esc(fxText(a))}</i></span></div>`; }).join('');
 }
 const LAND = () => !HEADLESS && matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
-function openSheet(card) { const sh = h('<div class="sheet" role="dialog"></div>'), c = card.cloneNode(true); c.classList.remove('sel', 'can'); sh.appendChild(c); sh.addEventListener('click', () => sh.remove()); document.body.appendChild(sh); }
+function openSheet(card) { const sh = h('<div class="sheet" role="dialog"></div>'), c = card.cloneNode(true); c.classList.remove('sel', 'can'); sh.appendChild(c); sh.addEventListener('click', e => { if (e.target === sh) sh.remove(); }); closable(c, () => sh.remove()); document.body.appendChild(sh); }
 function fitLand() {   // the casters and the prompt sit in the free space beside the board
   const c = document.querySelector('.centre'); if (!LAND()) return c.style.removeProperty('--free');
+  if (window.V3D && V3D.on) return c.style.setProperty('--free', `${Math.min(170, Math.max(110, Math.floor(c.clientWidth * .2)))}px`);   // 3D fills the width: small panels that can be closed
   const w = document.getElementById('board').getBoundingClientRect().width; c.style.setProperty('--free', `${Math.max(96, Math.floor((c.clientWidth - w) / 2) - 10)}px`); }
 function renderSide(t) {
   const el = document.getElementById('side-' + t); el.innerHTML = '';
@@ -1160,15 +1185,17 @@ function renderOverlay() {
     <div><button id="close-rules" class="primary">Close</button></div></div>`);
     box.querySelector('#close-rules').addEventListener('click', () => { UI.rules = false; render(); }); ov.appendChild(box); return; }
   if (G.phase === 'draft') { ov.hidden = false; ov.innerHTML = ''; const [t, kind] = draftTurn(), mine = G.humans.includes(t), opts = draftOptions(), D = G.draft;
-    const box = h(`<div class="box"><h2>Draft · ${kind === 'ban' ? (D.i < 2 ? 'ban (1st round)' : 'ban (2nd round)') : 'pick'} · ${TEAMN[t]}${mine ? ' (you)' : ''}${G.career ? '' : ' <button id="dr-career" style="float:right;font-size:13px">Career</button>'}</h2>
+    const slot = (x, r) => { const id = D.picks[x][r]; return id ? `<span class="ds" title="${DEF[id].name}"><img src="${pic(id)}" alt=""><i>${DEF[id].name}</i></span>` : `<span class="ds e"><i>${r}</i></span>`; };
+    const bans = x => { const b = ROSTER.filter(d => D.banBy[d.id] === x); return b.length ? `<span class="dbn">bans</span>${b.map(d => `<span class="db" title="${d.name} (banned)"><img src="${pic(d.id)}" alt=""><b>${d.name}</b></span>`).join('')}` : ''; };
+    const box = h(`<div class="box"><div class="dbar"><h2>Draft · ${kind === 'ban' ? (D.i < 2 ? 'ban (1st round)' : 'ban (2nd round)') : 'pick'} · ${TEAMN[t]}${mine ? ' (you)' : ''}${G.career ? '' : ' <button id="dr-career" style="float:right;font-size:13px">Career</button>'}</h2>
+      ${['A', 'B'].map(x => `<div class="drow ${x} ${x === t ? 'turn' : ''}"><b>${TEAMN[x]}${G.humans.includes(x) ? ' (you)' : ''}</b>${ROLES.map(r => slot(x, r)).join('')}${bans(x)}</div>`).join('')}</div>
       <div class="maps">${G.maps.map((m, i) => `<div class="mapc"><b>${i + 1}. ${esc(m.name)}</b>${miniMap(m)}<span>${['forest', 'water', 'hill'].map(x => `${TERR[x].ic}${terrCount(m, x)}`).join(' ')} · ${STAGE_K[i].map(k => k.toUpperCase()).join('')}</span><span class="mr"><br>${RULES[m.rule].ic} ${esc(RULES[m.rule].name)}</span></div>`).join('')}</div>
-      <div class="picks">${['A', 'B'].map(x => `<div class="${x}"><b>${TEAMN[x]}</b>: ${ROLES.map(r => D.picks[x][r] ? DEF[D.picks[x][r]].name : '·').join(', ')}${ROSTER.some(d => D.banBy[d.id] === x) ? ` · bans: ${ROSTER.filter(d => D.banBy[d.id] === x).map(d => d.name).join(', ')}` : ''}</div>`).join('')}</div>
       <div class="dgrid">${ROLES.map(r => `<div class="rrow"><span class="rlab">${r}</span>${ROSTER.filter(d => d.role === r).map(d => { const own = ['A', 'B'].find(x => Object.values(D.picks[x]).includes(d.id));
         return `<div class="tile ${mine && opts.includes(d) ? 'can' : ''} ${own ? 'taken ' + own : ''} ${D.bans.has(d.id) ? 'ban' : ''}" data-id="${d.id}"><img src="${pic(d.id)}" alt=""><div><b>${d.name}</b><span>❤ ${d.hp} · 🗡️ ${d.atk} · ◎ ${d.rng}</span>${themeHtml(d)}${needsHtml(d)}</div></div>`; }).join('')}</div>`).join('')}</div>
       <p>Hover (or tap once) a champion for its abilities, their conditions and what it does when placed.</p></div>`);
     const dc = box.querySelector('#dr-career'); if (dc) dc.addEventListener('click', () => window.CAREER_OPEN && CAREER_OPEN());
     box.querySelectorAll('.tile').forEach(el => { const d = DEF[el.dataset.id];
-      el.addEventListener('mouseenter', ev => { if (!UI.touchMode) showTip(ev, tipOf(d)); }); el.addEventListener('mouseleave', hideTip);
+      el.addEventListener('mouseenter', ev => { if (!UI.touchMode) showTip(ev, tipOf(d)); }); el.addEventListener('mouseleave', () => { if (!UI.touchMode) hideTip(); });
       if (mine && opts.includes(d)) el.addEventListener('click', () => { if (UI.touchMode && UI.tipFor !== d.id) { UI.tipFor = d.id; showTip({ currentTarget: el }, tipOf(d)); return; } UI.tipFor = null; hideTip(); draftChoose(d); });   // touch: the first tap shows the champion, the second picks it
       else el.addEventListener('click', () => { if (UI.touchMode) { UI.tipFor = d.id; showTip({ currentTarget: el }, tipOf(d)); } }); });
     ov.appendChild(box); return; }
@@ -1204,12 +1231,30 @@ function miniMap(m) { const walls = new Set(m.walls.map(K)), terr = new Map(m.te
 // Under a draft tile: the terrain its abilities need, struck out when none of the maps (from the stage they unlock) has it.
 function needsHtml(d) { const n = terrNeeds(d); if (!n.length) return ''; return `<span class="needs">${n.map(x => { const c = G.maps.slice(x.from).reduce((s, m) => s + terrCount(m, x.t), 0), self = MAKES[d.deploy] === x.t;
   return `<span class="${c || self ? 'ok' : 'no'}" title="${esc(`${x.k.toUpperCase()} needs ${COND[x.t].t}${self ? '; it makes that terrain itself' : `; the maps from stage ${x.from + 1} have ${c} such hexes`}`)}">${TERR[x.t].ic}${x.k.toUpperCase()}</span>`; }).join(' ')}</span>`; }
-function showTip(ev, html) { const t = document.getElementById('tip'); t.innerHTML = html; t.hidden = false; const r = ev.currentTarget.getBoundingClientRect(); t.style.left = Math.max(8, Math.min(innerWidth - Math.min(390, innerWidth - 16), r.right + 8 > innerWidth - 200 ? r.left : r.right + 8)) + 'px'; t.style.top = Math.max(8, Math.min(innerHeight - t.offsetHeight - 8, r.top)) + 'px'; }
-function hideTip() { document.getElementById('tip').hidden = true; }
+function showTip(ev, html) { const t = document.getElementById('tip'); t.innerHTML = html; t.hidden = false; t.classList.toggle('touch', !!UI.touchMode); if (UI.touchMode) closable(t, () => { UI.tipFor = null; hideTip(); }); const r = ev.currentTarget.getBoundingClientRect(); t.style.left = Math.max(8, Math.min(innerWidth - Math.min(390, innerWidth - 16), r.right + 8 > innerWidth - 200 ? r.left : r.right + 8)) + 'px'; t.style.top = Math.max(8, Math.min(innerHeight - t.offsetHeight - 8, r.top)) + 'px'; }
+function hideTip() { const t = document.getElementById('tip'); t.hidden = true; t.classList.remove('touch'); }
+// v18: an × in the corner and a sideways swipe that throws the message away, like a phone notification
+function closable(el, onClose) {
+  el._onClose = onClose; el.classList.add('swipe');
+  if (!el.querySelector(':scope > .xbtn')) { const x = h('<button class="xbtn" aria-label="Close" title="Close">×</button>'); x.addEventListener('click', e => { e.stopPropagation(); el._onClose && el._onClose(); }); el.appendChild(x); }
+  if (el._swipe) return; el._swipe = true; let s = null, swiped = 0;
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button, select, input, a')) return; s = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false }; });
+  el.addEventListener('pointermove', e => { if (!s || e.pointerId !== s.id) return; const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.on && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) { s.on = true; try { el.setPointerCapture(e.pointerId); } catch (x) { } }
+    if (s.on) { el.style.transform = `translateX(${dx}px)`; el.style.opacity = Math.max(.15, 1 - Math.abs(dx) / 240); } });
+  const end = e => { if (!s || e.pointerId !== s.id) return; const dx = e.clientX - s.x, on = s.on; s = null; if (!on) return; swiped = performance.now();
+    if (Math.abs(dx) > 70) { el.style.transition = 'transform .18s, opacity .18s'; el.style.transform = `translateX(${Math.sign(dx) * 460}px)`; el.style.opacity = 0;
+      setTimeout(() => { el.style.transition = el.style.transform = el.style.opacity = ''; el._onClose && el._onClose(); }, 180); }
+    else { el.style.transition = 'transform .15s, opacity .15s'; el.style.transform = el.style.opacity = ''; setTimeout(() => el.style.transition = '', 160); } };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('click', e => { if (performance.now() - swiped < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
+const promptKey = () => G ? `${G.phase}|${G.stage}|${G.turn}` : '';
+function promptState() { const pr = document.querySelector('.prompt'); pr.classList.toggle('min', !!UI.promptMin && UI.promptMin === promptKey()); }
 document.getElementById('b-play').addEventListener('click', () => newMatch('play'));
 document.getElementById('b-watch').addEventListener('click', () => newMatch('watch'));
 document.getElementById('b-fc').addEventListener('click', () => { UI.fc = !UI.fc; render(); });
-document.getElementById('b-level').addEventListener('change', e => { UI.level = e.target.value; try { localStorage.setItem('augury-place-level', UI.level); } catch (x) { } if (G && G.mode === 'play') G.level.B = UI.level; render(); });
+document.getElementById('b-level').addEventListener('change', e => { UI.level = e.target.value; try { localStorage.setItem('augury-place-level', UI.level); } catch (x) { } if (G && G.mode === 'play' && !G.career) G.level[aiTeam()] = UI.level; render(); });
 document.getElementById('b-menu').addEventListener('click', e => { e.stopPropagation(); document.getElementById('tools').classList.toggle('open'); });
 document.getElementById('tools').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') document.getElementById('tools').classList.remove('open'); });
 addEventListener('resize', () => { if (G) render(); });
@@ -1218,6 +1263,8 @@ document.getElementById('b-speed').addEventListener('click', () => { UI.speed = 
 document.getElementById('b-rules').addEventListener('click', () => { UI.rules = true; render(); });
 document.addEventListener('pointerdown', e => { UI.touchMode = e.pointerType === 'touch'; }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { UI.sel = null; UI.hover = null; render(); } });
+closable(document.querySelector('.prompt'), () => { UI.promptMin = promptKey(); promptState(); });   // hidden until the phase or the turn changes
+document.getElementById('pr-pill').addEventListener('click', () => { UI.promptMin = null; promptState(); });
 
 // ═════════════ measuring: AI vs AI without the screen ═════════════
 function simulate(n, seed = 1, cfg) {

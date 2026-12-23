@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–13 on 2026-12-20, versions 14–16 (career, finals, tutorial) on 2026-12-22, version 17 (a 3D view) on 2026-12-23. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–13 on 2026-12-20, versions 14–16 (career, finals, tutorial) on 2026-12-22, versions 17–18 (a 3D view, owner's notes on it) on 2026-12-23. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -14,8 +14,32 @@ much easier to learn and every decision is a visible, deliberate one.
 ## How to run
 
 Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install. The **2D / 3D** switch next to the title picks the board view.
-"Tutorial" for the beginner lessons, "Career" for the league mode, "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
+"Tutorial" for the beginner lessons, "Career" for the league mode, "New: play vs AI" (you are Blue or Red at random) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
+
+## What version 18 changes (2026-12-23: the owner's notes after playing v17)
+
+- **Messages can be closed.** The prompt panel (for example "Skip" during the battles), every caster line, the
+  champion card shown on a tap in the draft and the full card sheet have an **×** in the corner and can be **swiped
+  sideways** like a phone notification. A closed prompt leaves a small "💬 Message" button and comes back by itself
+  when the phase or the turn changes. In 3D on a landscape phone the side panels are narrower (the board fills the
+  width there). Fixed on the way: on touch screens the draft card could vanish right after the tap.
+- **The draft keeps picks and bans in view.** A bar at the top of the draft stays put while you scroll: whose turn,
+  both teams' five slots with portraits, and their bans crossed out.
+- **You are Blue or Red at random.** In "play vs AI" the side is drawn each match; in the career too, and in a
+  best-of-3 final game 1 is drawn and then the sides alternate. The guided tutorial match stays Blue. The board is
+  not flipped in 2D; in 3D the camera starts behind your side.
+- **The 3D camera moves.** Drag turns it all the way round; right-drag, Shift-drag, two fingers or the arrow keys
+  move it; the wheel or a pinch zooms; a two-finger twist turns; double-click or Home resets. Tall trees shrink
+  when the camera looks over them.
+- **You can see which end is whose.** A blue nexus and a red nexus stand off the board at the two ends, with
+  blue- and red-tinted ground, on every map.
+- **Every stage has its close-up.** An R always gets the cinematic. A stage without an R (stages 1 and 2) gives it
+  to its best ability: the most damage, knock-outs, statuses and moves (seed 5: Backstab in stages 1 and 2, Execute R
+  in stage 3). Off on fast speed, as before.
+
+Tests: no errors in full matches (3D, normal speed), the draft, prompt and card closing on desktop, phone portrait and
+landscape, four career games (sides B, A, A, B; results recorded for the right side); `simulate()` unchanged.
 
 ## What version 17 adds (2026-12-23: the whole game in 3D as well as 2D)
 

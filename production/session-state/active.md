@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v18 — 2026-12-23.** Owner's notes on v17. Done (D-113): × + swipe on messages and cards, sticky draft picks/bans bar, random player side (career alternates in finals), 3D camera pan/zoom/full turn, nexus markers + tinted ground, per-stage highlight cinematic. Open: flip the 2D board when the player is Red?
+
 **PLACEMENT PROTOTYPE v17 3D VIEW — 2026-12-23.** Owner: all 30 champions as simple 3D models, the prototype playable in 2D and 3D to compare attacks and readability, an effect for every ability, casters and letters kept. Done (D-112): `three3d.js` bundle, `view3d.js` (board, labels, camera, input), `view3d-figures.js` (30 figures + objectives by spec), `view3d-fx.js` (effect kit + playback). 3D replay 5–10 % longer than 2D at normal speed; fast animations ×2.6. Later: Fang via Meshy when the owner has an account, compare with the script-built Fang.
 
 **3D STYLE v2 — 2026-12-23.** Owner: more cinematic and polished (particles, light, textures, plants, living scene, LoL/fighting-game effects). Done (D-111): demo v2 with canvas textures, instanced grass, island + waterfall, ambient life, bloom, ability VFX; v1 kept. Artifact updated.

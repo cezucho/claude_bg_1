@@ -89,11 +89,11 @@ function makeDom() {
   speedCv = document.createElement('canvas'); speedCv.id = 'sp3d'; speedG = speedCv.getContext('2d');
   const lt = document.createElement('div'); lt.className = 'lb3'; lt.id = 'lb3t'; const lb = document.createElement('div'); lb.className = 'lb3'; lb.id = 'lb3b';
   tools = document.createElement('div'); tools.className = 'v3tools';
-  tools.innerHTML = `<button id="b3-cine">Cinematic: ${V.cineOn ? 'on' : 'off'}</button><button id="b3-q">Quality: ${V.q}</button><button id="b3-cam" title="Drag the board to turn the camera">Reset camera</button>`;
+  tools.innerHTML = `<button id="b3-cine">Cinematic: ${V.cineOn ? 'on' : 'off'}</button><button id="b3-q">Quality: ${V.q}</button><button id="b3-cam" title="Drag: turn · right-drag, Shift-drag, two fingers or arrow keys: move · wheel or pinch: zoom · double-click: reset">Reset camera</button>`;
   wrap.prepend(canvas); wrap.appendChild(flashEl); wrap.appendChild(speedCv); wrap.appendChild(labels); wrap.appendChild(lt); wrap.appendChild(lb); wrap.appendChild(tools);
   tools.querySelector('#b3-cine').onclick = e => { V.cineOn = !V.cineOn; SS('augury-place-cine', V.cineOn ? 'on' : 'off'); e.target.textContent = 'Cinematic: ' + (V.cineOn ? 'on' : 'off'); };
   tools.querySelector('#b3-q').onclick = () => { SS('augury-3d-q', HI ? 'low' : 'high'); location.reload(); };
-  tools.querySelector('#b3-cam').onclick = () => { cam.yaw = 0; cam.pitch = .95; };
+  tools.querySelector('#b3-cam').onclick = () => camReset();
   V.flashEl = flashEl;
 }
 
@@ -242,6 +242,7 @@ const tiles = new Map(); V.tiles = tiles;
 const pickables = []; V.pickables = pickables;
 const swayers = [], flies = [], clouds = [], rocks = [];
 let stream, fallBase, crystalSpots = [], crystals = [];
+const nexAnim = []; V.NEXG = {};
 const GRASS = [];   // { c, n, r, hex? }
 function buildIsland() {
   const B = GRP(); scene.add(B); V.boardG = B;
@@ -254,11 +255,26 @@ function buildIsland() {
   V.PLANT = MAT;
   const WA = 2.4;
   for (let i = 0; i < (HI ? 34 : 20); i++) { const a = i * TAU / (HI ? 34 : 20) + rr(-.06, .06), d = rr(5, 6.05), p = new V3(Math.sin(a) * d, -.32, Math.cos(a) * d);
-    if (Math.abs(((a - WA + TAU + Math.PI) % TAU) - Math.PI) < .28) continue;
-    const front = Math.cos(a) > .55;   // keep the side nearest the camera low, so trees never hide the board
-    const r = rnd(); plant(front ? (r < .5 ? 'bush' : 'rock') : r < .35 ? 'pine' : r < .6 ? 'round' : r < .85 ? 'bush' : 'rock', p, rr(1, 1.5), B, MAT, false);
+    if (Math.abs(((a - WA + TAU + Math.PI) % TAU) - Math.PI) < .28 || Math.abs(Math.cos(a)) > .93) continue;   // the stream; the two nexuses
+    const r = rnd(), kind = r < .35 ? 'pine' : r < .6 ? 'round' : r < .85 ? 'bush' : 'rock', g = plant(kind, p, rr(1, 1.5), B, MAT, false);
+    if (kind === 'pine' || kind === 'round') { g.userData.a = a; g.userData.s = g.scale.x; tall.push(g); }   // shrink when the camera looks over them
     for (let k = 0; k < 2; k++) GRASS.push({ c: ringPt(p, .2, .6), n: Math.round(rr(8, 14)), r: .25 }); }
   for (let i = 0; i < 26; i++) { const a = rnd() * TAU, d = rr(4.6, 6); GRASS.push({ c: new V3(Math.sin(a) * d, -.32, Math.cos(a) * d), n: 12, r: .3 }); }
+  // v18: where each team's base is, even on maps without a nexus objective: a nexus and tinted ground at each end
+  for (const [team, z] of [['A', 4.85], ['B', -4.85]]) {
+    const col = team === 'A' ? 0x3d8bff : 0xff5a4a, g = GRP(); g.position.set(0, -.32, z); B.add(g); V.NEXG[team] = g;
+    const tint = new TH.Mesh(new TH.CircleGeometry(4.2, 40), new TH.MeshBasicMaterial({ map: TEX.glow, color: hdr(col, 1.3), transparent: true, opacity: .9, depthWrite: false }));
+    tint.rotation.x = -Math.PI / 2; tint.position.set(0, .012, z > 0 ? -.6 : .6); tint.renderOrder = 1; g.add(tint);
+    const st = toon(0xb8b2c8), st2 = toon(0x8a84a0), gm = glow(col, 2);
+    part(new TH.CylinderGeometry(.62, .78, .2, 8), st2, g, [0, .1, 0], { t: .015 });
+    part(new TH.CylinderGeometry(.46, .56, .22, 8), st, g, [0, .3, 0], { t: .015 });
+    for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + TAU / 8; part(new TH.BoxGeometry(.1, .5, .1), st, g, [Math.sin(a) * .5, .45, Math.cos(a) * .5], { rot: [Math.cos(a) * -.25, 0, Math.sin(a) * .25], t: .012 }); }
+    const gem = part(new TH.OctahedronGeometry(.3), gm, g, [0, .95, 0], { scale: [1, 1.5, 1], t: .02 });
+    const ring = part(new TH.TorusGeometry(.46, .028, 6, 28), glow(col, 2.6), g, [0, .95, 0], { outline: false });
+    nexAnim.push(t => { gem.rotation.y = t * .6; gem.position.y = .95 + Math.sin(t * 1.4) * .05; ring.rotation.x = Math.PI / 2 + Math.sin(t * .8) * .4; ring.rotation.y = t * .9; });
+    const fl = new TH.Mesh(new TH.PlaneGeometry(.5, .32), new TH.MeshBasicMaterial({ color: col, side: TH.DoubleSide })); fl.position.set(.62, 1.05, 0); g.add(fl);
+    part(new TH.CylinderGeometry(.018, .018, .9, 5), toon(0x6b4630), g, [.38, .8, 0], { outline: false }); fl.position.x = .63;
+    nexAnim.push(t => { fl.rotation.y = Math.sin(t * 2.2 + z) * .3; }); }
   const wdir = new V3(Math.sin(WA), 0, Math.cos(WA));
   stream = new TH.Mesh(new TH.PlaneGeometry(.7, 1.6), new TH.MeshToonMaterial({ map: (() => { const t = TEX.water.clone(); t.repeat.set(.5, 1.5); t.needsUpdate = true; return t; })(), gradientMap: grad, emissive: 0x1a6fa8, emissiveIntensity: .4, transparent: true, opacity: .92 }));
   stream.rotation.set(-Math.PI / 2, 0, WA); stream.position.copy(wdir.clone().multiplyScalar(IS - .75)).setY(-.31); B.add(stream);
@@ -281,6 +297,7 @@ function buildIsland() {
 }
 const ringPt = (c, r0, r1, a = rnd() * TAU) => { const d = rr(r0, r1); return new V3(c.x + Math.sin(a) * d, c.y, c.z + Math.cos(a) * d); };
 V.ringPt = ringPt;
+const tall = [];
 function plant(kind, p, s, parent, MAT, ol = true) {
   const g = GRP(); g.position.copy(p); g.scale.setScalar(s); g.rotation.y = rnd() * TAU; parent.add(g); const O = { outline: ol, t: .014, thin: true };
   if (kind === 'pine') { part(new TH.CylinderGeometry(.04, .06, .18, 6), MAT.trunk, g, [0, .09, 0], O); [[.22, .3, .28], [.17, .26, .45], [.11, .2, .6]].forEach(([r, h, y], i) => part(new TH.ConeGeometry(r, h, 8), MAT.pine[i], g, [0, y, 0], O)); swayers.push(g); }
@@ -435,8 +452,10 @@ function ensureObjs() {
 // ───────── sync: the board follows the game state (called from renderBoard) ─────────
 let lastCtx = null, arrows = [];
 V.state = () => lastCtx;
+let lastG = null;
 function sync(ctx) {
   if (!inited) return; lastCtx = ctx;
+  if (G && G !== lastG) { lastG = G; cam.home = G.humans && G.humans[0] === 'B' ? Math.PI : 0; camReset(); }   // a new match: the camera starts behind the player's side
   for (const L of LAB.values()) L.seen = false;
   if (ctx.empty || !G) { for (const f of FIG.values()) f.root.visible = false; for (const o of OBJF) o.root.visible = false; for (const t of tiles.values()) t.hl.visible = false; sweepLabels(); return; }
   ensureFigures(); ensureObjs();
@@ -513,7 +532,13 @@ function drawArrows(ctx) {
 }
 
 // ───────── camera ─────────
-const cam = { yaw: 0, pitch: .95, dist: 11, target: new V3(0, 0, .15) };
+const cam = { yaw: 0, pitch: .95, dist: 11, target: new V3(0, 0, .15), zoom: 1, pan: new V3(), home: 0 };
+const camReset = () => { cam.yaw = cam.home; cam.pitch = .95; cam.zoom = 1; cam.pan.set(0, 0, 0); };
+V.camReset = camReset;
+function camPan(dx, dy) {   // screen pixels → ground, relative to where the camera looks
+  const k = fitDist() * cam.zoom * .0016, r = new V3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)), f = new V3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
+  cam.pan.addScaledVector(r, -dx * k).addScaledVector(f, dy * k / Math.max(.4, Math.sin(cam.pitch))); if (cam.pan.length() > 4.2) cam.pan.setLength(4.2); }
+const camZoom = f => { cam.zoom = Math.max(.38, Math.min(1.35, cam.zoom * f)); };
 V.cam = cam;
 let cine = null, blend = null; const curPose = { pos: new V3(), look: new V3() }; V.curPose = curPose;
 let fitD = 11, fitKey = '';
@@ -521,6 +546,7 @@ function fitDist() {
   const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, key = `${w}x${h}|${cam.yaw.toFixed(2)}|${cam.pitch.toFixed(2)}`;
   if (key === fitKey) return fitD; fitKey = key;
   const pts = []; for (const hx of [[-2, 0], [2, 0], [0, -2], [0, 2], [2, -2], [-2, 2]]) { const p = hp(hx); for (const [dx, dz] of [[.95, 0], [-.95, 0], [0, .95], [0, -.95]]) { pts.push(new V3(p.x + dx, 0, p.z + dz)); pts.push(new V3(p.x + dx * .5, 1.5, p.z + dz * .5)); } }
+  for (const z of [4.85, -4.85]) pts.push(new V3(0, .6, z));   // the two nexuses stay in view
   const c = new TH.PerspectiveCamera(camera.fov, w / h, .1, 100); let d = 11;
   for (let it = 0; it < 6; it++) { c.position.set(Math.sin(cam.yaw) * Math.cos(cam.pitch) * d, Math.sin(cam.pitch) * d, Math.cos(cam.yaw) * Math.cos(cam.pitch) * d).add(cam.target); c.lookAt(cam.target); c.updateMatrixWorld(); c.updateProjectionMatrix();
     let m = 0; for (const p of pts) { const q = p.clone().project(c); m = Math.max(m, Math.abs(q.x), Math.abs(q.y)); } d *= m / .9; }
@@ -529,9 +555,9 @@ function fitDist() {
 V.focus = null;   // during a replay the camera leans toward the action
 const focusCur = new V3(0, 0, .15);
 function tactical() {
-  const d = fitDist() * (V.focus ? .97 : 1), br = Math.sin(V.gameT * .21) * .1;
-  focusCur.lerp(V.focus || cam.target, .04);
-  const t = focusCur.clone().lerp(cam.target, .78);
+  const d = fitDist() * cam.zoom * (V.focus ? .97 : 1), br = Math.sin(V.gameT * .21) * .1, base = cam.target.clone().add(cam.pan);
+  focusCur.lerp(V.focus || base, .04);
+  const t = focusCur.clone().lerp(base, cam.zoom < .8 ? .9 : .78);
   return { pos: new V3(Math.sin(cam.yaw + br * .08) * Math.cos(cam.pitch) * d, Math.sin(cam.pitch) * d + Math.sin(V.gameT * .27) * .05, Math.cos(cam.yaw + br * .08) * Math.cos(cam.pitch) * d).add(t), look: t };
 }
 V.useCine = () => V.cineOn && UI.speed !== 'fast';
@@ -546,20 +572,38 @@ const ray = TH ? new TH.Raycaster() : null, mouse = TH ? new TH.Vector2() : null
 function pickHex(e) { const r = canvas.getBoundingClientRect(); mouse.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mouse, camera);
   const hit = ray.intersectObjects(pickables, false)[0]; return hit ? hit.object.userData.hex : null; }
 function bindInput() {
-  canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, drag: false, touch: e.pointerType === 'touch' }; });
+  const P = new Map();   // active pointers (two fingers: move, pinch to zoom, twist to turn)
+  let two = null;
+  const twoState = () => { const [a, b] = [...P.values()]; return { mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y), ang: Math.atan2(b.y - a.y, b.x - a.x) }; };
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => { P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (P.size === 2) { two = twoState(); down = null; return; }
+    if (P.size > 2) return;
+    down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, yaw: cam.yaw, pitch: cam.pitch, drag: false, touch: e.pointerType === 'touch', pan: e.button === 1 || e.button === 2 || e.shiftKey }; });
   canvas.addEventListener('pointermove', e => {
+    if (P.has(e.pointerId)) P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (two && P.size === 2) { const n = twoState(); camPan(n.mx - two.mx, n.my - two.my); if (n.d > 20 && two.d > 20) camZoom(two.d / n.d);
+      let da = n.ang - two.ang; da = ((da + Math.PI * 3) % TAU) - Math.PI; if (Math.abs(da) < .5) cam.yaw -= da; two = n; return; }
     if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.hypot(dx, dy) > 8) { if (!down.drag) canvas.setPointerCapture(e.pointerId); down.drag = true; }
-      if (down.drag) { cam.yaw = Math.max(-.7, Math.min(.7, down.yaw - dx * .005)); cam.pitch = Math.max(.55, Math.min(1.3, down.pitch + dy * .004)); } return; }
+      if (down.drag) { if (down.pan) camPan(e.clientX - down.lx, e.clientY - down.ly);
+        else { cam.yaw = down.yaw - dx * .006; cam.pitch = Math.max(.45, Math.min(1.35, down.pitch + dy * .004)); } }
+      down.lx = e.clientX; down.ly = e.clientY; return; }
     if (e.pointerType === 'touch' || !G || G.phase !== 'place') return;
     const h = pickHex(e), sel = UI.sel != null ? G.units[UI.sel] : null, ok = h && sel && canPlace(sel, h);
     if (ok && !same(UI.hover, h)) { UI.hover = h; renderBoard(); } else if (!ok && UI.hover) { UI.hover = null; renderBoard(); }
     canvas.style.cursor = ok ? 'pointer' : 'grab'; });
-  canvas.addEventListener('pointerup', e => { const d = down; down = null; if (!d || d.drag || !G || G.phase !== 'place') return;
+  const up = e => { P.delete(e.pointerId); if (two) { if (P.size < 2) two = null; down = null; return; } };
+  canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('pointerup', e => { const wasTwo = !!two; up(e); if (wasTwo) return; const d = down; down = null; if (!d || d.drag || d.pan || !G || G.phase !== 'place') return;
     const h = pickHex(e), sel = UI.sel != null ? G.units[UI.sel] : null; if (!h || !sel || !canPlace(sel, h)) return;
     if (d.touch && !same(UI.hover, h)) { UI.hover = h; renderBoard(); return; }   // touch: the first tap shows the forecast, the second places
     act(G.turn, sel, h); });
   canvas.addEventListener('pointerleave', () => { if (!down && UI.hover && !UI.touchMode) { UI.hover = null; renderBoard(); } });
-  canvas.addEventListener('dblclick', () => { cam.yaw = 0; cam.pitch = .95; });
+  canvas.addEventListener('dblclick', () => camReset());
+  canvas.addEventListener('wheel', e => { e.preventDefault(); camZoom(Math.exp(e.deltaY * .0012)); }, { passive: false });
+  document.addEventListener('keydown', e => { if (!V.on || /INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return;
+    const m = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key];
+    if (m) { camPan(m[0], m[1]); e.preventDefault(); } else if (e.key === '+' || e.key === '=') camZoom(.88); else if (e.key === '-') camZoom(1.14); else if (e.key === 'Home') camReset(); });
 }
 
 // ───────── frame ─────────
@@ -592,6 +636,8 @@ function update(dtR, draw = true) {
   for (const { g, rune } of fxFlames) { if (rune) { g.rotation.z += dtG * .3; continue; } g.scale.y = 1 + .25 * Math.sin(V.gameT * 9 + g.id) + .1 * Math.sin(V.gameT * 23 + g.id); }
   waterMat.map.offset.x = V.gameT * .02; waterMat.map.offset.y = Math.sin(V.gameT * .5) * .02; stream.material.map.offset.y = -V.gameT * .25; TEX.fall.offset.y = V.gameT * .9;
   crystals.forEach((c, i) => c.material.emissiveIntensity = 1.4 + .6 * Math.sin(V.gameT * 2 + i));
+  { const az = Math.atan2(curPose.pos.x - curPose.look.x, curPose.pos.z - curPose.look.z); for (const g of tall) { let da = Math.abs(((g.userData.a - az + Math.PI * 3) % TAU) - Math.PI); const k = da < .75 ? .35 : da < 1.1 ? .35 + (da - .75) / .35 * .65 : 1; g.scale.setScalar(V.lerp(g.scale.x, g.userData.s * k, .12)); } }
+  for (const a of nexAnim) a(V.gameT);
   swayers.forEach((s, i) => { s.rotation.z = Math.sin(V.gameT * 1.2 + i * .7) * .035; s.rotation.x = Math.cos(V.gameT * .9 + i) * .02; });
   rocks.forEach(r => { r.position.y += Math.sin(V.gameT * .8 + r.userData.ph) * .0012; r.rotation.y += dtG * .05; });
   clouds.forEach(c => { c.userData.a += dtG * c.userData.s * .1; c.position.x = Math.sin(c.userData.a) * c.userData.d; c.position.z = Math.cos(c.userData.a) * c.userData.d; });
@@ -633,6 +679,7 @@ window.V3D = {
   get on() { return V.on && inited; },
   sync: ctx => sync(ctx),
   play: e => V.play ? V.play(e) : Promise.resolve(),
+  highlight: ev => { if (V.setHighlight) V.setHighlight(ev); },
   set: setOn,
   // tests: step the frame clock by hand (?manual)
   advance: async s => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { update(1 / 60, i === n - 1); for (let j = 0; j < 3; j++) await null; } },

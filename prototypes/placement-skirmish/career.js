@@ -60,8 +60,9 @@
 
   // ── the AI team's draft in a career match (called from index.html's aiDraft) ──
   window.CAREER_DRAFT = (t, opts) => {
-    if (!C || !G.career || t !== 'B') return null;
-    const T = team(G.career.opp), kind = draftTurn()[1], P = G.draft.picks, o = 'A', revenge = G.career.revenge || [];
+    const o = (G.career && G.career.side) || 'A';   // your side; the AI team drafts for the other
+    if (!C || !G.career || t === o) return null;
+    const T = team(G.career.opp), kind = draftTurn()[1], P = G.draft.picks, revenge = G.career.revenge || [];
     if (kind === 'pick') return opts.map(d => ({ d, v: (T.dislikes.includes(d.id) ? -50 : 0) + (T.pool[d.id] || 0) * 1.2 + mapFit(d) * 2 + rng() * 1.5 })).sort((a, b) => b.v - a.v)[0].d;
     const plays = yourPlays(), round2 = G.draft.i >= 2;
     return opts.map(d => { let v = (P[o][d.role] ? -10 : 0) + (P[t][d.role] ? 1 : 0) - (T.pool[d.id] ? 4 : 0) + rng() * .5 + (revenge.includes(d.id) ? 4 : 0);   // in a final: ban what beat it
@@ -116,11 +117,12 @@
   window.CAREER_OVER = () => {
     const ctx = G.career; if (!C || !ctx || ctx.done) return; ctx.done = true;
     if (ctx.season !== C.season || (ctx.final ? !inFinal() || ctx.game !== C.final.score[me().league][0] + C.final.score[me().league][1] + 1 : C.final || ctx.round !== C.round)) return;   // a stale match (the career moved on)
-    const opp = ctx.opp, w = G.winner === 'A' ? 0 : opp, mine = ROLES.map(r => G.draft.picks.A[r]), theirs = ROLES.map(r => G.draft.picks.B[r]);
+    const my = ctx.side || 'A', th = my === 'A' ? 'B' : 'A';
+    const opp = ctx.opp, w = G.winner === my ? 0 : opp, mine = ROLES.map(r => G.draft.picks[my][r]), theirs = ROLES.map(r => G.draft.picks[th][r]);
     if (!ctx.auto) { C.stats.recent.push(mine); C.stats.recent = C.stats.recent.slice(-20);
       for (const id of mine) { const z = C.stats.champs[id] || (C.stats.champs[id] = { g: 0, w: 0 }); z.g++; if (w === 0) z.w++; } }
     record(0, opp, w, { [opp]: theirs }, ctx.final);
-    C.res[C.res.length - 1].you = { nexus: { ...G.nexus }, mine, theirs, auto: !!ctx.auto };
+    C.res[C.res.length - 1].you = { nexus: { ...G.nexus }, mine, theirs, auto: !!ctx.auto, side: my };
     if (ctx.final) { const L = me().league, F = C.final; F.score[L][F.pairs[L][0] === w ? 0 : 1]++; C.stats.elo.push(me().rating);
       if (Math.max(...F.score[L]) >= FINAL_TO) { F.done[L] = true; endSeason(); } save(); return; }
     playRest(); C.stats.elo.push(me().rating); C.round++;
@@ -130,7 +132,9 @@
   function play(auto) {
     const o = nextOpp(), fin = inFinal(), sc = fin ? C.final.score[me().league] : null;
     const prev = fin ? C.res.filter(m => m.s === C.season && m.f && m.you).pop() : null;   // the last game of this final
-    window.NEXT_CAREER = { opp: o.id, season: C.season, round: C.round, level: fin ? 'hard' : levelOf(o), auto, names: { A: me().short, B: o.short },
+    // v18: your side is random; in a final series game 1 is random, then the sides alternate
+    const side = prev && prev.you.side ? (prev.you.side === 'A' ? 'B' : 'A') : crng() < .5 ? 'A' : 'B';
+    window.NEXT_CAREER = { opp: o.id, season: C.season, round: C.round, level: fin ? 'hard' : levelOf(o), auto, side, names: side === 'A' ? { A: me().short, B: o.short } : { A: o.short, B: me().short },
       final: fin, game: fin ? sc[0] + sc[1] + 1 : 0, revenge: prev && prev.w === 0 ? prev.you.mine : null };
     close(); newMatch(auto ? 'watch' : 'play', Math.floor(crng() * 0x7fffffff)); save();
   }
@@ -179,7 +183,7 @@
   function lastRound() {
     const r = C.round ? C.round - 1 : null, s = r === null ? C.season - 1 : C.season, rr = r === null ? ROUNDS - 1 : r, ms = C.res.filter(m => m.s === s && m.r === rr);
     if (!ms.length) return '';
-    return `<div class="ccard"><h3>Results · season ${s}, round ${rr + 1}</h3>${ms.map(m => `<div class="${m.a === 0 || m.b === 0 ? (m.w === 0 ? 'cwin' : 'closs') : ''}">${esc(team(m.a).name)} – ${esc(team(m.b).name)}: <b>${esc(team(m.w).short)}</b> win${m.you ? ` (nexus ${m.you.nexus.A} : ${m.you.nexus.B}${m.you.auto ? ', played by the AI' : ''})` : ''}</div>`).join('')}</div>`;
+    return `<div class="ccard"><h3>Results · season ${s}, round ${rr + 1}</h3>${ms.map(m => `<div class="${m.a === 0 || m.b === 0 ? (m.w === 0 ? 'cwin' : 'closs') : ''}">${esc(team(m.a).name)} – ${esc(team(m.b).name)}: <b>${esc(team(m.w).short)}</b> win${m.you ? ` (nexus ${m.you.side === 'B' ? m.you.nexus.B : m.you.nexus.A} : ${m.you.side === 'B' ? m.you.nexus.A : m.you.nexus.B}${m.you.side === 'B' ? ', you were Red' : ''}${m.you.auto ? ', played by the AI' : ''})` : ''}</div>`).join('')}</div>`;
   }
   function finalsCard() { const F = C.final;
     return `<div class="ccard"><h3>Finals · best of 3</h3>${[0, 1].map(L => { const [a, b] = F.pairs[L], g = C.res.filter(x => x.s === C.season && x.f && [x.a, x.b].includes(a) && [x.a, x.b].includes(b));
@@ -204,7 +208,7 @@
       body = `${L ? `<div class="cnews"><b>Season ${L.season} over.</b> You finished <b>${L.pos}.</b> in the ${LEAGUES[L.league]}${L.youMoved === 'up' ? ' and <b class="cwin">go up to the Pro League!</b>' : L.youMoved === 'down' ? ' and <b class="closs">go down to the Rookie League</b>.' : '.'} Finals: ${(L.finals || []).map(f => `${esc(f.a)} ${f.sa}–${f.sb} ${esc(f.b)}`).join(' · ')}. Champions: ${esc(L.champ[0])} (Rookie), ${esc(L.champ[1])} (Pro). Up: ${esc(L.up)}, down: ${esc(L.down)}.${L.changes ? `<div class="cnote">Pool changes: ${L.changes.map(esc).join('; ')}</div>` : ''}</div>` : ''}
         <div class="cgrid"><div class="ccard"><h3>${fin ? `${LEAGUES[m.league]} final · game ${fs[0] + fs[1] + 1} · best of 3` : `Round ${C.round + 1} of ${ROUNDS}`}</h3><div class="cbig">${esc(m.short)} vs ${esc(o.short)}${fin ? ` <span style="color:var(--gold)">${myScore[0]}–${myScore[1]}</span>` : ''}</div>
           ${fin ? `<p class="cnote">The title${m.league === 0 ? ' and promotion to the Pro League' : ''} for the first to win 2 games. The opponent plays on AI hard, and after losing a game it bans what beat it.${revengeNote}</p>` : ''}
-          <p class="cnote">You are Blue. Win chance by rating alone: ${Math.round(100 * expect(m.rating, o.rating))}% (${m.rating} vs ${o.rating}). Win: about +${Math.round(K_ELO * (1 - expect(m.rating, o.rating)))}, loss: −${Math.round(K_ELO * expect(m.rating, o.rating))}.</p>
+          <p class="cnote">Your side (Blue or Red) is drawn at random; in a final the sides alternate. Win chance by rating alone: ${Math.round(100 * expect(m.rating, o.rating))}% (${m.rating} vs ${o.rating}). Win: about +${Math.round(K_ELO * (1 - expect(m.rating, o.rating)))}, loss: −${Math.round(K_ELO * expect(m.rating, o.rating))}.</p>
           <div class="cacts"><button class="primary" id="cplay">Play the match</button><button id="cauto" title="Watch your team played by the hard AI; it counts, but not in your champion record">Let the AI play it</button></div></div>
           ${fin ? finalsCard() : lastRound()}</div>${scout(o, true)}`;
       if (L) L.seen = true, save();
