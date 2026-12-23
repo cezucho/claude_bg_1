@@ -320,7 +320,7 @@ const ITEMS = {
   boots: { name: 'Hunter\'s Boots', ic: '👢', cond: 'none', t: '+1 damage; after acting, steps 1 hex toward the nearest enemy', fx: { fwd: 1, dmg: 1 } },   // v21: +1 damage (won 37-42 %)
   grapnel: { name: 'Grapnel', ic: '🪝', cond: 'noFoeAdj', t: 'its hits pull the target 1 hex closer', fx: { pull: 1 } },
   vamp: { name: 'Vampiric Edge', ic: '🩸', cond: 'hurt', t: 'heals half the damage it deals', fx: { life: .5 } },
-  cloak: { name: 'Forest Cloak', ic: '🌲', cond: 'forest', t: '+1 damage and a shield of 2 at the start of each battle', fx: { dmg: 1, startShield: 2 } },   // v21: +2 -> +1 damage (won 62-64 %)
+  cloak: { name: 'Forest Cloak', ic: '🌲', cond: 'forest', t: '+1 damage and a shield of 1 at the start of each battle', fx: { dmg: 1, startShield: 1 } },   // v21: +2 -> +1 damage (won 62-64 %)
   tide: { name: 'Tide Charm', ic: '💧', cond: 'water', t: '+1 range and +1 damage', fx: { range: 1, dmg: 1 } },
   snarekit: { name: 'Snare Kit', ic: '🪤', cond: 'none', t: 'when placed, also lays snares on the two hexes in front of it', fx: { deploy: 'snareFront' } },
   fury: { name: 'Rune of Fury', ic: '⚡', cond: 'pack', t: '+3 damage', fx: { dmg: 3 } },
@@ -353,7 +353,7 @@ const ROSTER = [
     e: A('Ignite', 'fire', { tg: 'near', dmg: 4, splash: 1, ignite: 1 }), r: A('Inferno', ['alone', 'foes2adj'], { tg: 'around', rad: 1, dmg: 5, burn: 1, ignite: 1 }) } },
   { id: 'viper', name: 'Viper', role: 'Jungle', hp: 13, atk: 4, rng: 1, init: 5, deploy: 'forestSelf', ab: {
     q: A('Ambush', 'alone', { then: 'edge', tg: 'near', dash: 1, dmg: 4, poison: 1 }), w: A('Backstab', 'foeHurt', { tg: 'low', dash: 2, dmg: 6 }),
-    e: A('Shadowstep', 'forest', { tg: 'low', dash: 3, dmg: 3, poison: 2, back: 1 }), r: A('Execute', ['deep', 'foeHurt'], { tg: 'low', dash: 3, dmg: 9 }) } },
+    e: A('Shadowstep', 'forest', { tg: 'low', dash: 3, dmg: 3, poison: 2, back: 1 }), r: A('Execute', ['deep', 'foeHurt'], { tg: 'low', dash: 3, dmg: 8 }) } },
   { id: 'fang', name: 'Fang', role: 'Jungle', hp: 16, atk: 3, rng: 1, init: 4, deploy: 'hasteAllies', ab: {
     q: A('Claw', 'foeFront', { tg: 'near', dmg: 3, fwd: 1 }), w: A('Pounce', 'side', { tg: 'near', dash: 2, dmg: 4, air: 1 }),
     e: A('Howl', 'pack', { tg: 'around', rad: 1, dmg: 3 }), r: A('Frenzy', ['deep', 'foeOne'], { tg: 'around', rad: 1, dmg: 5 }) } },
@@ -361,7 +361,7 @@ const ROSTER = [
     q: A('Beam', 'front', { tg: 'near', dmg: 3, behind: 1 }), w: A('Prism', 'noFoeAdj', { back: 1, tg: 'near', n: 2, dmg: 2, blind: 1 }),
     e: A('Focus', 'hill', { tg: 'far', r: 4, dmg: 5 }), r: A('Lance', ['hill', 'front'], { tg: 'near', r: 4, dmg: 6, behind: 1 }) } },
   { id: 'rime', name: 'Rime', role: 'Mid', hp: 13, atk: 3, rng: 3, init: 2, deploy: 'slowFoe', ab: {
-    q: A('Frostbolt', 'home', { then: 'edge', tg: 'near', dmg: 3, chill: 2 }), w: A('Freeze', 'front', { tg: 'near', dmg: 3, stun: 1 }),
+    q: A('Frostbolt', 'none', { then: 'edge', tg: 'near', dmg: 3, chill: 2 }), w: A('Freeze', 'front', { tg: 'near', dmg: 4, stun: 1 }),
     e: A('Chill', 'water', { tg: 'near', dmg: 2, push: 1, root: 1 }), r: A('Blizzard', ['front', 'foeLine'], { tg: 'near', dmg: 4, splash: 1, stun: 1 }) } },
   { id: 'pyra', name: 'Pyra', role: 'Mid', hp: 12, atk: 3, rng: 2, init: 3, deploy: 'fireFoe', ab: {
     q: A('Fireball', 'noFoeAdj', { then: 'mid', tg: 'near', dmg: 3, splash: 1 }), w: A('Blast', 'behind', { tg: 'near', dmg: 5, push: 1 }),
@@ -384,7 +384,7 @@ const ROSTER = [
   { id: 'brook', name: 'Brook', role: 'Support', hp: 16, atk: 3, rng: 2, init: 1, deploy: 'waterFront', ab: {
     q: A('Ward', 'side', { then: 'edge', tg: 'allyLow', r: 2, shield: 5 }), w: A('Wave', 'water', { tg: 'around', rad: 1, dmg: 2, push: 1 }),
     e: A('Spring', 'pack', { tg: 'allyLow', r: 2, heal: 4, cleanse: 1 }), r: A('Tide', ['water', 'foeFront'], { tg: 'around', rad: 2, dmg: 2, push: 1, allyHeal: 3 }) } },
-  { id: 'talon', name: 'Talon', role: 'Jungle', hp: 14, atk: 3, rng: 1, init: 5, deploy: 'markFoe', ab: {
+  { id: 'talon', name: 'Talon', role: 'Jungle', hp: 16, atk: 3, rng: 1, init: 5, deploy: 'markFoe', ab: {
     q: A('Dive', 'alone', { tg: 'low', dash: 2, dmg: 3, air: 1 }), w: A('Rend', 'foeHurt', { then: 'edge', tg: 'low', dmg: 5 }),
     e: A('Updraft', 'hill', { tg: 'near', dash: 1, dmg: 3, air: 1 }), r: A('Skyfall', ['deep', 'alone'], { tg: 'low', dash: 3, dmg: 7, air: 1 }) } },
   { id: 'mirage', name: 'Mirage', role: 'Mid', hp: 12, atk: 3, rng: 3, init: 3, deploy: 'silenceFoe', ab: {

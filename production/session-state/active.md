@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v23 BALANCE — 2026-12-23.** Done (D-118): Viper, Talon, Rime, Cloak. Roster now within noise except Viper 58 %.
+
 **PLACEMENT PROTOTYPE v22 BALANCE — 2026-12-23.** Done (D-117): Bulwark 20 HP, Stoneskin 3. Open: Viper 59 %, Talon/Rime ~40 %, Bulwark 59 %, Cloak 59 %.
 
 **PLACEMENT PROTOTYPE v21 BALANCE — 2026-12-23.** Done (D-116): Anchor, Flint, Forest Cloak, Boots tuned; 600-match check. Open: Bulwark 66 %, Stoneskin 60 %.

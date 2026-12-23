@@ -17,6 +17,28 @@ Open `index.html` in a browser (it loads the champion art from `../../game/art/`
 "Tutorial" for the beginner lessons, "Career" for the league mode, "New: play vs AI" (you are Blue or Red at random) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
 
+## What version 23 changes (2026-12-23: third balance pass, 600 matches)
+
+| Change | Win rate v22 → v23 |
+|---|---|
+| Viper: Execute 9 → 8 damage | 59 % → 58 % |
+| Talon: 14 → 16 HP | 39 % → 43 % |
+| Rime: Frostbolt needs no condition (was "in its own half"), Freeze 3 → 4 damage | 41 % → 51 % |
+| Forest Cloak: shield 2 → 1 | 59 % → 53 % |
+
+- Blue wins 50.3 %. Comebacks after stage 2 back to 41–42 %. Margin ~36, ~6 deaths per match.
+- Champion win rates now 43–58 % with a standard deviation of 3.8 points against 3.6 expected from noise alone:
+  the roster is about as even as 600 AI matches can tell. No item outside noise.
+- Only Viper (58 %, the third run above 57 %) is still outside noise.
+
+Balance passes v21–v23 together (600 matches each, seeds 1 / 2001 / 4001):
+
+| | v20 | v21 | v22 | v23 |
+|---|---|---|---|---|
+| Blue wins | 55.3 % | 52.3 % | 51.0 % | 50.3 % |
+| Champion win rates | 39–59 % | 40–66 % | 39–59 % | 43–58 % |
+| Spread (sd; noise ≈ 3.6) | 3.9 | 5.5 | 4.9 | 3.8 |
+
 ## What version 22 changes (2026-12-23: second balance pass, 600 matches)
 
 - Bulwark 22 → 20 HP: 66 % → 59 %. Stoneskin shield 4 → 3: 60 % → 53 %.
