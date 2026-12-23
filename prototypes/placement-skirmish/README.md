@@ -30,7 +30,7 @@ AI-vs-AI matches without the screen and returns the statistics.
   - Same-role double bans happen in 76 % of matches. Bans spread evenly (top champion banned in 17 % of drafts).
   - Champions clearly below 50 % in both rule sets: Anchor (39 %, 39 %) and Flint (42 %, 29 %). Above in the new
     set only: Bulwark 59 %. The rest sit within noise (about ±7 points at 200 games).
-  - Items: Shadow Cowl's partner Forest Cloak wins 64 % / 62 % (strong in both), Boots 42 % / 37 % (weak in both).
+  - Items: Forest Cloak wins 64 % / 62 % (strong in both), Boots 42 % / 37 % (weak in both).
   - Stage structure unchanged: about 1.8 / 2.7 / 3 battles per stage, comebacks from behind after stage 2: 40–43 %.
 - **Phone draft fixed.** The first tap on a champion opens its card, which now has a **Pick / Ban** button. Closing
   the card (× or swipe) keeps the choice, so tapping the same champion again picks it. Before, closing the card
