@@ -316,7 +316,7 @@ const DEPLOY = {
 const ITEMS = {
   flame: { name: 'Flame Tongue', ic: '🔥', cond: 'foeAdj', t: 'its hits set the target\'s hex on fire', fx: { ignite: 1 } },
   horn: { name: 'Warhorn', ic: '📯', cond: 'front', t: '+2 damage', fx: { dmg: 2 } },
-  stone: { name: 'Stoneskin', ic: '🪨', cond: 'foeAdj', t: 'a shield of 4 at the start of each battle', fx: { startShield: 4 } },
+  stone: { name: 'Stoneskin', ic: '🪨', cond: 'foeAdj', t: 'a shield of 3 at the start of each battle', fx: { startShield: 3 } },   // v22: 4 -> 3 (won 60 %)
   boots: { name: 'Hunter\'s Boots', ic: '👢', cond: 'none', t: '+1 damage; after acting, steps 1 hex toward the nearest enemy', fx: { fwd: 1, dmg: 1 } },   // v21: +1 damage (won 37-42 %)
   grapnel: { name: 'Grapnel', ic: '🪝', cond: 'noFoeAdj', t: 'its hits pull the target 1 hex closer', fx: { pull: 1 } },
   vamp: { name: 'Vampiric Edge', ic: '🩸', cond: 'hurt', t: 'heals half the damage it deals', fx: { life: .5 } },
@@ -342,7 +342,7 @@ const ROSTER = [
   { id: 'anchor', name: 'Anchor', role: 'Top', hp: 23, atk: 2, rng: 1, init: 2, deploy: 'hookFoe', ab: {
     q: A('Shield Bash', 'behind', { tg: 'near', dmg: 4, stun: 1 }), w: A('Anchor Chain', 'side', { tg: 'near', pull: 2, dmg: 2, root: 1 }),
     e: A('Riptide', 'pack', { tg: 'around', rad: 1, dmg: 3, chill: 1 }), r: A('Bastion', ['behind', 'foes2adj'], { tg: 'around', rad: 1, dmg: 4, allyShield: 3 }) } },
-  { id: 'bulwark', name: 'Bulwark', role: 'Top', hp: 22, atk: 2, rng: 1, init: 1, deploy: 'selfShield', ab: {
+  { id: 'bulwark', name: 'Bulwark', role: 'Top', hp: 20, atk: 2, rng: 1, init: 1, deploy: 'selfShield', ab: {
     q: A('Shove', 'foeFront', { fwd: 1, tg: 'near', dmg: 4, push: 1 }), w: A('Brace', 'side', { tg: 'around', rad: 1, dmg: 3, selfShield: 3 }),
     e: A('Mudslide', 'water', { tg: 'around', rad: 1, dmg: 2, push: 1 }), r: A('Avalanche', ['pack', 'foes2adj'], { tg: 'around', rad: 1, dmg: 4, air: 1 }) } },
   { id: 'thorn', name: 'Thorn', role: 'Top', hp: 16, atk: 3, rng: 1, init: 3, deploy: 'forestBehind', ab: {

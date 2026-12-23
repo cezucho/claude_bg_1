@@ -17,6 +17,15 @@ Open `index.html` in a browser (it loads the champion art from `../../game/art/`
 "Tutorial" for the beginner lessons, "Career" for the league mode, "New: play vs AI" (you are Blue or Red at random) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
 
+## What version 22 changes (2026-12-23: second balance pass, 600 matches)
+
+- Bulwark 22 → 20 HP: 66 % → 59 %. Stoneskin shield 4 → 3: 60 % → 53 %.
+- Blue wins 51.0 % (52.3 % in v21, 55.3 % in v20). Comebacks after stage 2: 36–38 %; margin ~38; ~6 deaths per match.
+- Outside noise now, and in both of the last two runs: **Viper 59 % / 59 %**, **Talon 41 % / 39 %**, **Rime 40 % / 41 %**;
+  Bulwark still 59 %. New this run: Umbra 58 %. Forest Cloak 59 % (55 % in v21).
+- Spread of champion win rates: standard deviation 4.9 points against about 3.5 expected from noise alone at 200
+  games each, so a little real imbalance is left.
+
 ## What version 21 changes (2026-12-23: balance, measured on 600 AI-vs-AI matches)
 
 | Change | Before → after | Win rate before → after (600 matches, seeds 1 / 2001 / 4001) |
