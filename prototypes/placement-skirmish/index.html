@@ -793,15 +793,19 @@ function startBattle() {
   if (window.ONBATTLE) window.ONBATTLE();
   logLine('s', `Battles of stage ${G.stage + 1}`);
   if (HEADLESS) return endBattle();
-  UI.anim = { i: -1, ev: res.ev }; render(); later(stepAnim, 500);
+  UI.anim = { i: -1, ev: res.ev }; UI.replayT0 = performance.now(); render(); later(stepAnim, 500);
 }
 function stepAnim() {
   if (!UI.anim) return; UI.anim.i++;
   if (UI.anim.i >= UI.anim.ev.length) { UI.anim = null; return endBattle(); }
   const e = UI.anim.ev[UI.anim.i], who = e.actor != null ? G.units[e.actor].def.name : e.name;
-  if (e.k === 'battle') { logLine('s', `— ${e.name} —${e.text.length ? ' ' + e.text.join(' · ') : ''}`); castEvent(e); render(); UI.timer = setTimeout(stepAnim, (e.n > 1 ? 1300 : 800) * PACE[UI.speed]); return; }
+  if (e.k === 'battle') { logLine('s', `— ${e.name} —${e.text.length ? ' ' + e.text.join(' · ') : ''}`); castEvent(e); render();
+    if (window.V3D && V3D.on) { const tok = UI.anim; V3D.play(e).then(() => { if (UI.anim === tok) UI.timer = setTimeout(stepAnim, 120 * PACE[UI.speed]); }); return; }
+    UI.timer = setTimeout(stepAnim, (e.n > 1 ? 1300 : 800) * PACE[UI.speed]); return; }
   logLine(e.team || 's', `${who}: ${KS.includes(e.k) ? `<b>${e.k.toUpperCase()} ${e.name}</b>` : e.name}${e.hits.length ? ' → ' + e.hits.map(x => `${G.units[x.id].def.name} −${x.d}`).join(', ') : ''}${e.objHits.length ? ` (${e.objHits.map(x => '−' + x.d).join(', ')})` : ''}${e.heals.length ? ' · ' + e.heals.map(x => `${G.units[x.id].def.name} ${x.g ? '+' + x.g : 'shield ' + x.s}`).join(', ') : ''}${e.text.length ? ' · ' + e.text.join(' · ') : ''}`);
-  castEvent(e); render(); UI.timer = setTimeout(stepAnim, (e.k === 'idle' ? 250 : KS.includes(e.k) ? 1000 : 700) * PACE[UI.speed]);
+  castEvent(e); render();
+  if (window.V3D && V3D.on) { const tok = UI.anim; V3D.play(e).then(() => { if (UI.anim === tok) UI.timer = setTimeout(stepAnim, (e.k === 'idle' ? 60 : 160) * PACE[UI.speed]); }); return; }   // 3D: the next event waits for the animation
+  UI.timer = setTimeout(stepAnim, (e.k === 'idle' ? 250 : KS.includes(e.k) ? 1000 : 700) * PACE[UI.speed]);
 }
 function endBattle() {
   const res = G.res; for (const r of res.units) { const u = G.units[r.id]; u.hp = r.hp; u.dead = r.dead; u.pos = r.dead ? null : r.pos; }
@@ -816,6 +820,7 @@ function endBattle() {
   if (G.phase === 'over') G.winner = G.nexus.A > G.nexus.B ? 'A' : G.nexus.B > G.nexus.A ? 'B' : (aliveHp('A') >= aliveHp('B') ? 'A' : 'B');
   if (G.phase === 'over' && G.career && window.CAREER_OVER) CAREER_OVER();
   if (G.tut) G.phase = 'tutEnd';   // a tutorial lesson ends after its one stage
+  if (!HEADLESS && UI.replayT0) { logLine('s', `⏱ Replay of stage ${G.stage + 1}: ${((performance.now() - UI.replayT0) / 1000).toFixed(1)} s (${window.V3D && V3D.on ? '3D' : '2D'} view, speed ${UI.speed}, ${res.ev.length} events)`); UI.replayT0 = 0; }
   if (!HEADLESS && !G.tut) castStageEnd(w, res, mult);
   render();
   if (G.tut && window.TUT_END) window.TUT_END();
@@ -1030,7 +1035,7 @@ function renderBoard() {
   const ps = HEXES.map(px), xs = ps.map(p => p[0]), ys = ps.map(p => p[1]), pad = HEXR * 1.15;
   svg.setAttribute('viewBox', `${Math.min(...xs) - pad} ${Math.min(...ys) - pad} ${Math.max(...xs) - Math.min(...xs) + 2 * pad} ${Math.max(...ys) - Math.min(...ys) + 2 * pad}`);
   const mn = document.getElementById('mapname'), mi = document.getElementById('mapinfo');
-  if (G.phase === 'draft' || G.phase === 'armory') { mn.innerHTML = ''; mi.innerHTML = ''; document.getElementById('queue').innerHTML = ''; if (G.phase === 'draft' || !G.units.some(u => u.pos)) return; }
+  if (G.phase === 'draft' || G.phase === 'armory') { mn.innerHTML = ''; mi.innerHTML = ''; document.getElementById('queue').innerHTML = ''; if (G.phase === 'draft' || !G.units.some(u => u.pos)) { if (window.V3D && V3D.on) V3D.sync({ empty: true }); return; } }
   const ev = UI.anim && UI.anim.i >= 0 ? UI.anim.ev[UI.anim.i] : null, sel = UI.sel != null ? G.units[UI.sel] : null;
   const hexFx = ev ? new Map(ev.snap.fx) : G.hexFx;
   if (G.phase !== 'armory') { mn.innerHTML = `${esc(G.maps[G.stage].name)} ${RULES[G.maps[G.stage].rule].ic}<span>${esc(G.maps[G.stage].t)}</span>`;
@@ -1045,6 +1050,7 @@ function renderBoard() {
   // with a hovered placement, the board shows its deploy (terrain and hex effects) too
   const preview = sel && UI.hover && canPlace(sel, UI.hover) && !ev ? trying(sel, UI.hover, () => ({ terrain: G.terrain, hexFx: G.hexFx })) : null;
   const terrain = preview ? preview.terrain : G.terrain, hfx = preview ? preview.hexFx : hexFx;
+  if (window.V3D && V3D.on) { V3D.sync({ ev, sel, fc, guide, terrain, hfx }); renderQueue(fc); return; }   // v17: the 3D board (view3d.js)
   for (const x of HEXES) { const [cx, cy] = px(x), k = K(x), wall = G.walls.has(k), tr = terrain.get(k), f = hfx.get(k) || {};
     const dA = depth('A', x), tint = wall ? '#2a2320' : tr ? TERR[tr].col : dA < 2 ? '#1f3550' : dA > 2 ? '#4a2622' : '#2a3346';
     const can = sel && canPlace(sel, x), cost = sel && !occupied(x) && G.phase === 'place' ? costOf(sel, x) : null;
@@ -1245,5 +1251,9 @@ newMatch('play');
 </script>
 <script src="career.js"></script>
 <script src="tutorial.js"></script>
+<script src="three3d.js"></script>
+<script src="view3d.js"></script>
+<script src="view3d-figures.js"></script>
+<script src="view3d-fx.js"></script>
 </body>
 </html>

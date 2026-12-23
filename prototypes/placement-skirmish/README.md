@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–13 on 2026-12-20, versions 14–16 (career, finals, tutorial) on 2026-12-22. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–13 on 2026-12-20, versions 14–16 (career, finals, tutorial) on 2026-12-22, version 17 (a 3D view) on 2026-12-23. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -13,9 +13,63 @@ much easier to learn and every decision is a visible, deliberate one.
 
 ## How to run
 
-Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install.
+Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install. The **2D / 3D** switch next to the title picks the board view.
 "Tutorial" for the beginner lessons, "Career" for the league mode, "New: play vs AI" (you are Blue) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
+
+## What version 17 adds (2026-12-23: the whole game in 3D as well as 2D)
+
+The owner's request: all 30 champions as simple 3D models, the prototype playable in **two graphic versions**
+so attacks and board readability can be compared, an effect for every ability (like the push and uppercut of
+the 3D demo), to see whether animations stretch a round too much and whether it stays readable. Casters and
+letters stay in both versions.
+
+**A 2D / 3D switch in the header** (remembered; 3D is the default). The rules, AI, casters, cards, queue and
+forecast are the same code; only the board is drawn differently. The 3D board is in four files:
+
+| File | What it holds |
+|---|---|
+| `three3d.js` | Three.js r170 bundled into one classic script (with bloom), so the page still opens from `file://` |
+| `view3d.js` | The island and board (terrain, fire/snare/blessing hexes), HTML labels over the canvas, camera, mouse/touch input, the frame loop |
+| `view3d-figures.js` | The 30 champions and the 4 objectives, built from simple shapes by script: one spec line per champion (body plan, colours, head pieces, weapons, element) and 6 body plans (human, beast, golem, robot, spirit, turtle); idle life, status auras on the figure |
+| `view3d-fx.js` | The effect kit and the battle playback |
+
+**Readability on the 3D board.** Everything the 2D board shows is there: letters lit on the hexes during
+placement with the AP cost, Q/W/E/R letters over the champions, the plan arrows with their letters, the
+initiative number, an HP and shield bar, status icons, and the hover ghost of the champion you are placing.
+Drag turns the camera, double-click resets it; on touch the first tap previews and the second places, as in 2D.
+
+**The playback.** In 3D the replay waits for each animation instead of a fixed timer. An ability's effect is
+composed from its data: the delivery (melee strike, dash strike, projectile per target — arrow, bullet,
+shell, orb, ice shard, dagger — beam, nova around the caster, rain from above, twister, chain pull, swap,
+support pillar and heal orbs), its element colours, its statuses (stun stars, airborne lift, root vines,
+chill frost, burn flames, poison bubbles, blind cloud, silence ring, berserk glow, curse rune, mark reticle,
+shield bubble) and its moves (dash and pull before the hit; push and step after). A few ultimates have their
+own: Meteor, the rains (Arrow Rain, Firestorm, Blizzard…), the darkness (Nightfall, Eclipse), the beams. Every R
+gets a close-up cinematic with letterbox and a big banner (button **Cinematic**, never on fast speed). Hits jump
+the bar and pop the number at impact; a KO plays a fall and a soul light. **Quality** high/low switches bloom
+and outlines (low is the default on small screens).
+
+**Measured (AI vs AI, seeds 5, 11, 21, normal speed; animation time stepped by hand, so it is the real length):**
+
+| | 2D replay | 3D replay (animations + gaps) |
+|---|---|---|
+| Stage 1 | 12–26 s | 13–28 s |
+| Stage 2 | 19–43 s | 21–47 s |
+| Stage 3 | 22–41 s | 25–45 s |
+
+So 3D does not stretch the round: about 5–10 % longer at normal speed. One ability takes 0.8–1.4 s (a dash strike
+or swap up to 2 s, an ultimate with its cinematic about 2 s); a basic attack 0.8 s. On fast speed the first measure
+was 45 % longer than 2D, so fast now plays the animations at 2.6× instead of 1.9×. Each replay writes a line to the
+game log (⏱ Replay of stage N: X s, 2D or 3D view) so the owner can compare on his own machine. No errors in five
+full matches (3D, normal and fast), in the placement screen on desktop, phone portrait and phone landscape, and in 2D.
+
+**Figures:** 1,400–5,800 triangles each (golems the fewest, Oriel with wings the most), so a full board is about
+50,000 triangles. Not measured yet: the frame rate on a real phone (the test machine renders in software).
+
+**Limits:** the models are deliberately simple (spheres, capsules, cones), meant to judge the look of the whole
+board, not each champion; Fang made from his image in Meshy is the next comparison. The champions of the near
+team face the enemy, so from the default camera you see them three-quarters from behind.
 
 ## What version 16 adds (2026-12-22: an optional tutorial, "First steps")
 
