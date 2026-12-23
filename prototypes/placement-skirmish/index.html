@@ -608,7 +608,9 @@ function battle(st, record) {
       const touched = x => x.actor !== c.id && ((x.st || []).some(s => s.id === c.id && s.k === why) || why === 'dead' && x.hits.some(h => h.id === c.id) || why === 'moved' && x.moves.some(m => m.id === c.id));
       let i = ev.length - 1; for (; i >= bStart; i--) if (touched(ev[i])) break;
       if (i < bStart && why === 'broken') for (i = ev.length - 1; i > bStart; i--) if (ev[i].moves.length || ev[i].text.some(t => / falls$/.test(t))) break;
-      if (i < bStart) return null; const x = ev[i]; (x.cancels || (x.cancels = [])).push({ id: c.id, k: dk, why: why === 'broken' ? (x.moves.some(m => m.id === c.id) ? 'moved' : 'shift') : why });
+      if (i < bStart) return null; const x = ev[i], cx = { id: c.id, k: dk, why: why === 'broken' ? (x.moves.some(m => m.id === c.id) ? 'moved' : 'shift') : why };
+      if (why === 'moved' || why === 'broken') { const q = conds(abCond(c, dk)).find(q => !COND[q].f(c, W)); if (q) { cx.cond = COND[q].t; cx.ci = COND[q].ic; } else cx.cond = ''; }   // v20: which condition stopped holding ('' = still lit, but no target left)
+      (x.cancels || (x.cancels = [])).push(cx);
       return { k: dk, why, by: x.actor }; };
     const tie = (nb % 2 === 0) === !!CFG.tieFirst ? st.first : other(st.first);   // initiative ties alternate; the team that placed first wins them in battle 1 (placing last is the edge with a good AI)
     const actors = [...live().map(u => ({ u, init: (CFG.speeds && decl.get(u.id) ? u.def.ab[decl.get(u.id)].spd : u.def.init) + (u.st.init || 0) - u.chill + (st.rule === 'ambush' && terrain.get(K(u.pos)) === 'forest' ? 2 : 0) })), ...O.filter(o => o.hp > 0 && OBJ[o.kind].init != null).map(o => ({ o, init: OBJ[o.kind].init }))];
@@ -680,12 +682,12 @@ function newMatch(mode, seed) {
     G.maps.push({ id, rule: MAP_RULE[id], name: M.name, t: M.t, objs: M.objs, walls: M.walls, terr: terr.filter(([k]) => !blocked.has(k)) }); }
   castReset(); render(); draftStep();
 }
-// ── the draft: two bans each in two phases (at most one ban per role), picks one per role ──
+// ── the draft: two bans each in two phases (any role, v20), picks one per role ──
 // phase 1: ban A B, pick A B B A A B; phase 2: ban B A (now aimed at the roles still open), pick B A A B
 const DRAFT_ORDER = ['Ax', 'Bx', 'Ap', 'Bp', 'Bp', 'Ap', 'Ap', 'Bp', 'Bx', 'Ax', 'Bp', 'Ap', 'Ap', 'Bp'];
 const draftTurn = () => G.draft.order[G.draft.i];
 function draftOptions() { const [t, kind] = draftTurn(), D = G.draft, taken = new Set([...D.bans, ...Object.values(D.picks.A), ...Object.values(D.picks.B)]);
-  return ROSTER.filter(d => !taken.has(d.id) && (kind === 'ban' ? ![...D.bans].some(b => DEF[b].role === d.role) : !D.picks[t][d.role])); }
+  return ROSTER.filter(d => !taken.has(d.id) && (kind === 'ban' || !D.picks[t][d.role])); }   // v20: any champion can be banned, several from one role too (6 per role: always enough left)
 function draftChoose(d) {
   const D = G.draft, [t, kind] = draftTurn(); if (!draftOptions().includes(d)) return;
   if (kind === 'ban') { D.bans.add(d.id); D.banBy[d.id] = t; logLine(t, `${TEAMN[t]} bans ${d.name}`); } else { D.picks[t][d.role] = d.id; logLine(t, `${TEAMN[t]} picks ${d.name}`); }
@@ -976,7 +978,8 @@ function castEvent(e) {
   const CX = { stun: 'stunned', air: 'knocked into the air', silence: 'silenced', berserk: 'driven berserk', blind: 'blinded', dead: 'taken down', moved: 'moved off its spot', shift: 'left without its condition' };
   for (const x of (e.cancels || []).slice().sort((a, b) => (a.k === 'r') - (b.k === 'r'))) { const v = U[x.id], ab = `${x.k.toUpperCase()} <b>${esc(v.def.ab[x.k].name)}</b>`;
     const by = who && who !== v ? `${cnm(who)} ` : '';
-    if (x.why === 'shift') k.unshift([x.k === 'r' ? `No ultimate! The board shifted and ${cnm(v)}'s ${ab} lost its condition — it won't fire!` : `${cnm(v)}'s ${ab} just lost its condition. It won't fire.`, 'key']); else
+    const lost = x.cond == null ? 'lost its condition' : x.cond ? `lost its condition (${x.ci} <b>${esc(x.cond)}</b>)` : 'has no target left';
+    if (x.why === 'shift' || x.why === 'moved') k.unshift([x.k === 'r' ? `No ultimate! ${x.why === 'moved' ? `${cnm(v)} was moved and its` : `The board shifted and ${cnm(v)}'s`} ${ab} ${lost} — it won't fire!` : `${x.why === 'moved' ? `${cnm(v)} was moved: its` : `${cnm(v)}'s`} ${ab} ${lost}. It won't fire.`, 'key']); else
     k.unshift([x.k === 'r' ? oneOf([`No ultimate! ${cnm(v)} is ${CX[x.why]} — the ${ab} won't fire!`, `${by ? by + 'shuts it down: ' : ''}${cnm(v)} is ${CX[x.why]} and the ${ab} is gone!`]) : `${cnm(v)} is ${CX[x.why]} — there goes the ${ab}.`, 'key']);
     if (!CAST.said.has('cancel')) { CAST.said.add('cancel'); m.unshift([x.why === 'shift' ? `The board changed under ${cnm(v)}: the hex that lit its ${x.k.toUpperCase()} no longer counts. Faster champions shape the board first.` : `That's why speed and placement matter: what's lit when you place isn't guaranteed — a faster enemy can stop it first.`, 'key']); } }
   if (e.lost && who && !(e.cancels || []).length) m.unshift([`So ${cnm(who)}'s ${e.lost.k.toUpperCase()} ${esc(who.def.ab[e.lost.k].name)} never comes out.`, 'full']);
@@ -1188,7 +1191,7 @@ const tipOf = d => `<b>${d.name}</b> · ${d.role} · ❤ ${d.hp} 🗡️ ${d.atk
 function renderOverlay() {
   const ov = document.getElementById('overlay');
   if (UI.rules) { ov.hidden = false; ov.innerHTML = ''; const box = h(`<div class="box help"><h2>How it works</h2>
-    <ul><li><b>Draft</b>: two bans per team in two phases, at most one ban per role. Ban Blue, Red; picks Blue Red Red Blue Blue Red; ban Red, Blue (now you see which roles are still open); picks Red Blue Blue Red. One champion per role.</li>
+    <ul><li><b>Draft</b>: two bans per team in two phases, any champion (several from one role too). Ban Blue, Red; picks Blue Red Red Blue Blue Red; ban Red, Blue (now you see which roles are still open); picks Red Blue Blue Red. One champion per role.</li>
     <li><b>Three stages</b> on three small pieces of the map, with terrain (forest, water, hills), walls and objectives. Stage 1 unlocks Q and W, stage 2 adds E, stage 3 adds R.</li>
     <li><b>Armory</b>: before each stage each team is offered three items and gives one to a champion (two at most each). An item has a condition and an effect, like the abilities.</li>
     <li><b>Placing</b>: the teams take turns. In stage 1 a coin decides who places first; in stages 2 and 3 the team ahead places first and the team behind answers; the team placing second gets 1 more AP. Stage 1: place every champion from the bench, paying its depth (${CFG.ap[0]} AP; your back row is free). Stages 2 and 3: champions start where the last battle left them; move each at most once, paying the distance (${CFG.ap[1]} AP), then press Done. <b>Every placement or move triggers the champion's "On placing" effect</b> (fire, snares, forest, water, a curse…). With a champion selected, each gold hex shows the abilities that would light there.</li>
@@ -1218,7 +1221,9 @@ function renderOverlay() {
     const dc = box.querySelector('#dr-career'); if (dc) dc.addEventListener('click', () => window.CAREER_OPEN && CAREER_OPEN());
     box.querySelectorAll('.tile').forEach(el => { const d = DEF[el.dataset.id];
       el.addEventListener('mouseenter', ev => { if (!UI.touchMode) showTip(ev, tipOf(d)); }); el.addEventListener('mouseleave', () => { if (!UI.touchMode) hideTip(); });
-      if (mine && opts.includes(d)) el.addEventListener('click', () => { if (UI.touchMode && UI.tipFor !== d.id) { UI.tipFor = d.id; showTip({ currentTarget: el }, tipOf(d)); return; } UI.tipFor = null; hideTip(); draftChoose(d); });   // touch: the first tap shows the champion, the second picks it
+      if (mine && opts.includes(d)) el.addEventListener('click', () => { if (UI.touchMode && UI.tipFor !== d.id) { UI.tipFor = d.id; showTip({ currentTarget: el }, `<button class="primary tippick" style="float:right;margin:0 26px 6px 8px">${kind === 'ban' ? 'Ban' : 'Pick'} ${esc(d.name)}</button>` + tipOf(d));
+          document.querySelector('#tip .tippick').addEventListener('click', ev => { ev.stopPropagation(); UI.tipFor = null; hideTip(); draftChoose(d); }); return; }
+        UI.tipFor = null; hideTip(); draftChoose(d); });   // touch: the first tap shows the champion with a Pick/Ban button on its card; a second tap on the tile (card open or closed) picks it too
       else el.addEventListener('click', () => { if (UI.touchMode) { UI.tipFor = d.id; showTip({ currentTarget: el }, tipOf(d)); } }); });
     ov.appendChild(box); return; }
   if (G.phase === 'armory' && G.humans.length && G.need[G.humans[0]] > 0) { ov.hidden = false; ov.innerHTML = ''; const t = G.humans[0], it = UI.item;
@@ -1253,7 +1258,7 @@ function miniMap(m) { const walls = new Set(m.walls.map(K)), terr = new Map(m.te
 // Under a draft tile: the terrain its abilities need, struck out when none of the maps (from the stage they unlock) has it.
 function needsHtml(d) { const n = terrNeeds(d); if (!n.length) return ''; return `<span class="needs">${n.map(x => { const c = G.maps.slice(x.from).reduce((s, m) => s + terrCount(m, x.t), 0), self = MAKES[d.deploy] === x.t;
   return `<span class="${c || self ? 'ok' : 'no'}" title="${esc(`${x.k.toUpperCase()} needs ${COND[x.t].t}${self ? '; it makes that terrain itself' : `; the maps from stage ${x.from + 1} have ${c} such hexes`}`)}">${TERR[x.t].ic}${x.k.toUpperCase()}</span>`; }).join(' ')}</span>`; }
-function showTip(ev, html) { const t = document.getElementById('tip'); t.innerHTML = html; t.hidden = false; t.classList.toggle('touch', !!UI.touchMode); if (UI.touchMode) closable(t, () => { UI.tipFor = null; hideTip(); }); const r = ev.currentTarget.getBoundingClientRect(); t.style.left = Math.max(8, Math.min(innerWidth - Math.min(390, innerWidth - 16), r.right + 8 > innerWidth - 200 ? r.left : r.right + 8)) + 'px'; t.style.top = Math.max(8, Math.min(innerHeight - t.offsetHeight - 8, r.top)) + 'px'; }
+function showTip(ev, html) { const t = document.getElementById('tip'); t.innerHTML = html; t.hidden = false; t.classList.toggle('touch', !!UI.touchMode); if (UI.touchMode) closable(t, () => hideTip());   /* v20: closing keeps the choice, so tapping the same champion again picks it */ const r = ev.currentTarget.getBoundingClientRect(); t.style.left = Math.max(8, Math.min(innerWidth - Math.min(390, innerWidth - 16), r.right + 8 > innerWidth - 200 ? r.left : r.right + 8)) + 'px'; t.style.top = Math.max(8, Math.min(innerHeight - t.offsetHeight - 8, r.top)) + 'px'; }
 function hideTip() { const t = document.getElementById('tip'); t.hidden = true; t.classList.remove('touch'); }
 // v18: an × in the corner and a sideways swipe that throws the message away, like a phone notification
 function closable(el, onClose) {

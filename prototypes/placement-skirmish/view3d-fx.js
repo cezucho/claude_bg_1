@@ -204,7 +204,7 @@ async function cancelShot(e, my) {
     const a = u.def.ab[x.k], p = f.root.position.clone(), big = x.k === 'r' || cine;
     V.focus = p.clone(); f.flash(0xff4a5a, .35);
     V.label('bx' + x.id, 'bn3 x', `✖ ${x.k.toUpperCase()} · ${V.esc(a.name)}`, () => f.headTop().add(new V3(0, .32, 0)));
-    if (big) V.bigBanner(`<small>${V.esc(u.def.name)}'s ${x.k.toUpperCase()}</small>✖ ${V.esc(a.name)}<small>won't fire: ${WHY[x.why] || x.why}</small>`, cine ? 1.25 : .8, 'x');
+    if (big) V.bigBanner(`<small>${V.esc(u.def.name)}'s ${x.k.toUpperCase()}</small>✖ ${V.esc(a.name)}<small>won't fire: ${x.cond ? 'no longer ' + V.esc(x.cond) : x.cond === '' ? 'no target left' : WHY[x.why] || x.why}</small>`, cine ? 1.25 : .8, 'x');
     if (cine) { const dir = V.curPose.pos.clone().sub(p).setY(0).normalize(), sd = new V3(dir.z, 0, -dir.x); let tt = 0;
       V.setCine(dt => { tt += dt; return { pos: p.clone().addScaledVector(dir, 3).addScaledVector(sd, .9 + tt * .4).add(new V3(0, 1.6, 0)), look: p.clone().add(new V3(0, .5, 0)) }; }, .35); }
     sprite(V.TEX.glow, f.chestW(), 0xff3a4a, 1.6, .3, 1.4, .4); burst(f.headTop(), [0xff4a5a, 0xffffff], 14, 1.6, { g: 0, s: .06 });

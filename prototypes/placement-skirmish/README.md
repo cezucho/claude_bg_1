@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–13 on 2026-12-20, versions 14–16 (career, finals, tutorial) on 2026-12-22, versions 17–19 (a 3D view, owner's notes on it) on 2026-12-23. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–13 on 2026-12-20, versions 14–16 (career, finals, tutorial) on 2026-12-22, versions 17–20 (a 3D view, owner's notes on it) on 2026-12-23. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -16,6 +16,19 @@ much easier to learn and every decision is a visible, deliberate one.
 Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install. The **2D / 3D** switch next to the title picks the board view.
 "Tutorial" for the beginner lessons, "Career" for the league mode, "New: play vs AI" (you are Blue or Red at random) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
+
+## What version 20 changes (2026-12-23)
+
+- **Bans can repeat a role.** The old rule (at most one ban per role) is gone: any champion can be banned, several
+  from one role too. Each role has 6 champions, so even 4 bans in one role leave one for each team. Measured:
+  `simulate(40, 1)` moves from Blue 53 % to 58 % and the average margin from 37 to 45, because the AI now bans
+  differently; 40 matches is within noise for the side split.
+- **Phone draft fixed.** The first tap on a champion opens its card, which now has a **Pick / Ban** button. Closing
+  the card (× or swipe) keeps the choice, so tapping the same champion again picks it. Before, closing the card
+  cleared the choice and the next tap only opened the card again, so a champion behind the card could not be picked.
+- **A cancelled ability names the condition it lost.** "The board shifted and Moss's R Grove lost its condition
+  (↔️ an ally at its side) — it won't fire!", or "has no target left" when the condition still holds but nobody is
+  in reach. In 3D the close-up says "won't fire: no longer an ally at its side".
 
 ## What version 19 changes (2026-12-23: more of the owner's notes)
 
@@ -463,7 +476,7 @@ What changed from version 2, at the owner's request: the three-dot pivot diagram
 setup looked the same, there were too few action points to bring melee forward, and too few champions had
 anything lit. Version 2 is in git history (commit 9418ba7).
 
-- **Draft:** unchanged (one ban each, never two from the same role; picks A B B A A B B A A B; 15 champions).
+- **Draft:** unchanged (one ban each (v20: a role may be banned more than once); picks A B B A A B B A A B; 15 champions).
 - **Three stages** on random small maps (19 hexes), now with **terrain**: 🌲 forest (cover: enemies more than
   1 hex away cannot target a champion standing there), 💧 water and ⛰️ hills (+1 range when standing on one).
   Stage 1: lane towers, river crossing or jungle; stage 2: Dragon pit, jungle or river; stage 3: Baron pit or

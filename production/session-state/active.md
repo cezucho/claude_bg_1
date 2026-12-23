@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v20 — 2026-12-23.** Done (D-115): bans may repeat a role, phone draft card Pick/Ban button (close keeps the choice), cancel lines name the lost condition.
+
 **PLACEMENT PROTOTYPE v19 — 2026-12-23.** Done (D-114): 2D board flips for Red, bent plan arrows with letters at 1/3, cancelled-ability close-ups + caster lines. Next: owner feedback.
 
 **PLACEMENT PROTOTYPE v18 — 2026-12-23.** Owner's notes on v17. Done (D-113): × + swipe on messages and cards, sticky draft picks/bans bar, random player side (career alternates in finals), 3D camera pan/zoom/full turn, nexus markers + tinted ground, per-stage highlight cinematic. Open: flip the 2D board when the player is Red?
