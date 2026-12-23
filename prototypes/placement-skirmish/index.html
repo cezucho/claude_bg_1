@@ -317,10 +317,10 @@ const ITEMS = {
   flame: { name: 'Flame Tongue', ic: '🔥', cond: 'foeAdj', t: 'its hits set the target\'s hex on fire', fx: { ignite: 1 } },
   horn: { name: 'Warhorn', ic: '📯', cond: 'front', t: '+2 damage', fx: { dmg: 2 } },
   stone: { name: 'Stoneskin', ic: '🪨', cond: 'foeAdj', t: 'a shield of 4 at the start of each battle', fx: { startShield: 4 } },
-  boots: { name: 'Hunter\'s Boots', ic: '👢', cond: 'none', t: 'after acting, steps 1 hex toward the nearest enemy', fx: { fwd: 1 } },
+  boots: { name: 'Hunter\'s Boots', ic: '👢', cond: 'none', t: '+1 damage; after acting, steps 1 hex toward the nearest enemy', fx: { fwd: 1, dmg: 1 } },   // v21: +1 damage (won 37-42 %)
   grapnel: { name: 'Grapnel', ic: '🪝', cond: 'noFoeAdj', t: 'its hits pull the target 1 hex closer', fx: { pull: 1 } },
   vamp: { name: 'Vampiric Edge', ic: '🩸', cond: 'hurt', t: 'heals half the damage it deals', fx: { life: .5 } },
-  cloak: { name: 'Forest Cloak', ic: '🌲', cond: 'forest', t: '+2 damage and a shield of 2 at the start of each battle', fx: { dmg: 2, startShield: 2 } },
+  cloak: { name: 'Forest Cloak', ic: '🌲', cond: 'forest', t: '+1 damage and a shield of 2 at the start of each battle', fx: { dmg: 1, startShield: 2 } },   // v21: +2 -> +1 damage (won 62-64 %)
   tide: { name: 'Tide Charm', ic: '💧', cond: 'water', t: '+1 range and +1 damage', fx: { range: 1, dmg: 1 } },
   snarekit: { name: 'Snare Kit', ic: '🪤', cond: 'none', t: 'when placed, also lays snares on the two hexes in front of it', fx: { deploy: 'snareFront' } },
   fury: { name: 'Rune of Fury', ic: '⚡', cond: 'pack', t: '+3 damage', fx: { dmg: 3 } },
@@ -339,8 +339,8 @@ const ITEMS = {
 // allyLow, allies (every ally within rad), around (every enemy within rad). ──
 const A = (name, cond, fx) => ({ name, cond, ...fx });
 const ROSTER = [
-  { id: 'anchor', name: 'Anchor', role: 'Top', hp: 20, atk: 2, rng: 1, init: 2, deploy: 'hookFoe', ab: {
-    q: A('Shield Bash', 'behind', { tg: 'near', dmg: 3, stun: 1 }), w: A('Anchor Chain', 'side', { tg: 'near', pull: 2, dmg: 2, root: 1 }),
+  { id: 'anchor', name: 'Anchor', role: 'Top', hp: 23, atk: 2, rng: 1, init: 2, deploy: 'hookFoe', ab: {
+    q: A('Shield Bash', 'behind', { tg: 'near', dmg: 4, stun: 1 }), w: A('Anchor Chain', 'side', { tg: 'near', pull: 2, dmg: 2, root: 1 }),
     e: A('Riptide', 'pack', { tg: 'around', rad: 1, dmg: 3, chill: 1 }), r: A('Bastion', ['behind', 'foes2adj'], { tg: 'around', rad: 1, dmg: 4, allyShield: 3 }) } },
   { id: 'bulwark', name: 'Bulwark', role: 'Top', hp: 22, atk: 2, rng: 1, init: 1, deploy: 'selfShield', ab: {
     q: A('Shove', 'foeFront', { fwd: 1, tg: 'near', dmg: 4, push: 1 }), w: A('Brace', 'side', { tg: 'around', rad: 1, dmg: 3, selfShield: 3 }),
@@ -372,8 +372,8 @@ const ROSTER = [
   { id: 'gunner', name: 'Gunner', role: 'Bottom', hp: 15, atk: 4, rng: 2, init: 2, deploy: 'pushAdj', ab: {
     q: A('Buckshot', 'foeFront', { tg: 'near', dmg: 4, push: 1, back: 1 }), w: A('Cannon', 'behind', { then: 'mid', tg: 'near', dmg: 5, air: 1 }),
     e: A('Grapeshot', 'hill', { tg: 'around', rad: 2, dmg: 2 }), r: A('Barrage', ['pack', 'noFoeAdj'], { tg: 'around', rad: 3, dmg: 3 }) } },
-  { id: 'flint', name: 'Flint', role: 'Bottom', hp: 13, atk: 4, rng: 3, init: 3, deploy: 'markFoe', ab: {
-    q: A('Headshot', 'side', { then: 'mid', tg: 'low', dmg: 5 }), w: A('Kickback', 'foeSide', { then: 'edge', tg: 'near', dmg: 5 }),
+  { id: 'flint', name: 'Flint', role: 'Bottom', hp: 16, atk: 4, rng: 3, init: 3, deploy: 'markFoe', ab: {
+    q: A('Headshot', 'side', { then: 'mid', tg: 'low', dmg: 6 }), w: A('Kickback', 'foeSide', { then: 'edge', tg: 'near', dmg: 5 }),
     e: A('Quickdraw', 'hill', { tg: 'near', n: 2, dmg: 3 }), r: A('Deadeye', ['side', 'noFoeAdj'], { tg: 'low', r: 4, n: 2, dmg: 6 }) } },
   { id: 'oriel', name: 'Oriel', role: 'Support', hp: 14, atk: 2, rng: 2, init: 2, deploy: 'blessAround', ab: {
     q: A('Mend', 'front', { then: 'mid', tg: 'allyLow', r: 2, heal: 4 }), w: A('Rescue', 'noFoeAdj', { tg: 'allyLow', r: 3, shield: 4, fetch: 1, cleanse: 1 }),

@@ -17,6 +17,19 @@ Open `index.html` in a browser (it loads the champion art from `../../game/art/`
 "Tutorial" for the beginner lessons, "Career" for the league mode, "New: play vs AI" (you are Blue or Red at random) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
 
+## What version 21 changes (2026-12-23: balance, measured on 600 AI-vs-AI matches)
+
+| Change | Before → after | Win rate before → after (600 matches, seeds 1 / 2001 / 4001) |
+|---|---|---|
+| Anchor | 20 → 23 HP, Shield Bash 3 → 4 damage | 39 % → 48 % |
+| Flint | 13 → 16 HP, Headshot 5 → 6 damage | 42 % → 45 % |
+| Forest Cloak | +2 → +1 damage (shield 2 kept) | 64 % → 55 % |
+| Hunter's Boots | + 1 damage | 42 % → 48 % |
+
+- Blue wins 52.3 % (was 55.3 %); comebacks after stage 2: 38–39 %; deaths per match about 6.
+- Still outside noise: **Bulwark 66 %** (59 % in the previous 600: a real outlier now), Stoneskin 60 %. Single-run
+  outliers to watch: Viper 59 %, Ash 59 %, Gale 41 %, Talon 41 %, Rime 40 %.
+
 ## What version 20 changes (2026-12-23)
 
 - **Bans can repeat a role.** The old rule (at most one ban per role) is gone: any champion can be banned, several

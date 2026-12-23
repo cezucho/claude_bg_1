@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v21 BALANCE — 2026-12-23.** Done (D-116): Anchor, Flint, Forest Cloak, Boots tuned; 600-match check. Open: Bulwark 66 %, Stoneskin 60 %.
+
 **PLACEMENT PROTOTYPE v20 — 2026-12-23.** Done (D-115): bans may repeat a role, phone draft card Pick/Ban button (close keeps the choice), cancel lines name the lost condition.
 
 **PLACEMENT PROTOTYPE v19 — 2026-12-23.** Done (D-114): 2D board flips for Red, bent plan arrows with letters at 1/3, cancelled-ability close-ups + caster lines. Next: owner feedback.
