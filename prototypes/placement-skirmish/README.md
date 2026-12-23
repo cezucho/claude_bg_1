@@ -23,6 +23,15 @@ AI-vs-AI matches without the screen and returns the statistics.
   from one role too. Each role has 6 champions, so even 4 bans in one role leave one for each team. Measured:
   `simulate(40, 1)` moves from Blue 53 % to 58 % and the average margin from 37 to 45, because the AI now bans
   differently; 40 matches is within noise for the side split.
+- **Balance check after the change (AI vs AI, hard vs hard).** 600 matches with free bans (seeds 1, 2001, 4001) against
+  400 with the old rule (seeds 1, 2001):
+  - Blue wins 55.3 % (95 % range 51–59) against 51.0 % before. The first 200 gave 59 %, the next two 53 % and 54 %.
+    A small Blue edge is possible; it needs more matches before changing anything.
+  - Same-role double bans happen in 76 % of matches. Bans spread evenly (top champion banned in 17 % of drafts).
+  - Champions clearly below 50 % in both rule sets: Anchor (39 %, 39 %) and Flint (42 %, 29 %). Above in the new
+    set only: Bulwark 59 %. The rest sit within noise (about ±7 points at 200 games).
+  - Items: Shadow Cowl's partner Forest Cloak wins 64 % / 62 % (strong in both), Boots 42 % / 37 % (weak in both).
+  - Stage structure unchanged: about 1.8 / 2.7 / 3 battles per stage, comebacks from behind after stage 2: 40–43 %.
 - **Phone draft fixed.** The first tap on a champion opens its card, which now has a **Pick / Ban** button. Closing
   the card (× or swipe) keeps the choice, so tapping the same champion again picks it. Before, closing the card
   cleared the choice and the next tap only opened the card again, so a champion behind the card could not be picked.
