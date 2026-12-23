@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**3D STYLE v2 — 2026-12-23.** Owner: more cinematic and polished (particles, light, textures, plants, living scene, LoL/fighting-game effects). Done (D-111): demo v2 with canvas textures, instanced grass, island + waterfall, ambient life, bloom, ability VFX; v1 kept. Artifact updated.
+
 **3D STYLE — 2026-12-23.** Owner: 3D figurines instead of 2D chibi (animation without an artist, cinematic camera); new champions from scratch with LoL-like variety. Done (D-110): `design/art/3d-style-guide.md` (body plans A–D decide cost) + `prototypes/3d-style-demo/` (Three.js: board, Rivet robot, Ozz floating eye, Airborne orbit shot). Next if approved: plan-C test (image-to-3D + shared rig) and a Godot pilot with phone FPS.
 
 **PLACEMENT PROTOTYPE v16 TUTORIAL — 2026-12-22.** Owner: build the full tutorial. Done (D-109): `tutorial.js`, 3 lessons (conditions / chain / speed) with goal check, explanations, Hint, Show me (exhaustive solver), casters as coaches; guided first match vs easy; welcome offer at first visit. Artifact updated.
