@@ -17,6 +17,14 @@ Open `index.html` in a browser (it loads the champion art from `../../game/art/`
 "Tutorial" for the beginner lessons, "Career" for the league mode, "New: play vs AI" (you are Blue or Red at random) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
 
+## What version 24 changes (2026-12-23: Viper, 600 matches)
+
+- Viper's Backstab 6 → 5 damage: Viper 58 % → 57 %, barely moved (two damage cuts together: 59 % → 57 %). Its edge
+  is likely its speed (initiative 5) and dashes that reach the weakest enemy, not the damage numbers.
+- Blue wins 51.0 %. Champions 43–57 %, standard deviation 3.8 against 3.6 from noise alone (same as v23). Just
+  outside noise: Oriel 57 %, Viper 57 %, Seer 43 %; Oriel and Seer for the first time. No item outside noise.
+- Comebacks after stage 2: 40–42 %.
+
 ## What version 23 changes (2026-12-23: third balance pass, 600 matches)
 
 | Change | Win rate v22 → v23 |
