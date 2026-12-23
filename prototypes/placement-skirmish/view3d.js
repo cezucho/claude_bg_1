@@ -53,6 +53,7 @@ css.textContent = `
 .p3.s { font-size: 15px; } .p3.big { font-size: 28px; }
 .bn3 { transform: translate(-50%, -100%); white-space: nowrap; font: 400 15px var(--display); color: #ffe07a; background: #0b0f16e6; border: 2px solid #ffe07a; border-radius: 9px; padding: 1px 9px; }
 .bn3.st { color: #ffb3d1; border-color: #ff7aa8; background: #2a0f1ce8; }
+.bn3.x { font-size: 17px; color: #fff; background: #3a0a10ee; border-color: #ff4a5a; box-shadow: 0 0 16px #ff4a5a99; } .big3.x { color: #ff8a8a; text-shadow: 0 3px 0 #000, 0 0 18px #ff2a3a; }
 .bn3.R { font-size: 18px; border-color: #ff9a3c; color: #ffd27a; box-shadow: 0 0 14px #ff9a3c88; }
 .big3 { position: absolute; left: 50% !important; top: 42% !important; transform: translate(-50%, -50%) !important; text-align: center; font: 400 34px var(--display); color: #ffe07a; text-shadow: 0 3px 0 #000, 0 0 18px #ff9a3c; white-space: nowrap; }
 .big3 small { display: block; font: 800 13px Nunito; color: #fff; text-shadow: 0 1px 2px #000; letter-spacing: .1em; }
@@ -411,7 +412,7 @@ V.label = label;
 V.dropLabel = key => { const L = LAB.get(key); if (L) { L.el.remove(); LAB.delete(key); } };
 const pops = [];
 V.pop = (at, text, color = '#fff', cls = '', life = 1.2) => { const el = document.createElement('div'); el.className = 'p3 ' + cls; el.textContent = text; el.style.color = color; labels.appendChild(el); pops.push({ el, at: at.clone(), t: 0, life, big: cls === 'big' }); };
-V.bigBanner = (html, dur = 1.1) => { const el = document.createElement('div'); el.className = 'big3'; el.innerHTML = html; labels.appendChild(el);
+V.bigBanner = (html, dur = 1.1, cls = '') => { const el = document.createElement('div'); el.className = 'big3 ' + cls; el.innerHTML = html; labels.appendChild(el);
   el.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(1.6)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .15 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: dur * 1000 / V.speed(), easing: 'ease-out' }).onfinish = () => el.remove(); };
 const tmpV = TH ? new V3() : null;
 function placeLabels(dtR) {
@@ -523,12 +524,12 @@ function drawArrows(ctx) {
     const team = G.units[e.actor].team, help = new Set(e.heals.map(x => x.id)), ids = [...new Set([...e.hits.map(x => x.id), ...help])].filter(id => id !== e.actor);
     for (const id of ids) { const t = posOf(id); if (!t) continue; const col = help.has(id) ? 0x8ef0a0 : team === 'A' ? 0x5ab4ff : 0xff7a59;
       const p0 = hp(a).setY(V.topOf(a) + .12), p1 = hp(t).setY(V.topOf(t) + .12), dir = p1.clone().sub(p0), L = dir.length(); dir.normalize();
-      const s = p0.clone().addScaledVector(dir, .5), en = p1.clone().addScaledVector(dir, -.55), mid = s.clone().lerp(en, .5).add(new V3(0, .35 + L * .12, 0));
+      const s = p0.clone().addScaledVector(dir, .5), en = p1.clone().addScaledVector(dir, -.55), mid = s.clone().lerp(en, .5).add(new V3(0, .35 + L * .12, 0)).addScaledVector(new V3(-dir.z, 0, dir.x), .32);   // bent to its right: two champions aiming at each other get two arcs
       const curve = new TH.QuadraticBezierCurve3(s, mid, en);
       const m = new TH.Mesh(new TH.TubeGeometry(curve, 20, .035, 6), new TH.MeshBasicMaterial({ color: hdr(col, 1.3), transparent: true, opacity: .9, depthWrite: false }));
       const tip = new TH.Mesh(new TH.ConeGeometry(.1, .24, 8), m.material); tip.position.copy(en); tip.quaternion.setFromUnitVectors(new V3(0, 1, 0), curve.getTangent(1)); m.add(tip); tip.position.sub(m.position);
       m.renderOrder = 7; scene.add(m); arrows.push(m);
-      if (KS.includes(e.k)) label('ar' + n++, 'a3', e.k.toUpperCase(), curve.getPoint(.45)).el.style.borderColor = '#' + new TH.Color(col).getHexString(); } }
+      if (KS.includes(e.k)) label('ar' + n++, 'a3', e.k.toUpperCase(), curve.getPoint(.3)).el.style.borderColor = '#' + new TH.Color(col).getHexString(); } }
 }
 
 // ───────── camera ─────────

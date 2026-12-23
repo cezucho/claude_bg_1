@@ -1,6 +1,6 @@
 # Placement Skirmish (prototype)
 
-> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–13 on 2026-12-20, versions 14–16 (career, finals, tutorial) on 2026-12-22, versions 17–18 (a 3D view, owner's notes on it) on 2026-12-23. A separate, much simpler take on the game; the main game
+> **Status: in progress** — first playable 2026-12-17, versions 3 and 4 on 2026-12-19, versions 5–13 on 2026-12-20, versions 14–16 (career, finals, tutorial) on 2026-12-22, versions 17–19 (a 3D view, owner's notes on it) on 2026-12-23. A separate, much simpler take on the game; the main game
 > (`game/`) is untouched.
 
 ## Hypothesis
@@ -16,6 +16,23 @@ much easier to learn and every decision is a visible, deliberate one.
 Open `index.html` in a browser (it loads the champion art from `../../game/art/`). No server, no install. The **2D / 3D** switch next to the title picks the board view.
 "Tutorial" for the beginner lessons, "Career" for the league mode, "New: play vs AI" (you are Blue or Red at random) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
+
+## What version 19 changes (2026-12-23: more of the owner's notes)
+
+- **The 2D board turns round when you play Red**, so your side is always at the bottom (the map previews in the
+  draft too). In 3D the camera already starts behind your side.
+- **Plan arrows no longer sit on top of each other.** Each arrow bends a little to its right, so two champions aiming
+  at each other get two separate arcs, and the letter sits a third of the way along, next to the champion that fires
+  it (2D and 3D).
+- **A cancelled ability gets its moment.** When a champion meant to fire an ability as the battle started (it was lit
+  and had a target) but never does, the replay says why, at the event that stopped it: stunned, knocked up, silenced,
+  driven berserk, blinded, knocked out, moved off its spot, or the board changed and its condition no longer holds.
+  - 2D: a red dashed ring and "✖ R Execute" on that champion, and the replay holds a moment longer.
+  - 3D: the camera closes in on that champion with "✖ Execute — won't fire: …" across the screen (with the
+    cinematic on; on fast speed a label only).
+  - Casters say it first ("No ultimate! … the R Execute won't fire!"), with a one-time explanation of why speed and
+    placement matter; on the champion's own turn Marlow adds that the ability never comes out.
+  - Only the replay is annotated: the rules and the results are unchanged (`simulate()` gives the same numbers).
 
 ## What version 18 changes (2026-12-23: the owner's notes after playing v17)
 

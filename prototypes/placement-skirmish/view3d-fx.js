@@ -106,7 +106,7 @@ const KS3 = ['q', 'w', 'e', 'r'];
 V.abortPlay = () => { tok++; V.playing = false; V.focus = null; V.clearTweens(); V.slow = 1; V.speedLines = 0; V.setCine && V.setCine(null, .2); V.dropLabel('bn'); };
 V.play = async e => {
   const my = ++tok; V.playing = true;
-  try { await playEvent(e, my); }
+  try { await playEvent(e, my); if (e.cancels && my === tok) await cancelShot(e, my); }
   catch (err) { console.error('3D playback', err); }
   finally { if (my === tok) { finalize(e); V.playing = false; } }
 };
@@ -193,6 +193,23 @@ async function playEvent(e, my) {
   else if (e.ic) banner(e, f, 'st', `${e.ic} ${e.name}`);
   if (a) await ability(e, c, f, a, pal, live); else await basic(e, c, f, live);
   release(f);
+}
+
+// v19: this event stopped an ability someone had lit (stun, knock-up, silence, a move, a knock-out...): the camera
+// closes in on that champion and the cancelled letter is crossed out, so a lost R is never missed
+const WHY = { stun: 'stunned', air: 'knocked up', silence: 'silenced', berserk: 'driven berserk', blind: 'blinded', dead: 'knocked out', moved: 'moved off its spot', shift: 'its condition is gone' };
+async function cancelShot(e, my) {
+  const list = [...e.cancels].sort((x, y) => (y.k === 'r') - (x.k === 'r')).slice(0, 2), cine = V.useCine();
+  for (const x of list) { if (my !== tok) return; const u = G.units[x.id], f = FIGS().get(x.id); if (!u || !f) continue;
+    const a = u.def.ab[x.k], p = f.root.position.clone(), big = x.k === 'r' || cine;
+    V.focus = p.clone(); f.flash(0xff4a5a, .35);
+    V.label('bx' + x.id, 'bn3 x', `✖ ${x.k.toUpperCase()} · ${V.esc(a.name)}`, () => f.headTop().add(new V3(0, .32, 0)));
+    if (big) V.bigBanner(`<small>${V.esc(u.def.name)}'s ${x.k.toUpperCase()}</small>✖ ${V.esc(a.name)}<small>won't fire: ${WHY[x.why] || x.why}</small>`, cine ? 1.25 : .8, 'x');
+    if (cine) { const dir = V.curPose.pos.clone().sub(p).setY(0).normalize(), sd = new V3(dir.z, 0, -dir.x); let tt = 0;
+      V.setCine(dt => { tt += dt; return { pos: p.clone().addScaledVector(dir, 3).addScaledVector(sd, .9 + tt * .4).add(new V3(0, 1.6, 0)), look: p.clone().add(new V3(0, .5, 0)) }; }, .35); }
+    sprite(V.TEX.glow, f.chestW(), 0xff3a4a, 1.6, .3, 1.4, .4); burst(f.headTop(), [0xff4a5a, 0xffffff], 14, 1.6, { g: 0, s: .06 });
+    await wait(cine ? 1.25 : big ? .8 : .5); if (cine) V.endCine(); V.dropLabel('bx' + x.id); }
+  if (cine) await wait(.3);
 }
 
 // the start of a battle: a banner, then hazards and blessings tick

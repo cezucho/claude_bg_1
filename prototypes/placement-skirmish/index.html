@@ -602,6 +602,14 @@ function battle(st, record) {
       if (!u.dead) for (const i of activeItems(u)) if (i.fx.startShield) { u.shield += i.fx.startShield; E.heals.push({ id: u.id, s: i.fx.startShield }); } }
     if (record) { E.snap = snap(); ev.push(E); }
     const decl = new Map(live().map(c => [c.id, c.stunned || c.air || c.silence || c.berserk ? null : ready(c)]));   // what each champion means to fire, decided as the battle starts
+    // v19: an ability a champion meant to fire (decl) that never fires: the event that stopped it is marked (E.cancels), and the champion's own turn too (E.lost)
+    const bStart = ev.length;
+    const cancelAt = (c, why) => { const dk = decl.get(c.id); if (!record || !dk || dk === 'b') return null;
+      const touched = x => x.actor !== c.id && ((x.st || []).some(s => s.id === c.id && s.k === why) || why === 'dead' && x.hits.some(h => h.id === c.id) || why === 'moved' && x.moves.some(m => m.id === c.id));
+      let i = ev.length - 1; for (; i >= bStart; i--) if (touched(ev[i])) break;
+      if (i < bStart && why === 'broken') for (i = ev.length - 1; i > bStart; i--) if (ev[i].moves.length || ev[i].text.some(t => / falls$/.test(t))) break;
+      if (i < bStart) return null; const x = ev[i]; (x.cancels || (x.cancels = [])).push({ id: c.id, k: dk, why: why === 'broken' ? (x.moves.some(m => m.id === c.id) ? 'moved' : 'shift') : why });
+      return { k: dk, why, by: x.actor }; };
     const tie = (nb % 2 === 0) === !!CFG.tieFirst ? st.first : other(st.first);   // initiative ties alternate; the team that placed first wins them in battle 1 (placing last is the edge with a good AI)
     const actors = [...live().map(u => ({ u, init: (CFG.speeds && decl.get(u.id) ? u.def.ab[decl.get(u.id)].spd : u.def.init) + (u.st.init || 0) - u.chill + (st.rule === 'ambush' && terrain.get(K(u.pos)) === 'forest' ? 2 : 0) })), ...O.filter(o => o.hp > 0 && OBJ[o.kind].init != null).map(o => ({ o, init: OBJ[o.kind].init }))];
     actors.sort((x, y) => y.init - x.init || (x.u && y.u ? (x.u.team === tie ? 0 : 1) - (y.u.team === tie ? 0 : 1) || x.u.id - y.u.id : x.u ? -1 : 1));
@@ -611,15 +619,15 @@ function battle(st, record) {
         if (!near.length) continue; E = { obj: O.indexOf(o), k: 'obj', name: D.name, hits: [], heals: [], moves: [], objHits: [], text: [] };
         for (const u of (o.team ? near.slice(0, 1) : near)) hurt(u, D.dmg, null);
         if (record) { E.snap = snap(); ev.push(E); } continue; }
-      const c = ac.u; if (c.dead || c.dummy) continue;   // tutorial dummies never act
+      const c = ac.u; if (c.dead) cancelAt(c, 'dead'); if (c.dead || c.dummy) continue;   // tutorial dummies never act
       E = { actor: c.id, team: c.team, k: 'b', name: 'attack', hits: [], heals: [], moves: [], objHits: [], text: [] };
-      if (c.stunned || c.air) { const k0 = c.air ? 'air' : 'stun'; c.stunned = c.air = false; E.k = 'skip'; E.ic = STAT[k0].ic; E.st = [{ id: c.id, k: k0 }]; E.name = k0 === 'air' ? 'airborne: loses its action and lands' : 'stunned: loses its action'; used.s_lost = (used.s_lost || 0) + 1; E.text.push(`${c.def.name} is ${E.name}`); if (record) { E.snap = snap(); ev.push(E); } continue; }
-      const mad = c.berserk, mute = c.silence; c.berserk = c.silence = false;
+      if (c.stunned || c.air) { const k0 = c.air ? 'air' : 'stun'; c.stunned = c.air = false; E.lost = cancelAt(c, k0); E.k = 'skip'; E.ic = STAT[k0].ic; E.st = [{ id: c.id, k: k0 }]; E.name = k0 === 'air' ? 'airborne: loses its action and lands' : 'stunned: loses its action'; used.s_lost = (used.s_lost || 0) + 1; E.text.push(`${c.def.name} is ${E.name}`); if (record) { E.snap = snap(); ev.push(E); } continue; }
+      const mad = c.berserk, mute = c.silence; c.berserk = c.silence = false; if (mad || mute) E.lost = cancelAt(c, mad ? 'berserk' : 'silence');
       const it = activeItems(c), dk = decl.get(c.id); let k = CFG.speeds || mad || mute ? null : ready(c);
       if (mad || mute) { used.s_lost = (used.s_lost || 0) + 1; E.ic = STAT[mad ? 'berserk' : 'silence'].ic; E.text.push(`${c.def.name} is ${mad ? 'berserk: attacks the nearest champion' : 'silenced: basic attack only'}`); }
-      const blindMiss = a => { if (!c.blind) return false; c.blind = false; E.k = 'miss'; E.ic = STAT.blind.ic; E.st = [{ id: c.id, k: 'blind' }]; E.name = `blinded: ${a} misses`; used.s_lost = (used.s_lost || 0) + 1; E.text.push(`${c.def.name} is blinded: ${a} misses`); return true; };
+      const blindMiss = a => { if (!c.blind) return false; c.blind = false; E.k = 'miss'; E.ic = STAT.blind.ic; E.st = [{ id: c.id, k: 'blind' }]; E.name = `blinded: ${a} misses`; if (decl.get(c.id) && a !== 'its attack') E.lost = cancelAt(c, 'blind'); used.s_lost = (used.s_lost || 0) + 1; E.text.push(`${c.def.name} is blinded: ${a} misses`); return true; };
       if (CFG.speeds && dk && !mad && !mute) { if (litKeys(c, W, ks).includes(dk) && !usedAb.has(c.id + dk) && targets(c, c.def.ab[dk])) k = dk;
-        else { used.broken++; E.broken = dk; E.text.push(`${dk.toUpperCase()} ${c.def.name}'s ${c.def.ab[dk].name} is broken`); } }   // its geometry was broken before its turn: a basic attack instead
+        else { used.broken++; E.broken = dk; E.lost = cancelAt(c, 'moved') || cancelAt(c, 'broken'); E.text.push(`${dk.toUpperCase()} ${c.def.name}'s ${c.def.ab[dk].name} is broken`); } }   // its geometry was broken before its turn: a basic attack instead
       const helps = k && ['allyLow', 'allies'].includes(c.def.ab[k].tg);
       if (k && (helps || !blindMiss(c.def.ab[k].name))) { usedAb.add(c.id + k); cast(c, c.def.ab[k], it); }
       else if (k) { /* blinded: the ability missed, not spent */ }
@@ -829,7 +837,7 @@ function stepAnim() {
   logLine(e.team || 's', `${who}: ${KS.includes(e.k) ? `<b>${e.k.toUpperCase()} ${e.name}</b>` : e.name}${e.hits.length ? ' → ' + e.hits.map(x => `${G.units[x.id].def.name} −${x.d}`).join(', ') : ''}${e.objHits.length ? ` (${e.objHits.map(x => '−' + x.d).join(', ')})` : ''}${e.heals.length ? ' · ' + e.heals.map(x => `${G.units[x.id].def.name} ${x.g ? '+' + x.g : 'shield ' + x.s}`).join(', ') : ''}${e.text.length ? ' · ' + e.text.join(' · ') : ''}`);
   castEvent(e); render();
   if (window.V3D && V3D.on) { const tok = UI.anim; V3D.play(e).then(() => { if (UI.anim === tok) UI.timer = setTimeout(stepAnim, (e.k === 'idle' ? 60 : 160) * PACE[UI.speed]); }); return; }   // 3D: the next event waits for the animation
-  UI.timer = setTimeout(stepAnim, (e.k === 'idle' ? 250 : KS.includes(e.k) ? 1000 : 700) * PACE[UI.speed]);
+  UI.timer = setTimeout(stepAnim, ((e.k === 'idle' ? 250 : KS.includes(e.k) ? 1000 : 700) + (e.cancels ? (e.cancels.some(x => x.k === 'r') ? 1300 : 800) : 0)) * PACE[UI.speed]);   // a cancelled ability: held a moment longer
 }
 function endBattle() {
   const res = G.res; for (const r of res.units) { const u = G.units[r.id]; u.hp = r.hp; u.dead = r.dead; u.pos = r.dead ? null : r.pos; }
@@ -964,6 +972,14 @@ function castEvent(e) {
     if (s) k.unshift([`${ctn(s[1] === TEAMN.A ? 'A' : 'B')} slay the <b>${esc(s[2])}</b>!`, 'key']);
     if (o) k.unshift([`The ${ctn(o[1] === TEAMN.A ? 'A' : 'B')} <b>${esc(o[2])}</b> falls!`, 'key']); }
   for (const s of e.st || []) if (STAT[s.k] && !CAST.seen.has(s.k)) { CAST.seen.add(s.k); m.unshift([`${STAT[s.k].ic} <b>${STAT[s.k].name}</b> — ${esc(STAT[s.k].t)}.`, 'key']); break; }   // first sight of each status: the implicit tutorial
+  // v19: this event stops an ability someone had lit: said first, by name, with the reason
+  const CX = { stun: 'stunned', air: 'knocked into the air', silence: 'silenced', berserk: 'driven berserk', blind: 'blinded', dead: 'taken down', moved: 'moved off its spot', shift: 'left without its condition' };
+  for (const x of (e.cancels || []).slice().sort((a, b) => (a.k === 'r') - (b.k === 'r'))) { const v = U[x.id], ab = `${x.k.toUpperCase()} <b>${esc(v.def.ab[x.k].name)}</b>`;
+    const by = who && who !== v ? `${cnm(who)} ` : '';
+    if (x.why === 'shift') k.unshift([x.k === 'r' ? `No ultimate! The board shifted and ${cnm(v)}'s ${ab} lost its condition — it won't fire!` : `${cnm(v)}'s ${ab} just lost its condition. It won't fire.`, 'key']); else
+    k.unshift([x.k === 'r' ? oneOf([`No ultimate! ${cnm(v)} is ${CX[x.why]} — the ${ab} won't fire!`, `${by ? by + 'shuts it down: ' : ''}${cnm(v)} is ${CX[x.why]} and the ${ab} is gone!`]) : `${cnm(v)} is ${CX[x.why]} — there goes the ${ab}.`, 'key']);
+    if (!CAST.said.has('cancel')) { CAST.said.add('cancel'); m.unshift([x.why === 'shift' ? `The board changed under ${cnm(v)}: the hex that lit its ${x.k.toUpperCase()} no longer counts. Faster champions shape the board first.` : `That's why speed and placement matter: what's lit when you place isn't guaranteed — a faster enemy can stop it first.`, 'key']); } }
+  if (e.lost && who && !(e.cancels || []).length) m.unshift([`So ${cnm(who)}'s ${e.lost.k.toUpperCase()} ${esc(who.def.ab[e.lost.k].name)} never comes out.`, 'full']);
   const best = a => a.find(x => x[1] === 'key') || a[0];
   const kb = best(k), mb = best(m); if (kb) talk('k', ...kb); if (mb) talk('m', ...mb);
 }
@@ -1002,7 +1018,9 @@ function castTip() {
   if (pick) { CAST.said.add(pick[0]); if (pick[0] === 'g1') CAST.said.add('g1'); talk('m', pick[1], pick[2], true); }
 }
 const HEXR = 52, SQ3 = Math.sqrt(3);
-const px = ([q, r]) => [HEXR * SQ3 * (q + r / 2), -HEXR * 1.5 * r];
+// v19: the 2D board turns round when you play Red, so your side is always at the bottom
+const FLIP = () => G && G.humans.length === 1 && G.humans[0] === 'B' ? -1 : 1;
+const px = ([q, r]) => { const f = FLIP(); return [f * HEXR * SQ3 * (q + r / 2), -f * HEXR * 1.5 * r]; };
 const hexPts = (cx, cy, s = 1) => Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 180 * (60 * k - 30); return `${(cx + HEXR * s * Math.cos(a)).toFixed(1)},${(cy + HEXR * s * Math.sin(a)).toFixed(1)}`; }).join(' ');
 function render() {
   if (HEADLESS || !G) return;
@@ -1115,6 +1133,8 @@ function renderBoard() {
       if (from && ev.k !== 'battle') { const [fx, fy] = px(from); svg.appendChild(sv(`<line x1="${fx}" y1="${fy}" x2="${tx}" y2="${ty}" style="stroke:#ffe07a;stroke-width:3.5;opacity:.85;pointer-events:none"></line>`)); }
       svg.appendChild(sv(`<text x="${tx}" y="${ty - HEXR * .2}" text-anchor="middle" style="font:800 24px var(--display);fill:#ff6b6b;paint-order:stroke;stroke:#200;stroke-width:5px;pointer-events:none">−${x.d}</text>`)); }
     for (const x of ev.heals) { const t = ev.snap.units.find(y => y.id === x.id); if (!t || !t.pos) continue; const [tx, ty] = px(t.pos); svg.appendChild(sv(`<text x="${tx}" y="${ty - HEXR * .2}" text-anchor="middle" style="font:800 20px var(--display);fill:#8ef0a0;paint-order:stroke;stroke:#022;stroke-width:5px;pointer-events:none">${x.g ? '+' + x.g : '🛡' + x.s}</text>`)); }
+    for (const x of ev.cancels || []) { const t = ev.snap.units.find(y => y.id === x.id), tp = (t && t.pos) || (G.res && (G.res.units.find(y => y.id === x.id) || {}).diedAt); if (!tp) continue; const [tx, ty] = px(tp), lab = `✖ ${x.k.toUpperCase()} ${G.units[x.id].def.ab[x.k].name}`, w = lab.length * 8.6 + 16, vb0 = svg.viewBox.baseVal, ly0 = ty - HEXR * 1.28 < vb0.y + 2 ? ty + HEXR * .9 : ty - HEXR * 1.28;   // v19: the ability this stopped
+      svg.appendChild(sv(`<g style="pointer-events:none"><circle cx="${tx}" cy="${ty}" r="${HEXR * .78}" fill="none" stroke="#ff4a5a" stroke-width="4" stroke-dasharray="8 5"></circle><rect x="${tx - w / 2}" y="${ly0}" width="${w}" height="24" rx="8" fill="#3a0a10f0" stroke="#ff4a5a" stroke-width="2"></rect><text x="${tx}" y="${ly0 + 17}" text-anchor="middle" style="font:400 15px var(--display);fill:#fff">${esc(lab)}</text></g>`)); }
     for (const x of ev.st || []) { const t = ev.snap.units.find(y => y.id === x.id); if (!t || !t.pos) continue; const [tx, ty] = px(t.pos), lab = x.k === 'clean' ? '✨ CLEANSED' : `${STAT[x.k].ic} ${STAT[x.k].short}`;
       svg.appendChild(sv(`<text x="${tx}" y="${ty + HEXR * .3}" text-anchor="middle" style="font:400 19px var(--display);fill:#ffb3d1;paint-order:stroke;stroke:#2a0010;stroke-width:5px;pointer-events:none">${lab}</text>`)); }
     const vbx = svg.viewBox.baseVal, clampX = (x, half) => Math.max(vbx.x + half + 4, Math.min(vbx.x + vbx.width - half - 4, x));
@@ -1131,8 +1151,10 @@ function renderBoard() {
       const team = G.units[e.actor].team, help = new Set(e.heals.map(x => x.id)), ids = [...new Set([...e.hits.map(x => x.id), ...help])].filter(id => id !== e.actor);
       for (const id of ids) { const t = posOf(id); if (!t) continue; const [x1, y1] = px(a), [x2, y2] = px(t), L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L;
         const sx = x1 + ux * HEXR * .55, sy = y1 + uy * HEXR * .55, ex = x2 - ux * HEXR * .62, ey = y2 - uy * HEXR * .62, col = help.has(id) ? '#8ef0a0' : team === 'A' ? '#5ab4ff' : '#ff7a59';
-        svg.appendChild(sv(`<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" style="stroke:${col};stroke-width:3.5;stroke-dasharray:7 5;opacity:.85;pointer-events:none" marker-end="url(#ar${help.has(id) ? 'G' : team})"></line>`));
-        if (KS.includes(e.k)) svg.appendChild(sv(`<g style="pointer-events:none"><circle cx="${sx + (ex - sx) * .45}" cy="${sy + (ey - sy) * .45}" r="11" fill="#0b0f16" stroke="${col}" stroke-width="2"></circle><text x="${sx + (ex - sx) * .45}" y="${sy + (ey - sy) * .45 + 5}" text-anchor="middle" style="font:400 14px var(--display);fill:#ffe07a">${e.k.toUpperCase()}</text></g>`)); } } }
+        // v19: a gentle bend to the arrow's right, so two champions aiming at each other get two arrows; the letter sits a third of the way, by the attacker
+        const bx = (sx + ex) / 2 - uy * HEXR * .35, by = (sy + ey) / 2 + ux * HEXR * .35, at = t => [(1 - t) * (1 - t) * sx + 2 * t * (1 - t) * bx + t * t * ex, (1 - t) * (1 - t) * sy + 2 * t * (1 - t) * by + t * t * ey], [lx, ly] = at(.3);
+        svg.appendChild(sv(`<path d="M${sx} ${sy} Q${bx} ${by} ${ex} ${ey}" style="fill:none;stroke:${col};stroke-width:3.5;stroke-dasharray:7 5;opacity:.85;pointer-events:none" marker-end="url(#ar${help.has(id) ? 'G' : team})"></path>`));
+        if (KS.includes(e.k)) svg.appendChild(sv(`<g style="pointer-events:none"><circle cx="${lx}" cy="${ly}" r="11" fill="#0b0f16" stroke="${col}" stroke-width="2"></circle><text x="${lx}" y="${ly + 5}" text-anchor="middle" style="font:400 14px var(--display);fill:#ffe07a">${e.k.toUpperCase()}</text></g>`)); } } }
   svg.appendChild(sv(`<defs>${[['A', '#5ab4ff'], ['B', '#ff7a59'], ['G', '#8ef0a0']].map(([k, c]) => `<marker id="ar${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="${c}"></path></marker>`).join('')}</defs>`));
   if (window.BOARD_EXTRA) window.BOARD_EXTRA(svg, sv);   // tutorial.js: hint rings
   svg.appendChild(sv(`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c49bff"></path></marker></defs>`));
