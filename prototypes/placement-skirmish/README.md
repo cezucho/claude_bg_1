@@ -17,6 +17,16 @@ Open `index.html` in a browser (it loads the champion art from `../../game/art/`
 "Tutorial" for the beginner lessons, "Career" for the league mode, "New: play vs AI" (you are Blue or Red at random) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
 
+## What version 26 changes (2026-12-24: colour code for numbers and words)
+
+- Every number and word that appears on the board during a battle (damage, heals, shields, statuses, MISS,
+  KNOCKED OUT, cancelled abilities, the forecast numbers on tokens, the banner over the acting champion) carries
+  two signals:
+  - **the plate** (border and background) is the team it happens to: blue plate for Blue, orange-red plate for Red;
+  - **the text colour** is good or bad for that team: green for heals, shields and cleanse, red for damage,
+    statuses and lost abilities. Ability names stay gold on the acting team's plate.
+- Same code in 2D and 3D, explained in Rules.
+
 ## What version 25 changes (2026-12-24: small figures, the ones in action grow)
 
 - Champions are drawn at 72 % of their old size, in 2D and 3D, so letters, icons and terrain between them are easier

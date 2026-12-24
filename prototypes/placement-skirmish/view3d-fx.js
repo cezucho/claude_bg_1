@@ -82,7 +82,7 @@ V.summon = f => { const p = f.root.position.clone(), c = f.team === 'A' ? 0x6ab4
 async function ko(f) {
   const c = f.chestW(); f.dying = true; f.lockFace = true;
   sprite(V.TEX.star, c, 0xff4a3a, 2.6, .3, 2.2, .4); streaks(c, 0xff6a4a, 10, .6, 5, .35); burst(c, [0xff4a3a, 0xffb03a, 0xffffff], 36, 4, { g: 6 });
-  V.pop(c.clone().add(new V3(0, .5, 0)), 'KNOCKED OUT', '#ff6a5a', 'big', 1.3);
+  V.pop(c.clone().add(new V3(0, .5, 0)), 'KNOCKED OUT', 'bad', 'big', 1.3, f.team);
   await tween(.38, k => f.act.lean = -Math.PI / 2 * ease.back(Math.min(1, k * 1.05)) * .95);
   V.shake(.06); smoke(f.root.position.clone().add(new V3(0, .1, 0)), 12, 0x6a6470, { sp: 1.2, rise: .4, s: .18, s2: .5, life: 1 });
   const sp = f.root.position.clone().add(new V3(0, .3, 0)); V.FX.spawn({ p: sp, v: new V3(0, 1.3, 0), c: 0x9fd8ff, s: .45, s2: .18, life: 1.1 });
@@ -130,7 +130,7 @@ function objHp(i, hp) { const f = V.OBJF[i], o = G.objs[i]; if (!f || !o) return
   else V.dropLabel('o' + i); }
 const su = (e, id) => e.snap.units.find(x => x.id === id);
 const figPos = id => { const f = FIGS().get(id); return f ? f.root.position.clone() : null; };
-function banner(e, f, cls, text) { const L = V.label('bn', 'bn3 ' + cls, V.esc(text), () => f.headTop().add(new V3(0, .32, 0))); L.keep = true; }
+function banner(e, f, cls, text) { const L = V.label('bn', 'bn3 t' + f.team + ' ' + cls, V.esc(text), () => f.headTop().add(new V3(0, .32, 0))); L.keep = true; }
 const palOf = (a, f) => a && (a.ignite || a.burn) ? EL.fire : a && a.chill ? EL.ice : a && a.poison ? EL.poison : a && (a.berserk || a.silence) ? EL.shadow : a && a.blind ? EL.light : f.el;
 // the shown state of one champion jumps to the snapshot as its hit lands
 function landHit(e, id, pal, o = {}) {
@@ -138,7 +138,7 @@ function landHit(e, id, pal, o = {}) {
   const dmg = e.hits.filter(x => x.id === id).reduce((a, x) => a + x.d, 0);
   const prev = V.disp.get(id) || {}, d = { ...prev, hp: s.hp, shield: s.shield || 0, st: V.stOf(s), dead: s.dead, late: !!s.late, maxHp: u0.maxHp }; V.disp.set(id, d); V.refreshUnitLabel(id);
   if (dmg) { const c = tf.chestW(); tf.flash(0xffffff, .22); burst(c, [...pal, 0xffffff], o.big ? 26 : 14, 3, { g: 5, s: .07 }); sprite(V.TEX.star, c, pal[0], 2.2, .2, o.big ? 1.9 : 1.2, .3);
-    V.pop(c.clone().add(new V3(rr(-.15, .15), .45, 0)), '−' + dmg, '#ff6b6b', o.big ? 'big' : '');
+    V.pop(c.clone().add(new V3(rr(-.15, .15), .45, 0)), '−' + dmg, 'bad', o.big ? 'big' : '', 1.2, tf.team);
     if (!tf.dying) tween(.25, k => tf.act.lean = -.35 * Math.sin(Math.PI * k)); }
   for (const x of (e.st || []).filter(x => x.id === id)) statusFx(tf, x.k, x.k === 'clean' ? '✨ CLEANSED' : `${STAT[x.k].ic} ${STAT[x.k].short}`);
   if (s.dead && !prev.dead) return ko(tf);
@@ -146,7 +146,7 @@ function landHit(e, id, pal, o = {}) {
 }
 function statusFx(f, k, text) {
   const c = f.chestW(), p = f.root.position.clone();
-  V.pop(c.clone().add(new V3(0, .05, 0)), text, k === 'clean' ? '#e8fff8' : '#ffb3d1', 's', 1.3);
+  V.pop(c.clone().add(new V3(0, .05, 0)), text, STAT_GOOD.has(k) ? 'good' : 'bad', 's', 1.3, f.team);
   if (k === 'stun') { burst(f.headTop(), [0xffe07a, 0xffffff], 18, 2, { g: 0, s: .06 }); sprite(V.TEX.star, f.headTop(), 0xffe07a, 2, .2, 1, .35); }
   if (k === 'air') { decal(V.TEX.ring, p, 0xffe0b0, 1.6, .4, 2.2, .45); smoke(p.clone().setY(p.y + .05), 10, 0xd8c8a8, { sp: 1.6, rise: .3, s: .15, s2: .5 }); for (let i = 0; i < 2; i++) V.FX.spawn({ p: c.clone(), v: new V3(0, 3, 0), c: 0xffffff, s: .3, s2: .05, life: .4 }); }
   if (k === 'root') { decal(V.TEX.crack, p, 0x7bdc5a, 1.6, .3, 1.6, .6); burst(p.clone().setY(p.y + .1), [0x7bdc5a, 0x3f9a3a], 16, 1.6, { up: 1, g: 3 }); }
@@ -162,9 +162,9 @@ function landHeal(e, id) {
   const tf = FIGS().get(id), s = su(e, id), u0 = G.units.find(u => u.id === id); if (!tf || !s) return;
   const prev = V.disp.get(id) || {}; V.disp.set(id, { ...prev, hp: s.hp, shield: s.shield || 0, st: V.stOf(s), maxHp: u0.maxHp }); V.refreshUnitLabel(id);
   for (const x of e.heals.filter(x => x.id === id)) { const c = tf.chestW();
-    if (x.g) { V.pop(c.clone().add(new V3(0, .45, 0)), '+' + x.g, '#8ef0a0'); for (let i = 0; i < 16; i++) V.FX.spawn({ p: tf.root.position.clone().add(new V3(rr(-.3, .3), rr(0, .3), rr(-.3, .3))), v: new V3(0, rr(.8, 1.6), 0), c: pick([0x8ef0a0, 0xd8ffb0, 0xffffff]), s: .07, s2: .01, life: rr(.6, 1) });
+    if (x.g) { V.pop(c.clone().add(new V3(0, .45, 0)), '+' + x.g, 'good', '', 1.2, tf.team); for (let i = 0; i < 16; i++) V.FX.spawn({ p: tf.root.position.clone().add(new V3(rr(-.3, .3), rr(0, .3), rr(-.3, .3))), v: new V3(0, rr(.8, 1.6), 0), c: pick([0x8ef0a0, 0xd8ffb0, 0xffffff]), s: .07, s2: .01, life: rr(.6, 1) });
       pillar(tf.root.position, 0x8ef0a0, 1.6, .38, .6, 1.2); tf.flash(0x8ef0a0, .4); }
-    if (x.s) { V.pop(c.clone().add(new V3(0, .45, 0)), '🛡 ' + x.s, '#9fd8ff'); const m = new TH.Mesh(new TH.IcosahedronGeometry(.62, 2), new TH.MeshBasicMaterial({ color: V.hdr(0x9fd8ff, 1.6), transparent: true, blending: TH.AdditiveBlending, depthWrite: false, wireframe: true }));
+    if (x.s) { V.pop(c.clone().add(new V3(0, .45, 0)), '🛡 +' + x.s, 'good', '', 1.2, tf.team); const m = new TH.Mesh(new TH.IcosahedronGeometry(.62, 2), new TH.MeshBasicMaterial({ color: V.hdr(0x9fd8ff, 1.6), transparent: true, blending: TH.AdditiveBlending, depthWrite: false, wireframe: true }));
       m.position.copy(tf.root.position).y += .5; scene().add(m); tween(.5, k => { m.scale.setScalar(.6 + .5 * ease.back(Math.min(1, k * 1.6))); m.material.opacity = 1 - k; }).then(() => scene().remove(m)); } }
   for (const x of (e.st || []).filter(x => x.id === id && x.k === 'clean')) statusFx(tf, 'clean', '✨ CLEANSED');
 }
@@ -188,7 +188,7 @@ async function playEvent(e, my) {
     f.act.twist = f.act.headX = 0; await wait(.15); return; }
   const a = KS3.includes(e.k) ? c.def.ab[e.k] : null, pal = palOf(a, f);
   if (e.k === 'miss') { banner(e, f, 'st', `${e.ic || '🙈'} BLINDED · MISS`); const d = V.disp.get(c.id); if (d) { d.st = V.stOf(su(e, c.id)); V.refreshUnitLabel(c.id); }
-    await tween(.3, k => f.act.armRx = -1.6 * Math.sin(Math.PI * k)); V.pop(f.chestW().add(f.fwd().multiplyScalar(.6)), 'MISS', '#c9c9d9'); smoke(f.headTop(), 6, 0x1a1428, { sp: .5, s: .2, s2: .5 }); await wait(.3); return; }
+    await tween(.3, k => f.act.armRx = -1.6 * Math.sin(Math.PI * k)); V.pop(f.chestW().add(f.fwd().multiplyScalar(.6)), 'MISS', 'bad', '', 1.2, f.team); smoke(f.headTop(), 6, 0x1a1428, { sp: .5, s: .2, s2: .5 }); await wait(.3); return; }
   if (a) banner(e, f, e.k === 'r' ? 'R' : '', `${e.k.toUpperCase()} · ${a.name}`);
   else if (e.ic) banner(e, f, 'st', `${e.ic} ${e.name}`);
   if (a) await ability(e, c, f, a, pal, live); else await basic(e, c, f, live);
@@ -203,7 +203,7 @@ async function cancelShot(e, my) {
   for (const x of list) { if (my !== tok) return; const u = G.units[x.id], f = FIGS().get(x.id); if (!u || !f) continue;
     const a = u.def.ab[x.k], p = f.root.position.clone(), big = x.k === 'r' || cine;
     V.focus = p.clone(); f.flash(0xff4a5a, .35);
-    V.label('bx' + x.id, 'bn3 x', `✖ ${x.k.toUpperCase()} · ${V.esc(a.name)}`, () => f.headTop().add(new V3(0, .32, 0)));
+    V.label('bx' + x.id, 'bn3 x t' + u.team, `✖ ${x.k.toUpperCase()} · ${V.esc(a.name)}`, () => f.headTop().add(new V3(0, .32, 0)));
     if (big) V.bigBanner(`<small>${V.esc(u.def.name)}'s ${x.k.toUpperCase()}</small>✖ ${V.esc(a.name)}<small>won't fire: ${x.cond ? 'no longer ' + V.esc(x.cond) : x.cond === '' ? 'no target left' : WHY[x.why] || x.why}</small>`, cine ? 1.25 : .8, 'x');
     if (cine) { const dir = V.curPose.pos.clone().sub(p).setY(0).normalize(), sd = new V3(dir.z, 0, -dir.x); let tt = 0;
       V.setCine(dt => { tt += dt; return { pos: p.clone().addScaledVector(dir, 3).addScaledVector(sd, .9 + tt * .4).add(new V3(0, 1.6, 0)), look: p.clone().add(new V3(0, .5, 0)) }; }, .35); }
@@ -255,7 +255,7 @@ async function basic(e, c, f, live) {
     f.big ? sprite(V.TEX.star, tp, pal[0], 2.2, .3, 1.4, .3) : slashArc(tp.clone().addScaledVector(dir, -.15), dir, pal[0], 1, 1); V.shake(.04);
   } else { await shoot(f, tp, pal, st); }
   if (tf) await Promise.all([landHit(e, tId, pal)].filter(Boolean));
-  if (of) { of.flash(0xffffff); burst(tp, [...pal, 0xffffff], 14, 3); V.pop(tp.clone().add(new V3(0, .5, 0)), '−' + e.objHits[0].d, '#ffd27a'); objHp(oi, e.snap.objs[oi].hp); }
+  if (of) { of.flash(0xffffff); burst(tp, [...pal, 0xffffff], 14, 3); V.pop(tp.clone().add(new V3(0, .5, 0)), '−' + e.objHits[0].d, G.objs[oi] && G.objs[oi].team ? 'bad' : 'info', '', 1.2, G.objs[oi] && G.objs[oi].team || 'N'); objHp(oi, e.snap.objs[oi].hp); }
   await postMoves(e, f);
   await tween(.16, k => { f.act.armRx = lerp(f.act.armRx, 0, k); f.act.twist = lerp(f.act.twist, 0, k); });
   if (!f.moving) V.placeFig(f, f.hex, f.team);

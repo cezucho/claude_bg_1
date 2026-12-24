@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v26 — 2026-12-24.** Done (D-121): board texts on team-coloured plates, text green/red for good/bad.
+
 **PLACEMENT PROTOTYPE v25 — 2026-12-24.** Done (D-120): small figures at 72 %, the ones in the current battle event grow; toggle Figures: focus/big. Awaiting owner's verdict.
 
 **PLACEMENT PROTOTYPE v24 BALANCE — 2026-12-23.** Done (D-119): Viper Backstab 5; Viper 57 %, roster within noise otherwise.

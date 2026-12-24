@@ -51,9 +51,11 @@ css.textContent = `
 .h3 i { font: 800 10px var(--mono); font-style: normal; color: #f1c35a; text-shadow: 0 0 3px #000, 0 0 3px #000; } .h3 .hint { font: 800 11px Nunito; color: #f1c35a; }
 .p3 { transform: translate(-50%, -50%); font: 400 22px var(--display); white-space: nowrap; text-shadow: 0 2px 0 #000, 0 0 10px currentColor; }
 .p3.s { font-size: 15px; } .p3.big { font-size: 28px; }
+.p3.tg { border: 2.5px solid; border-radius: 10px; padding: 0 8px; text-shadow: 0 1px 0 #000; line-height: 1.25; }   /* v26: plate = team, text = good/bad */
 .bn3 { transform: translate(-50%, -100%); white-space: nowrap; font: 400 15px var(--display); color: #ffe07a; background: #0b0f16e6; border: 2px solid #ffe07a; border-radius: 9px; padding: 1px 9px; }
 .bn3.st { color: #ffb3d1; border-color: #ff7aa8; background: #2a0f1ce8; }
 .bn3.x { font-size: 17px; color: #fff; background: #3a0a10ee; border-color: #ff4a5a; box-shadow: 0 0 16px #ff4a5a99; } .big3.x { color: #ff8a8a; text-shadow: 0 3px 0 #000, 0 0 18px #ff2a3a; }
+.bn3.tA { border-color: #4aa8ff; background: #0b2648f2; } .bn3.tB { border-color: #ff8a3d; background: #46180af2; } .bn3.st, .bn3.x { color: #ff5c5c; } .bn3.tA.x { box-shadow: 0 0 16px #4aa8ff99; } .bn3.tB.x { box-shadow: 0 0 16px #ff8a3d99; }   /* v26: plate = team, text = good/bad */
 .bn3.R { font-size: 18px; border-color: #ff9a3c; color: #ffd27a; box-shadow: 0 0 14px #ff9a3c88; }
 .big3 { position: absolute; left: 50% !important; top: 42% !important; transform: translate(-50%, -50%) !important; text-align: center; font: 400 34px var(--display); color: #ffe07a; text-shadow: 0 3px 0 #000, 0 0 18px #ff9a3c; white-space: nowrap; }
 .big3 small { display: block; font: 800 13px Nunito; color: #fff; text-shadow: 0 1px 2px #000; letter-spacing: .1em; }
@@ -411,7 +413,7 @@ function label(key, cls, html, anchor) {
 V.label = label;
 V.dropLabel = key => { const L = LAB.get(key); if (L) { L.el.remove(); LAB.delete(key); } };
 const pops = [];
-V.pop = (at, text, color = '#fff', cls = '', life = 1.2) => { const el = document.createElement('div'); el.className = 'p3 ' + cls; el.textContent = text; el.style.color = color; labels.appendChild(el); pops.push({ el, at: at.clone(), t: 0, life, big: cls === 'big' }); };
+V.pop = (at, text, color = '#fff', cls = '', life = 1.2, team = null) => { const el = document.createElement('div'); el.className = 'p3 ' + cls; el.textContent = text; el.style.color = PC[color] || color; if (team) { const c = TC[team] || TC.N; el.classList.add('tg'); el.style.borderColor = c.line; el.style.background = c.bg; } labels.appendChild(el); pops.push({ el, at: at.clone(), t: 0, life, big: cls === 'big' }); };
 V.bigBanner = (html, dur = 1.1, cls = '') => { const el = document.createElement('div'); el.className = 'big3 ' + cls; el.innerHTML = html; labels.appendChild(el);
   el.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(1.6)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .15 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: dur * 1000 / V.speed(), easing: 'ease-out' }).onfinish = () => el.remove(); };
 const tmpV = TH ? new V3() : null;
