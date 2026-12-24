@@ -17,6 +17,14 @@ Open `index.html` in a browser (it loads the champion art from `../../game/art/`
 "Tutorial" for the beginner lessons, "Career" for the league mode, "New: play vs AI" (you are Blue or Red at random) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
 
+## What version 25 changes (2026-12-24: small figures, the ones in action grow)
+
+- Champions are drawn at 72 % of their old size, in 2D and 3D, so letters, icons and terrain between them are easier
+  to see. During a battle replay the champions in the current event (the one acting, those hit, healed, given a
+  status, moved, or losing an ability) grow to full size; in 3D they grow and shrink smoothly. While placing, the
+  selected champion is full size.
+- The **Figures: focus / big** button (top row) switches back to the old size for comparison; the choice is kept.
+
 ## What version 24 changes (2026-12-23: Viper, 600 matches)
 
 - Viper's Backstab 6 → 5 damage: Viper 58 % → 57 %, barely moved (two damage cuts together: 59 % → 57 %). Its edge

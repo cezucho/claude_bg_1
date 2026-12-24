@@ -105,7 +105,7 @@ let tok = 0;
 const KS3 = ['q', 'w', 'e', 'r'];
 V.abortPlay = () => { tok++; V.playing = false; V.focus = null; V.clearTweens(); V.slow = 1; V.speedLines = 0; V.setCine && V.setCine(null, .2); V.dropLabel('bn'); };
 V.play = async e => {
-  const my = ++tok; V.playing = true;
+  const my = ++tok; V.playing = true; V.focusIds = evIds(e);
   try { await playEvent(e, my); if (e.cancels && my === tok) await cancelShot(e, my); }
   catch (err) { console.error('3D playback', err); }
   finally { if (my === tok) { finalize(e); V.playing = false; } }

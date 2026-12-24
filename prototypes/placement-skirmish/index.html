@@ -152,7 +152,7 @@ svg#board { display: block; width: 100%; height: auto; max-height: calc(100vh - 
   <h1>Augury <small>placement prototype</small></h1>
   <div class="stages" id="stages"></div>
   <div class="nex"><span class="tl A">Blue</span><div class="nbar A"><i id="nA"></i><b id="nAv"></b></div><div class="nbar B"><i id="nB"></i><b id="nBv"></b></div><span class="tl B">Red</span></div>
-  <button id="b-menu" aria-label="Menu">☰</button><div class="tools" id="tools"><button id="b-career">Career</button><button id="b-play">New: play vs AI</button><button id="b-watch">Watch AI vs AI</button><select id="b-level" aria-label="AI level"><option value="easy">AI: easy</option><option value="medium">AI: medium</option><option value="hard">AI: hard</option></select><button id="b-fc" class="on">Forecast: on</button><button id="b-speed">Speed: normal</button><button id="b-cast">Casters: full</button><button id="b-rules">Rules</button></div>
+  <button id="b-menu" aria-label="Menu">☰</button><div class="tools" id="tools"><button id="b-career">Career</button><button id="b-play">New: play vs AI</button><button id="b-watch">Watch AI vs AI</button><select id="b-level" aria-label="AI level"><option value="easy">AI: easy</option><option value="medium">AI: medium</option><option value="hard">AI: hard</option></select><button id="b-fc" class="on">Forecast: on</button><button id="b-speed">Speed: normal</button><button id="b-size" title="Small figures leave room for letters and icons; in battle the champions involved grow to full size">Figures: focus</button><button id="b-cast">Casters: full</button><button id="b-rules">Rules</button></div>
 </header>
 <main>
   <section class="side A" id="side-A"></section>
@@ -657,6 +657,10 @@ const boardWorld = () => world(G.units, G.terrain, G.hexFx);
 let G = null, HEADLESS = false;
 const PACE = { slow: 1.9, normal: 1.3, fast: .45 }, CAST_PACE = { slow: 1.5, normal: 1.15, fast: .6 };   // battle replay delay multipliers (normal was 1 before v12)
 const UI = { sel: null, hover: null, speed: (() => { try { const v = localStorage.getItem('augury-place-speed'); return v in PACE ? v : 'normal'; } catch (e) { return 'normal'; } })(), fc: true, timer: null, anim: null, level: 'medium' };
+try { UI.small = localStorage.getItem('augury-place-size') !== 'big'; } catch (e) { UI.small = true; }
+// v25: who is in the current battle event (acts, is hit, healed, given a status, moved, or loses an ability): drawn full size, the rest small
+const evIds = e => !e ? new Set() : new Set([e.actor, ...e.hits.map(x => x.id), ...e.heals.map(x => x.id), ...(e.st || []).map(x => x.id), ...e.moves.map(x => x.id), ...(e.cancels || []).map(x => x.id)].filter(x => x != null));
+const SMALL = .72;
 try { const l = localStorage.getItem('augury-place-level'); if (['easy', 'medium', 'hard'].includes(l)) UI.level = l; } catch (e) { }
 // What the forecast shows: everything (numbers and every battle) on easy and when watching; on medium and hard only
 // the plan of battle 1 (who uses what on whom, as arrows), so the player still has to judge the consequences.
@@ -1031,12 +1035,13 @@ function render() {
   document.getElementById('stages').innerHTML = G.maps.map((m, i) => `<span class="stg ${i === G.stage && G.phase !== 'draft' ? 'now' : i < G.stage || G.phase === 'over' ? 'done' : ''}" title="${esc(`${m.t} Rule: ${RULES[m.rule].name}: ${RULES[m.rule].t} Stage bonus ${CFG.bonus[i]}.`)}"><span class="sl">Stage </span>${i + 1}<span class="sn"> · ${esc(m.name)}</span><i>${RULES[m.rule].ic}</i><b>${STAGE_K[i].map(k => k.toUpperCase()).join('')}</b>${i === 2 && G.raised ? '<span class="x2"> ×2</span>' : ''}</span>`).join('');
   document.getElementById('b-level').value = UI.level;
   for (const t of ['A', 'B']) { const v = Math.max(0, G.nexus[t]); document.getElementById('n' + t).style.width = `${100 * v / NEXUS}%`; document.getElementById(`n${t}v`).textContent = G.nexus[t]; }
+  document.getElementById('b-size').textContent = `Figures: ${UI.small ? 'focus' : 'big'}`; document.getElementById('b-size').classList.toggle('on', UI.small);
   document.getElementById('b-fc').textContent = `Forecast: ${{ off: 'off', full: 'full', plan: 'plan' }[fcMode()]}`; document.getElementById('b-fc').classList.toggle('on', UI.fc);
   document.getElementById('b-speed').textContent = `Speed: ${UI.speed}`; document.getElementById('b-cast').textContent = `Casters: ${CAST.mode}`; document.getElementById('b-cast').classList.toggle('on', CAST.mode !== 'off'); document.getElementById('casters').classList.toggle('off', CAST.mode === 'off');
   renderSide('A'); renderSide('B'); renderBoard(); renderPrompt(); promptState(); renderLog(); renderOverlay(); fitLand();
   if (window.AFTER_RENDER) window.AFTER_RENDER();   // tutorial.js: the coach
 }
-const badgeSvg = (ics, cx, cy) => { if (!ics.length) return ''; const w = 19, x0 = cx - (ics.length * w) / 2, y = cy + HEXR * .78;
+const badgeSvg = (ics, cx, cy, R = HEXR) => { if (!ics.length) return ''; const w = 19, x0 = cx - (ics.length * w) / 2, y = cy + R * .78;
   return `<rect x="${x0 - 3}" y="${y - 3}" width="${ics.length * w + 6}" height="22" rx="8" fill="#2a0f1ce6" stroke="#ff7aa8" stroke-width="1.5"></rect>` + ics.map((ic, i) => `<text x="${x0 + i * w + w / 2}" y="${y + 14}" text-anchor="middle" style="font:700 13px var(--mono);fill:#fff">${ic}</text>`).join(''); };
 const view = u => { const s = UI.anim && UI.anim.i >= 0 ? UI.anim.ev[UI.anim.i].snap.units.find(x => x.id === u.id) : null; return s ? { ...u, ...s, pos: s.pos } : u; };
 function abilityRows(d, u0, W) {
@@ -1121,15 +1126,16 @@ function renderBoard() {
   for (const u0 of G.units) { const u = view(u0); if (u.dead || !u.pos) continue;
     const ghost = u0 === sel && UI.hover && canPlace(sel, UI.hover), pos = ghost ? UI.hover : u.pos, [cx, cy0] = px(pos), cy = cy0 - (ev && u.air ? HEXR * .25 : 0), d = u0.def, col = u0.team === 'A' ? 'var(--a)' : 'var(--b)';
     const isActor = ev && ev.actor === u0.id;
+    const R = HEXR * (!UI.small || u0 === sel || (ev ? evIds(ev).has(u0.id) : false) ? 1 : SMALL);   // v25: token size
     const lit = ghost ? (guide.get(K(UI.hover)) || []) : ev || G.phase !== 'place' || u0.dummy ? [] : litKeys(u0, W, STAGE_K[G.stage]);
     const f = fc && fcMode() === 'full' && fc.units.find(x => x.id === u0.id), dd = f ? f.hp - u0.hp : 0;
-    svg.appendChild(sv(`<g style="pointer-events:none;${isActor ? 'filter: drop-shadow(0 0 12px #ffe07a)' : ''};opacity:${ghost ? .85 : (ev ? u.late : CFG.late && u0.back === G.stage && G.phase === 'place') ? .45 : 1}"><circle cx="${cx}" cy="${cy}" r="${HEXR * .66}" fill="#0b1020" stroke="${col}" stroke-width="${isActor ? 5 : 3.5}"></circle>
-      <clipPath id="cp${u0.id}"><circle cx="${cx}" cy="${cy - 2}" r="${HEXR * .58}"></circle></clipPath><image href="${pic(d.id)}" x="${cx - HEXR * .62}" y="${cy - HEXR * .66}" width="${HEXR * 1.24}" height="${HEXR * 1.24}" clip-path="url(#cp${u0.id})" preserveAspectRatio="xMidYMin slice"></image>
-      <rect x="${cx - HEXR * .55}" y="${cy + HEXR * .56}" width="${HEXR * 1.1}" height="6" rx="3" fill="#0b1020"></rect><rect x="${cx - HEXR * .55}" y="${cy + HEXR * .56}" width="${HEXR * 1.1 * Math.max(0, u.hp) / u.maxHp}" height="6" rx="3" fill="${col}"></rect>
-      ${lit.length ? `<text x="${cx}" y="${cy - HEXR * .72}" text-anchor="middle" style="font:400 15px var(--display);fill:#ffe07a;paint-order:stroke;stroke:#0b1020;stroke-width:4px">${lit.map(x => x.toUpperCase()).join(' ')}</text>` : ''}
-      <text x="${cx - HEXR * .62}" y="${cy - HEXR * .35}" text-anchor="middle" style="font:800 11px var(--mono);fill:#fff;paint-order:stroke;stroke:#0b1020;stroke-width:3px">${d.init + (u0.st.init || 0)}</text>
-      ${u.shield ? `<text x="${cx + HEXR * .62}" y="${cy - HEXR * .35}" text-anchor="middle" style="font-size:12px">🛡</text>` : ''}${badgeSvg(statusIcons(ev ? u : u0), cx, cy)}
-      ${fc && !ev && (dd || (f && f.dead)) ? `<text x="${cx}" y="${cy + HEXR * .32}" text-anchor="middle" style="font:800 17px var(--mono);fill:${f.dead ? '#ff4d4d' : dd < 0 ? '#ff9a9a' : '#9bf0a8'};paint-order:stroke;stroke:#0b1020;stroke-width:4px">${f.dead ? '✖' : (dd > 0 ? '+' : '') + dd}</text>` : ''}</g>`)); }
+    svg.appendChild(sv(`<g style="pointer-events:none;${isActor ? 'filter: drop-shadow(0 0 12px #ffe07a)' : ''};opacity:${ghost ? .85 : (ev ? u.late : CFG.late && u0.back === G.stage && G.phase === 'place') ? .45 : 1}"><circle cx="${cx}" cy="${cy}" r="${R * .66}" fill="#0b1020" stroke="${col}" stroke-width="${isActor ? 5 : 3.5}"></circle>
+      <clipPath id="cp${u0.id}"><circle cx="${cx}" cy="${cy - 2}" r="${R * .58}"></circle></clipPath><image href="${pic(d.id)}" x="${cx - R * .62}" y="${cy - R * .66}" width="${R * 1.24}" height="${R * 1.24}" clip-path="url(#cp${u0.id})" preserveAspectRatio="xMidYMin slice"></image>
+      <rect x="${cx - R * .55}" y="${cy + R * .56}" width="${R * 1.1}" height="6" rx="3" fill="#0b1020"></rect><rect x="${cx - R * .55}" y="${cy + R * .56}" width="${R * 1.1 * Math.max(0, u.hp) / u.maxHp}" height="6" rx="3" fill="${col}"></rect>
+      ${lit.length ? `<text x="${cx}" y="${cy - R * .72}" text-anchor="middle" style="font:400 15px var(--display);fill:#ffe07a;paint-order:stroke;stroke:#0b1020;stroke-width:4px">${lit.map(x => x.toUpperCase()).join(' ')}</text>` : ''}
+      <text x="${cx - R * .62}" y="${cy - R * .35}" text-anchor="middle" style="font:800 11px var(--mono);fill:#fff;paint-order:stroke;stroke:#0b1020;stroke-width:3px">${d.init + (u0.st.init || 0)}</text>
+      ${u.shield ? `<text x="${cx + R * .62}" y="${cy - R * .35}" text-anchor="middle" style="font-size:12px">🛡</text>` : ''}${badgeSvg(statusIcons(ev ? u : u0), cx, cy, R)}
+      ${fc && !ev && (dd || (f && f.dead)) ? `<text x="${cx}" y="${cy + R * .32}" text-anchor="middle" style="font:800 17px var(--mono);fill:${f.dead ? '#ff4d4d' : dd < 0 ? '#ff9a9a' : '#9bf0a8'};paint-order:stroke;stroke:#0b1020;stroke-width:4px">${f.dead ? '✖' : (dd > 0 ? '+' : '') + dd}</text>` : ''}</g>`)); }
   if (ev) { const from = ev.actor != null ? (ev.snap.units.find(x => x.id === ev.actor) || {}).pos : G.objs[ev.obj] && G.objs[ev.obj].pos;
     for (const m of ev.moves) { const [x1, y1] = px(m.from), [x2, y2] = px(m.to); svg.appendChild(sv(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:#c49bff;stroke-width:4;stroke-dasharray:6 5;pointer-events:none" marker-end="url(#ar)"></line>`)); }
     for (const x of ev.hits) { const t = ev.snap.units.find(y => y.id === x.id), tp = (t && t.pos) || (G.res && (G.res.units.find(y => y.id === x.id) || {}).diedAt); if (!tp) continue; const [tx, ty] = px(tp);
@@ -1281,6 +1287,7 @@ function promptState() { const pr = document.querySelector('.prompt'); pr.classL
 document.getElementById('b-play').addEventListener('click', () => newMatch('play'));
 document.getElementById('b-watch').addEventListener('click', () => newMatch('watch'));
 document.getElementById('b-fc').addEventListener('click', () => { UI.fc = !UI.fc; render(); });
+document.getElementById('b-size').addEventListener('click', () => { UI.small = !UI.small; try { localStorage.setItem('augury-place-size', UI.small ? 'focus' : 'big'); } catch (e) { } render(); });
 document.getElementById('b-level').addEventListener('change', e => { UI.level = e.target.value; try { localStorage.setItem('augury-place-level', UI.level); } catch (x) { } if (G && G.mode === 'play' && !G.career) G.level[aiTeam()] = UI.level; render(); });
 document.getElementById('b-menu').addEventListener('click', e => { e.stopPropagation(); document.getElementById('tools').classList.toggle('open'); });
 document.getElementById('tools').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') document.getElementById('tools').classList.remove('open'); });

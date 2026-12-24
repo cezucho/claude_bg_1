@@ -632,6 +632,10 @@ function update(dtR, draw = true) {
   const dtG = dtR * V.speed() * V.slow; V.gameT += dtG; U.time.value = V.gameT;
   for (const t of [...tasks]) { t.t += t.real ? dtR : dtG; const k = Math.min(1, t.t / t.dur); t.fn(k); if (k >= 1) { tasks.delete(t); t.res(); } }
   for (const f of FIG.values()) if (f.root.visible) f.tick(V.gameT, dtG, V.disp.get(f.uid));
+  // v25: small figures leave room for letters and icons; the champions in the current battle event grow to full size
+  { const ids = UI.anim && V.focusIds, sel = G && G.phase === 'place' ? UI.sel : null;
+    for (const f of FIG.values()) { const goal = !UI.small || (ids ? ids.has(f.uid) : f.uid === sel) ? 1 : SMALL, cur = f.root.scale.x;
+      if (Math.abs(goal - cur) > .002) f.root.scale.setScalar(cur + (goal - cur) * Math.min(1, dtR * 9)); } }
   for (const o of OBJF) o.tick(V.gameT, dtG);
   ambient(dtG); V.FX.update(dtG, V.gameT); V.SOFT.update(dtG, V.gameT);
   for (const { g, rune } of fxFlames) { if (rune) { g.rotation.z += dtG * .3; continue; } g.scale.y = 1 + .25 * Math.sin(V.gameT * 9 + g.id) + .1 * Math.sin(V.gameT * 23 + g.id); }
