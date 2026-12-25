@@ -513,7 +513,7 @@ function unitLabel(u0, f, d, lit, ddHtml, isActor) {
   const sts = Object.keys(d.st).map(k => STAT[k] ? STAT[k].ic + (d.st[k] > 1 && (k === 'poison' || k === 'chill') ? d.st[k] : '') : '').join('');
   const hpw = Math.max(0, 100 * d.hp / d.maxHp), shw = Math.min(100 - hpw, 100 * (d.shield || 0) / d.maxHp);
   label('u' + u0.id, `u3 ${u0.team}${isActor ? ' act' : ''}${d.late ? ' late' : ''}`,
-    `<span class="lit">${lit.length ? lit.map(x => x.toUpperCase()).join(' ') : ''}</span><span class="dd">${ddHtml}</span><span class="row"><span class="ini" title="initiative: who acts first">⚡${u0.def.init + (u0.st.init || 0)}</span><span class="bar"><u style="width:${hpw}%"></u><i style="width:${hpw}%"></i>${shw > 0 ? `<s style="left:${hpw}%;width:${shw}%"></s>` : ''}</span><span class="hpn">${Math.max(0, d.hp)}</span></span><span class="sts">${sts}${d.shield ? '🛡' : ''}</span>`,
+    `<span class="lit">${lit.length ? lit.map(x => x.toUpperCase()).join(' ') : ''}</span><span class="dd">${ddHtml}</span><span class="row"><span class="bar"><u style="width:${hpw}%"></u><i style="width:${hpw}%"></i>${shw > 0 ? `<s style="left:${hpw}%;width:${shw}%"></s>` : ''}</span></span><span class="sts">${sts}${d.shield ? '🛡' : ''}</span>`,
     () => f.root.visible ? f.headTop() : null);
 }
 V.refreshUnitLabel = id => { const u0 = G.units.find(u => u.id === id), f = FIG.get(id), d = V.disp.get(id); if (!u0 || !f || !d) return; if (d.dead || !d.pos) { V.dropLabel('u' + id); return; } unitLabel(u0, f, d, [], '', f.isActor); };

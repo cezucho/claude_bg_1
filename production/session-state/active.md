@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v28 — 2026-12-25.** Done (D-123): HP bar only on the board; no initiative or HP number there.
+
 **PLACEMENT PROTOTYPE v27 — 2026-12-25.** Done (D-122): action reel, quiet labels in battle, ⚡ initiative, smaller figures, slower replays, calmer camera.
 
 **PLACEMENT PROTOTYPE v26 — 2026-12-24.** Done (D-121): board texts on team-coloured plates, text green/red for good/bad.

@@ -17,6 +17,14 @@ Open `index.html` in a browser (it loads the champion art from `../../game/art/`
 "Tutorial" for the beginner lessons, "Career" for the league mode, "New: play vs AI" (you are Blue or Red at random) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
 
+## What version 28 changes (2026-12-25: the HP bar is only a bar)
+
+- On the board (2D and 3D) a champion shows only its HP bar (with shield): no HP number and no initiative number.
+  The exact HP stays in the side panels (landscape rails and portrait cards).
+- The champion's own speed number was the basic attack's speed, never added to an ability's speed; it is no longer
+  shown on the board or on the panel card (the hover card still lists it as the basic attack's speed). Who acts when
+  is read from each ability's ⚡ and, on easy, from the forecast.
+
 ## What version 27 changes (2026-12-25: a calmer, readable battle replay)
 
 - **The action reel.** During every battle replay (any AI level) a strip over the board shows the current action
