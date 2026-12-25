@@ -47,7 +47,7 @@ main { display: grid; grid-template-columns: 310px minmax(0, 1fr) 310px; gap: 12
 .ab { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 5px; align-items: start; font-size: 11.5px; padding: 3px 4px; border-radius: 6px; }
 .ab .k { font-family: var(--display); font-size: 14px; color: #8f9bb5; text-align: center; line-height: 18px; } .ab.lit { background: #f1c35a26; box-shadow: inset 0 0 0 1px #f1c35a66; } .ab.lit .k { color: var(--gold); }
 .ab.lock { opacity: .38; } .ab.spent { opacity: .5; } .ab.spent .k { color: var(--good); } .ab .t b { color: #fff; } .ab .t i { color: var(--dim); font-style: normal; }
-.cond { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 999px; background: #0b1020; border: 1px solid #4a5780; color: #dfe7ff; font-size: 11px; font-weight: 800; white-space: nowrap; margin-right: 3px; }
+.cond { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 999px; background: #0b1020; border: 1px solid #4a5780; color: #dfe7ff; font-size: 11px; font-weight: 800; white-space: nowrap; margin-right: 3px; max-width: 100%; } @media (max-width: 560px) { .cond { white-space: normal; } }
 .ab.lit .cond { border-color: var(--gold); color: #ffe9a8; } .cond.ok { border-color: var(--good); color: #b9f5c4; }
 .dep, .itm { font-size: 11.5px; padding: 3px 5px; border-radius: 6px; background: #ffffff0a; } .dep b { color: #c49bff; } .itm b { color: #7fe8da; } .itm.on { background: #7fe8da1c; box-shadow: inset 0 0 0 1px #7fe8da66; }
 .centre { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -162,7 +162,7 @@ svg#board { display: block; width: 100%; height: auto; max-height: calc(100vh - 
   <h1>Augury <small>placement prototype</small></h1>
   <div class="stages" id="stages"></div>
   <div class="nex"><span class="tl A">Blue</span><div class="nbar A"><i id="nA"></i><b id="nAv"></b></div><div class="nbar B"><i id="nB"></i><b id="nBv"></b></div><span class="tl B">Red</span></div>
-  <button id="b-menu" aria-label="Menu">☰</button><div class="tools" id="tools"><button id="b-career">Career</button><button id="b-play">New: play vs AI</button><button id="b-watch">Watch AI vs AI</button><select id="b-level" aria-label="AI level"><option value="easy">AI: easy</option><option value="medium">AI: medium</option><option value="hard">AI: hard</option></select><button id="b-fc" class="on">Forecast: on</button><button id="b-speed">Speed: normal</button><button id="b-size" title="Small figures leave room for letters and icons; in battle the champions involved grow to full size">Figures: focus</button><button id="b-cast">Casters: full</button><button id="b-rules">Rules</button></div>
+  <button id="b-menu" aria-label="Menu">☰</button><div class="tools" id="tools"><button id="b-career">Career</button><button id="b-play">New: play vs AI</button><button id="b-watch">Watch AI vs AI</button><select id="b-level" aria-label="AI level"><option value="easy">AI: easy</option><option value="medium">AI: medium</option><option value="hard">AI: hard</option></select><button id="b-fc" class="on">Forecast: on</button><button id="b-speed">Speed: normal</button><button id="b-size" title="Small figures leave room for letters and icons; in battle the champions involved grow to full size">Figures: focus</button><button id="b-cast">Casters: full</button><button id="b-desk">Desk: on</button><button id="b-rules">Rules</button></div>
 </header>
 <main>
   <section class="side A" id="side-A"></section>
@@ -732,6 +732,7 @@ function aiDraft(t) { const opts = draftOptions(); if (G.career && window.CAREER
 function startPlay() {
   if (!HEADLESS) hideTip();
   let id = 0; for (const t of ['A', 'B']) for (const role of ROLES) { const d = DEF[G.draft.picks[t][role]]; const hp = Math.round(d.hp * CFG.hp); G.units.push({ id: id++, team: t, def: d, hp, maxHp: hp, pos: null, dead: false, items: [], st: {} }); }
+  if (!HEADLESS && window.STUDIO && STUDIO.want()) { G.phase = 'studio'; STUDIO.start(); render(); return; }   // v29: the desk reads the drafts first (studio.js)
   armory(0);
 }
 // ── the armory before each stage: three items offered to each team; it gives one to a champion ──
@@ -846,6 +847,7 @@ function turnStep() { if (!HEADLESS && G.phase === 'place' && G.humans.includes(
 function startBattle() {
   G.phase = 'battle'; const res = battle(stateOf(), true); G.res = res;
   if (window.ONBATTLE) window.ONBATTLE();
+  if (!HEADLESS && window.STUDIO) STUDIO.onBattle(res);   // v29: the recap's tally of the real match
   logLine('s', `Battles of stage ${G.stage + 1}`);
   if (HEADLESS) return endBattle();
   if (window.V3D && V3D.highlight) V3D.highlight(res.ev);   // v18: the 3D view picks the stage's best moment for a close-up
@@ -1055,7 +1057,7 @@ function render() {
   for (const t of ['A', 'B']) { const v = Math.max(0, G.nexus[t]); document.getElementById('n' + t).style.width = `${100 * v / NEXUS}%`; document.getElementById(`n${t}v`).textContent = G.nexus[t]; }
   document.getElementById('b-size').textContent = `Figures: ${UI.small ? 'focus' : 'big'}`; document.getElementById('b-size').classList.toggle('on', UI.small);
   document.getElementById('b-fc').textContent = `Forecast: ${{ off: 'off', full: 'full', plan: 'plan' }[fcMode()]}`; document.getElementById('b-fc').classList.toggle('on', UI.fc);
-  document.getElementById('b-speed').textContent = `Speed: ${UI.speed}`; document.getElementById('b-cast').textContent = `Casters: ${CAST.mode}`; document.getElementById('b-cast').classList.toggle('on', CAST.mode !== 'off'); document.getElementById('casters').classList.toggle('off', CAST.mode === 'off');
+  if (window.STUDIO) { const bd = document.getElementById('b-desk'); bd.textContent = `Desk: ${STUDIO.isOn() ? 'on' : 'off'}`; bd.classList.toggle('on', STUDIO.isOn()); } document.getElementById('b-speed').textContent = `Speed: ${UI.speed}`; document.getElementById('b-cast').textContent = `Casters: ${CAST.mode}`; document.getElementById('b-cast').classList.toggle('on', CAST.mode !== 'off'); document.getElementById('casters').classList.toggle('off', CAST.mode === 'off');
   renderSide('A'); renderSide('B'); renderBoard(); renderPrompt(); promptState(); renderReel(); renderLog(); renderOverlay(); fitLand();
   if (window.AFTER_RENDER) window.AFTER_RENDER();   // tutorial.js: the coach
 }
@@ -1104,7 +1106,7 @@ function renderBoard() {
   const ps = HEXES.map(px), xs = ps.map(p => p[0]), ys = ps.map(p => p[1]), pad = HEXR * 1.15;
   svg.setAttribute('viewBox', `${Math.min(...xs) - pad} ${Math.min(...ys) - pad} ${Math.max(...xs) - Math.min(...xs) + 2 * pad} ${Math.max(...ys) - Math.min(...ys) + 2 * pad}`);
   const mn = document.getElementById('mapname'), mi = document.getElementById('mapinfo');
-  if (G.phase === 'draft' || G.phase === 'armory') { mn.innerHTML = ''; mi.innerHTML = ''; document.getElementById('queue').innerHTML = ''; if (G.phase === 'draft' || !G.units.some(u => u.pos)) { if (window.V3D && V3D.on) V3D.sync({ empty: true }); return; } }
+  if (G.phase === 'draft' || G.phase === 'armory' || G.phase === 'studio') { mn.innerHTML = ''; mi.innerHTML = ''; document.getElementById('queue').innerHTML = ''; if (G.phase === 'draft' || !G.units.some(u => u.pos)) { if (window.V3D && V3D.on) V3D.sync({ empty: true }); return; } }
   const ev = UI.anim && UI.anim.i >= 0 ? UI.anim.ev[UI.anim.i] : null, sel = UI.sel != null ? G.units[UI.sel] : null;
   const hexFx = ev ? new Map(ev.snap.fx) : G.hexFx;
   if (G.phase !== 'armory') { mn.innerHTML = `${esc(G.maps[G.stage].name)} ${RULES[G.maps[G.stage].rule].ic}<span>${esc(G.maps[G.stage].t)}</span>`;
@@ -1220,6 +1222,7 @@ function renderPrompt() {
   const btn = (t, fn, cls = '') => { const x = h(`<button class="${cls}">${t}</button>`); x.addEventListener('click', fn); b.appendChild(x); };
   if (G.phase === 'draft') { const [t, kind] = draftTurn(); p.textContent = G.humans.includes(t) ? `Your ${kind}: choose a champion.` : `${TEAMN[t]} ${kind}s…`; return; }
   if (G.phase === 'raise') { p.textContent = 'Before stage 3: raise the stakes?'; return; }
+  if (G.phase === 'studio') { p.textContent = 'The desk reads the two drafts before the match.'; return; }
   if (G.phase === 'armory') { p.textContent = `Armory before stage ${G.stage + 1}: choose an item and the champion who carries it.`; return; }
   if (G.phase === 'battle') { p.textContent = `Stage ${G.stage + 1}: every champion acts once per battle, highest initiative first, firing its best lit ability (each once per stage). Another battle follows only when something new lights up.`; btn('Skip', () => { clearTimeout(UI.timer); UI.anim = null; endBattle(); }); return; }
   if (G.phase === 'place') { const mine = G.humans.includes(G.turn);
@@ -1286,12 +1289,13 @@ function renderOverlay() {
   if ((G.phase === 'stageEnd' || G.phase === 'over') && !UI.closed) { ov.hidden = false; ov.innerHTML = ''; const H = G.hist[G.hist.length - 1];
     const side = t => `<div class="${t}"><h3>${TEAMN[t]} nexus −${H.loss[t]}</h3><ul><li>${H.deaths[t]} champion${H.deaths[t] === 1 ? '' : 's'} fell</li>${H.objLoss[t] ? `<li>objectives: −${H.objLoss[t]}</li>` : ''}${H.winner && H.winner !== t ? `<li>lost the stage: −${H.bonus}${H.winner === H.slain && G.maps[H.stage].rule === 'hunt' ? ' (the monster decided it)' : ''}</li>` : H.winner === t ? '<li><b>won the stage</b></li>' : ''}<li>nexus now ${G.nexus[t]}</li></ul></div>`;
     const box = h(`<div class="box" style="width:min(640px,100%)"><h2>${G.phase === 'over' ? `${TEAMN[G.winner]} wins!` : `Stage ${G.stage + 1} over`}</h2><p>${esc(H.map)} · ${H.battles} battle${H.battles > 1 ? 's' : ''} · abilities fired: Q ${H.used.q}, W ${H.used.w}, E ${H.used.e}, R ${H.used.r}, basic attacks ${H.used.b}${H.mult > 1 ? ' · stakes doubled' : ''}</p>
-      <div class="sum">${side('A')}${side('B')}</div><div style="display:flex;gap:8px">${G.phase === 'over' ? (G.career ? '<button class="primary" id="ov-career">Back to career</button>' : '<button class="primary" id="ov-again">Play again</button>') : `<button class="primary" id="ov-next">Stage ${G.stage + 2}: ${esc(G.maps[G.stage + 1].name)}</button>`}<button id="ov-board">See the board</button></div></div>`);
+      <div class="sum">${side('A')}${side('B')}</div>${G.phase === 'over' && window.STUDIO ? STUDIO.recapHtml() : ''}<div style="display:flex;gap:8px">${G.phase === 'over' ? (G.career ? '<button class="primary" id="ov-career">Back to career</button>' : '<button class="primary" id="ov-again">Play again</button>') : `<button class="primary" id="ov-next">Stage ${G.stage + 2}: ${esc(G.maps[G.stage + 1].name)}</button>`}<button id="ov-board">See the board</button></div></div>`);
     const nx = box.querySelector('#ov-next'); if (nx) nx.addEventListener('click', () => { UI.closed = false; nextStage(); });
     const oc = box.querySelector('#ov-career'); if (oc) oc.addEventListener('click', () => { UI.closed = false; if (window.CAREER_OPEN) CAREER_OPEN(); });
     const ag = box.querySelector('#ov-again'); if (ag) ag.addEventListener('click', () => { UI.closed = false; newMatch(G.mode); });
     box.querySelector('#ov-board').addEventListener('click', () => { UI.closed = true; render(); });
     ov.appendChild(box); return; }
+  if (G.phase === 'studio' && window.STUDIO) return STUDIO.render(ov);
   ov.hidden = true; ov.innerHTML = ''; hideTip();
 }
 function miniMap(m) { const walls = new Set(m.walls.map(K)), terr = new Map(m.terr), objs = new Map(m.objs.map(o => [K(o.pos), o]));
@@ -1329,6 +1333,7 @@ document.getElementById('b-level').addEventListener('change', e => { UI.level = 
 document.getElementById('b-menu').addEventListener('click', e => { e.stopPropagation(); document.getElementById('tools').classList.toggle('open'); });
 document.getElementById('tools').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') document.getElementById('tools').classList.remove('open'); });
 addEventListener('resize', () => { if (G) render(); });
+document.getElementById('b-desk').addEventListener('click', () => { if (window.STUDIO) STUDIO.toggle(); render(); });   // v29: the studio desk after the draft
 document.getElementById('b-cast').addEventListener('click', () => { CAST.mode = { full: 'key', key: 'off', off: 'full' }[CAST.mode]; try { localStorage.setItem('augury-place-cast', CAST.mode); } catch (x) { } if (CAST.mode === 'off') document.getElementById('casters').innerHTML = ''; render(); });
 document.getElementById('b-speed').addEventListener('click', () => { UI.speed = { slow: 'normal', normal: 'fast', fast: 'slow' }[UI.speed]; try { localStorage.setItem('augury-place-speed', UI.speed); } catch (e) {} render(); });
 document.getElementById('b-rules').addEventListener('click', () => { UI.rules = true; render(); });
@@ -1367,6 +1372,7 @@ function simulate(n, seed = 1, cfg) {
 }
 newMatch('play');
 </script>
+<script src="studio.js"></script>
 <script src="career.js"></script>
 <script src="tutorial.js"></script>
 <script src="three3d.js"></script>

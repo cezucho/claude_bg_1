@@ -17,6 +17,27 @@ Open `index.html` in a browser (it loads the champion art from `../../game/art/`
 "Tutorial" for the beginner lessons, "Career" for the league mode, "New: play vs AI" (you are Blue or Red at random) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
 
+## What version 29 changes (2026-12-25: the desk before the match, and its calls checked after it)
+
+- **The desk.** After the draft, before the first armory, Kip and Marlow read both line-ups like a broadcast studio
+  (`studio.js`). Every line comes from this draft: the champions' data and 24 quick practice runs of this exact draft
+  on these exact maps (medium AI both sides, run one per tick behind a progress bar; about 3 s on a desktop). They say:
+  - who the favourite is (or a coin flip), with the practice score;
+  - each team's strongest and weakest stage, when the runs show a clear pattern;
+  - each team's **engine** (largest share of its damage and healing) and its **key ability** (speed, condition);
+  - a **placing tip**: the ally that most often stood where that ability needed it ("put Lens beside Moss"); against
+    the hard AI only the requirement, not the name;
+  - the biggest **danger**: an enemy ability that broke, cancelled or killed one of theirs before it fired, when it
+    happened in at least a quarter of the runs, with both speeds;
+  - the **puzzle**: a champion with an ability lit at fewer than half of its battle starts;
+  - an **armory note**: the item that most often went to one champion;
+  - a team with no heals or shields at all.
+- **The recap.** At the end of the match, under the result, "The desk's calls, checked": the favourite, each engine's
+  share and how often its key ability fired against the runs, whether the placing tip happened, whether the danger came true.
+- Skippable: "To the armory" at any time; "Skip the desk next time" and **Desk: on/off** in the menu. Not shown in
+  tutorial lessons or the guided match. Rules and results are untouched (record-only).
+- Small fix: condition pills wrap on a phone (a long one made the page scroll sideways).
+
 ## What version 28 changes (2026-12-25: the HP bar is only a bar)
 
 - On the board (2D and 3D) a champion shows only its HP bar (with shield): no HP number and no initiative number.

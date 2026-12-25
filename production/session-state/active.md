@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v29 — 2026-12-25.** Done (D-124): the studio desk after the draft (studio.js) and the recap of its calls after the match.
+
 **PLACEMENT PROTOTYPE v28 — 2026-12-25.** Done (D-123): HP bar only on the board; no initiative or HP number there.
 
 **PLACEMENT PROTOTYPE v27 — 2026-12-25.** Done (D-122): action reel, quiet labels in battle, ⚡ initiative, smaller figures, slower replays, calmer camera.
