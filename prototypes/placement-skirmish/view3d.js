@@ -33,6 +33,7 @@ css.textContent = `
 #c3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; border-radius: 14px; }
 #lab3d { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: 14px; }
 #lab3d > div { position: absolute; left: 0; top: 0; will-change: transform; }
+.u3 { transition: opacity .3s; } .u3.quiet { opacity: 0; }   /* v27: hidden in battle unless it changes */
 .u3 { transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; gap: 1px; font: 800 11px Nunito, sans-serif; }
 .u3 .lit { font: 400 15px var(--display); color: #ffe07a; text-shadow: 0 0 3px #0b1020, 0 0 3px #0b1020, 0 1px 0 #0b1020; letter-spacing: .06em; }
 .u3 .row { display: flex; align-items: center; gap: 2px; } .u3 .ini { font: 800 10px var(--mono); color: #fff; background: #0b1020d0; border-radius: 4px; padding: 0 3px; }
@@ -232,7 +233,7 @@ V.rv = rv;
 
 // ───────── time and tweens (game time runs at the replay speed; cinematic slow motion scales it further) ─────────
 const tasks = new Set(); V.slow = 1; V.gameT = 0;
-V.speed = () => ({ slow: .75, normal: 1, fast: 2.6 })[typeof UI !== 'undefined' ? UI.speed : 'normal'] || 1;
+V.speed = () => ({ slow: .5, normal: .85, fast: 2.6 })[typeof UI !== 'undefined' ? UI.speed : 'normal'] || 1;
 V.tween = (dur, fn, real = false) => new Promise(res => { const t = { t: 0, dur: Math.max(dur, 1e-4), fn, res, real }; fn(0); tasks.add(t); });
 V.wait = d => V.tween(d, () => { });
 V.ease = { out: k => 1 - (1 - k) ** 3, inOut: k => k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2, back: k => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2, in: k => k * k * k };
@@ -512,7 +513,7 @@ function unitLabel(u0, f, d, lit, ddHtml, isActor) {
   const sts = Object.keys(d.st).map(k => STAT[k] ? STAT[k].ic + (d.st[k] > 1 && (k === 'poison' || k === 'chill') ? d.st[k] : '') : '').join('');
   const hpw = Math.max(0, 100 * d.hp / d.maxHp), shw = Math.min(100 - hpw, 100 * (d.shield || 0) / d.maxHp);
   label('u' + u0.id, `u3 ${u0.team}${isActor ? ' act' : ''}${d.late ? ' late' : ''}`,
-    `<span class="lit">${lit.length ? lit.map(x => x.toUpperCase()).join(' ') : ''}</span><span class="dd">${ddHtml}</span><span class="row"><span class="ini">${u0.def.init + (u0.st.init || 0)}</span><span class="bar"><u style="width:${hpw}%"></u><i style="width:${hpw}%"></i>${shw > 0 ? `<s style="left:${hpw}%;width:${shw}%"></s>` : ''}</span><span class="hpn">${Math.max(0, d.hp)}</span></span><span class="sts">${sts}${d.shield ? '🛡' : ''}</span>`,
+    `<span class="lit">${lit.length ? lit.map(x => x.toUpperCase()).join(' ') : ''}</span><span class="dd">${ddHtml}</span><span class="row"><span class="ini" title="initiative: who acts first">⚡${u0.def.init + (u0.st.init || 0)}</span><span class="bar"><u style="width:${hpw}%"></u><i style="width:${hpw}%"></i>${shw > 0 ? `<s style="left:${hpw}%;width:${shw}%"></s>` : ''}</span><span class="hpn">${Math.max(0, d.hp)}</span></span><span class="sts">${sts}${d.shield ? '🛡' : ''}</span>`,
     () => f.root.visible ? f.headTop() : null);
 }
 V.refreshUnitLabel = id => { const u0 = G.units.find(u => u.id === id), f = FIG.get(id), d = V.disp.get(id); if (!u0 || !f || !d) return; if (d.dead || !d.pos) { V.dropLabel('u' + id); return; } unitLabel(u0, f, d, [], '', f.isActor); };
@@ -559,8 +560,8 @@ V.focus = null;   // during a replay the camera leans toward the action
 const focusCur = new V3(0, 0, .15);
 function tactical() {
   const d = fitDist() * cam.zoom * (V.focus ? .97 : 1), br = Math.sin(V.gameT * .21) * .1, base = cam.target.clone().add(cam.pan);
-  focusCur.lerp(V.focus || base, .04);
-  const t = focusCur.clone().lerp(base, cam.zoom < .8 ? .9 : .78);
+  focusCur.lerp(V.focus || base, Math.min(1, .022 * (V.dtR || .016) * 60));   // v27: a calmer camera, half the lean
+  const t = focusCur.clone().lerp(base, cam.zoom < .8 ? .94 : .88);
   return { pos: new V3(Math.sin(cam.yaw + br * .08) * Math.cos(cam.pitch) * d, Math.sin(cam.pitch) * d + Math.sin(V.gameT * .27) * .05, Math.cos(cam.yaw + br * .08) * Math.cos(cam.pitch) * d).add(t), look: t };
 }
 V.useCine = () => V.cineOn && UI.speed !== 'fast';
@@ -628,7 +629,7 @@ function ambient(dt) {
   if (waters.length && rnd() < dt * 5) { const t = pick(waters); V.FX.spawn({ p: ringPt(t.g.position.clone().setY(t.top - .02), 0, .8), c: 0xffffff, s: rr(.04, .09), s2: 0, life: .35 }); }
 }
 let last = performance.now();
-function update(dtR, draw = true) {
+function update(dtR, draw = true) { V.dtR = dtR;
   resize();
   if (V.playing) V.playT = (V.playT || 0) + dtR;
   const dtG = dtR * V.speed() * V.slow; V.gameT += dtG; U.time.value = V.gameT;
@@ -636,8 +637,13 @@ function update(dtR, draw = true) {
   for (const f of FIG.values()) if (f.root.visible) f.tick(V.gameT, dtG, V.disp.get(f.uid));
   // v25: small figures leave room for letters and icons; the champions in the current battle event grow to full size
   { const ids = UI.anim && V.focusIds, sel = G && G.phase === 'place' ? UI.sel : null;
-    for (const f of FIG.values()) { const goal = !UI.small || (ids ? ids.has(f.uid) : f.uid === sel) ? 1 : SMALL, cur = f.root.scale.x;
-      if (Math.abs(goal - cur) > .002) f.root.scale.setScalar(cur + (goal - cur) * Math.min(1, dtR * 9)); } }
+    for (const f of FIG.values()) { const goal = !UI.small ? 1 : (ids ? ids.has(f.uid) : f.uid === sel) ? FOCUS : SMALL, cur = f.root.scale.x;
+      if (Math.abs(goal - cur) > .002) f.root.scale.setScalar(cur + (goal - cur) * Math.min(1, dtR * 9)); }
+    // v27: in a battle a champion's HP, initiative and statuses show only while it is involved or just changed
+    for (const [id, f] of FIG) { const L = LAB.get('u' + id); if (!L) continue; let show = true;
+      if (UI.anim) { const d = V.disp.get(id); if (d) { const key = `${d.hp}/${d.shield || 0}/${Object.keys(d.st || {}).join()}`; if (f._hk !== key) { if (f._hk != null) f._hpT = V.gameT; f._hk = key; } }
+        show = (ids && ids.has(id)) || V.gameT - (f._hpT ?? -99) < 2.5; } else f._hk = null;
+      if (L.el.classList.contains('quiet') === show) L.el.classList.toggle('quiet', !show); } }
   for (const o of OBJF) o.tick(V.gameT, dtG);
   ambient(dtG); V.FX.update(dtG, V.gameT); V.SOFT.update(dtG, V.gameT);
   for (const { g, rune } of fxFlames) { if (rune) { g.rotation.z += dtG * .3; continue; } g.scale.y = 1 + .25 * Math.sin(V.gameT * 9 + g.id) + .1 * Math.sin(V.gameT * 23 + g.id); }

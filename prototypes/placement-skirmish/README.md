@@ -17,6 +17,20 @@ Open `index.html` in a browser (it loads the champion art from `../../game/art/`
 "Tutorial" for the beginner lessons, "Career" for the league mode, "New: play vs AI" (you are Blue or Red at random) or "Watch AI vs AI". In the browser console, `simulate(n, seed)` plays `n`
 AI-vs-AI matches without the screen and returns the statistics.
 
+## What version 27 changes (2026-12-25: a calmer, readable battle replay)
+
+- **The action reel.** During every battle replay (any AI level) a strip over the board shows the current action
+  lit in the centre (portrait, letter, "Lens · attack"), the one before and the one after half-faded, and two more
+  on each side barely visible. It slides one step per action. In 2D the board moves down to make room; in 3D it
+  sits over the sky.
+- **Fewer labels in battle.** HP bar, HP number, initiative and status icons show only on the champions in the
+  current action, or for 2.5 s after their HP, shield or statuses change.
+- **The number left of the HP bar is initiative**, now marked ⚡ (2D and 3D).
+- **Smaller figures:** 60 % at rest (was 72 %), 88 % when in action (was 100 %).
+- **Slower replays:** 3D animations at slow ×0.5 (was 0.75) and normal ×0.85 (was 1); 2D pauses slow ×2.7 (was 1.9)
+  and normal ×1.5 (was 1.3); caster lines stay longer. A normal-speed stage now takes about 15–20 % longer.
+- **Calmer camera:** it leans half as far toward the action and follows more slowly.
+
 ## What version 26 changes (2026-12-24: colour code for numbers and words)
 
 - Every number and word that appears on the board during a battle (damage, heals, shields, statuses, MISS,

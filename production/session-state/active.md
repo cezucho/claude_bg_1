@@ -4,6 +4,8 @@
 
 ## Current Task
 
+**PLACEMENT PROTOTYPE v27 — 2026-12-25.** Done (D-122): action reel, quiet labels in battle, ⚡ initiative, smaller figures, slower replays, calmer camera.
+
 **PLACEMENT PROTOTYPE v26 — 2026-12-24.** Done (D-121): board texts on team-coloured plates, text green/red for good/bad.
 
 **PLACEMENT PROTOTYPE v25 — 2026-12-24.** Done (D-120): small figures at 72 %, the ones in the current battle event grow; toggle Figures: focus/big. Awaiting owner's verdict.

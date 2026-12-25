@@ -145,6 +145,16 @@ svg#board { display: block; width: 100%; height: auto; max-height: calc(100vh - 
 .dbn { font-size: 11px; color: var(--dim); margin-left: 8px; } .db { position: relative; display: inline-block; vertical-align: middle; } .db img { width: 24px; height: 24px; border-radius: 6px; filter: grayscale(1); opacity: .55; object-fit: cover; object-position: top; }
 .db::after { content: '✕'; position: absolute; inset: 0; color: #ff6b6b; font-weight: 800; text-align: center; line-height: 24px; font-size: 14px; } .db b { font-size: 11px; color: var(--dim); font-weight: 400; margin-left: 2px; }
 @media (max-width: 700px), (orientation: landscape) and (max-height: 520px) { .ds i, .db b { display: none; } .ds { padding: 2px; } .drow > b { min-width: 0; font-size: 13px; } .dbar { margin: -10px -10px 0; padding: 8px 10px 6px; top: -10px; } }
+/* v27: the action reel over the board during a battle: what just happened (faded, left), what happens now (lit, centre), what comes next (faded, right) */
+.reel { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); width: min(300px, 70%); z-index: 4; pointer-events: none; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+.rstrip { position: relative; height: 54px; transition: transform .45s cubic-bezier(.3,.8,.3,1); display: flex; align-items: center; gap: 8px; padding-left: 50%; }
+.ri { flex: 0 0 40px; height: 40px; border-radius: 10px; position: relative; border: 2px solid var(--line); background: #0b1020; transition: transform .45s, opacity .45s, box-shadow .45s; opacity: 0; }
+.ri img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 8px; } .ri.A { border-color: var(--a); } .ri.B { border-color: var(--b); } .ri.O { border-color: #c49bff; }
+.ri b { position: absolute; right: -5px; bottom: -5px; min-width: 18px; height: 18px; border-radius: 9px; background: #0b1020; border: 1.5px solid #ffe07a; color: #ffe07a; font: 400 12px/15px var(--display); text-align: center; padding: 0 3px; }
+.ri.bt { flex-basis: 26px; height: 26px; border: none; background: none; color: #ffe07a; font: 400 11px var(--display); display: flex; align-items: center; justify-content: center; }
+.ri.d0 { opacity: 1; transform: scale(1.22); box-shadow: 0 0 14px #ffe07acc; } .ri.d1 { opacity: .5; } .ri.d2 { opacity: .22; }
+.rcap { text-align: center; font: 400 13px var(--display); color: #ffe07a; text-shadow: 0 1px 2px #000, 0 0 6px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 17px; }
+.boardwrap.reelon .mapname span { display: none; } .boardwrap.reelon:not(.v3) { padding-top: 74px; } @media (max-width: 700px), (orientation: landscape) and (max-height: 520px) { .boardwrap.reelon .mapname { display: none; } } .boardwrap.cine .reel { opacity: 0; }
 </style>
 </head>
 <body>
@@ -157,7 +167,7 @@ svg#board { display: block; width: 100%; height: auto; max-height: calc(100vh - 
 <main>
   <section class="side A" id="side-A"></section>
   <section class="centre">
-    <div class="boardwrap"><svg id="board" role="img" aria-label="Hex board"></svg><div class="mapname" id="mapname"></div></div>
+    <div class="boardwrap"><svg id="board" role="img" aria-label="Hex board"></svg><div class="mapname" id="mapname"></div><div class="reel" id="reel" hidden><div class="rstrip"></div><div class="rcap"></div></div></div>
     <div class="casters" id="casters" aria-live="polite"></div>
     <div class="queue" id="queue"></div>
     <div class="mapinfo" id="mapinfo"></div>
@@ -655,12 +665,12 @@ const boardWorld = () => world(G.units, G.terrain, G.hexFx);
 
 // ═════════════ the match ═════════════
 let G = null, HEADLESS = false;
-const PACE = { slow: 1.9, normal: 1.3, fast: .45 }, CAST_PACE = { slow: 1.5, normal: 1.15, fast: .6 };   // battle replay delay multipliers (normal was 1 before v12)
+const PACE = { slow: 2.7, normal: 1.5, fast: .45 }, CAST_PACE = { slow: 2, normal: 1.3, fast: .6 };   // v27: slow and normal slower   // battle replay delay multipliers (normal was 1 before v12)
 const UI = { sel: null, hover: null, speed: (() => { try { const v = localStorage.getItem('augury-place-speed'); return v in PACE ? v : 'normal'; } catch (e) { return 'normal'; } })(), fc: true, timer: null, anim: null, level: 'medium' };
 try { UI.small = localStorage.getItem('augury-place-size') !== 'big'; } catch (e) { UI.small = true; }
 // v25: who is in the current battle event (acts, is hit, healed, given a status, moved, or loses an ability): drawn full size, the rest small
 const evIds = e => !e ? new Set() : new Set([e.actor, ...e.hits.map(x => x.id), ...e.heals.map(x => x.id), ...(e.st || []).map(x => x.id), ...e.moves.map(x => x.id), ...(e.cancels || []).map(x => x.id)].filter(x => x != null));
-const SMALL = .72;
+const SMALL = .6, FOCUS = .88;   // v27: smaller still; the champions in action grow to 88 %
 // v26: every number and word on the board carries two signals: the plate (border and background) is the team it
 // happens to, the text colour says good (green) or bad (red) for that team
 const TC = { A: { line: '#4aa8ff', bg: '#0b2648f2' }, B: { line: '#ff8a3d', bg: '#46180af2' }, N: { line: '#c9b26a', bg: '#1a1608f0' } };
@@ -1046,7 +1056,7 @@ function render() {
   document.getElementById('b-size').textContent = `Figures: ${UI.small ? 'focus' : 'big'}`; document.getElementById('b-size').classList.toggle('on', UI.small);
   document.getElementById('b-fc').textContent = `Forecast: ${{ off: 'off', full: 'full', plan: 'plan' }[fcMode()]}`; document.getElementById('b-fc').classList.toggle('on', UI.fc);
   document.getElementById('b-speed').textContent = `Speed: ${UI.speed}`; document.getElementById('b-cast').textContent = `Casters: ${CAST.mode}`; document.getElementById('b-cast').classList.toggle('on', CAST.mode !== 'off'); document.getElementById('casters').classList.toggle('off', CAST.mode === 'off');
-  renderSide('A'); renderSide('B'); renderBoard(); renderPrompt(); promptState(); renderLog(); renderOverlay(); fitLand();
+  renderSide('A'); renderSide('B'); renderBoard(); renderPrompt(); promptState(); renderReel(); renderLog(); renderOverlay(); fitLand();
   if (window.AFTER_RENDER) window.AFTER_RENDER();   // tutorial.js: the coach
 }
 const badgeSvg = (ics, cx, cy, R = HEXR) => { if (!ics.length) return ''; const w = 19, x0 = cx - (ics.length * w) / 2, y = cy + R * .78;
@@ -1134,15 +1144,16 @@ function renderBoard() {
   for (const u0 of G.units) { const u = view(u0); if (u.dead || !u.pos) continue;
     const ghost = u0 === sel && UI.hover && canPlace(sel, UI.hover), pos = ghost ? UI.hover : u.pos, [cx, cy0] = px(pos), cy = cy0 - (ev && u.air ? HEXR * .25 : 0), d = u0.def, col = u0.team === 'A' ? 'var(--a)' : 'var(--b)';
     const isActor = ev && ev.actor === u0.id;
-    const R = HEXR * (!UI.small || u0 === sel || (ev ? evIds(ev).has(u0.id) : false) ? 1 : SMALL);   // v25: token size
+    const inEv = ev ? evIds(ev).has(u0.id) : false, hud = !ev || inEv;   // v27: in battle, HP bar, initiative and statuses only on the champions involved
+    const R = HEXR * (!UI.small ? 1 : u0 === sel || inEv ? FOCUS : SMALL);   // v25: token size
     const lit = ghost ? (guide.get(K(UI.hover)) || []) : ev || G.phase !== 'place' || u0.dummy ? [] : litKeys(u0, W, STAGE_K[G.stage]);
     const f = fc && fcMode() === 'full' && fc.units.find(x => x.id === u0.id), dd = f ? f.hp - u0.hp : 0;
     svg.appendChild(sv(`<g style="pointer-events:none;${isActor ? 'filter: drop-shadow(0 0 12px #ffe07a)' : ''};opacity:${ghost ? .85 : (ev ? u.late : CFG.late && u0.back === G.stage && G.phase === 'place') ? .45 : 1}"><circle cx="${cx}" cy="${cy}" r="${R * .66}" fill="#0b1020" stroke="${col}" stroke-width="${isActor ? 5 : 3.5}"></circle>
       <clipPath id="cp${u0.id}"><circle cx="${cx}" cy="${cy - 2}" r="${R * .58}"></circle></clipPath><image href="${pic(d.id)}" x="${cx - R * .62}" y="${cy - R * .66}" width="${R * 1.24}" height="${R * 1.24}" clip-path="url(#cp${u0.id})" preserveAspectRatio="xMidYMin slice"></image>
-      <rect x="${cx - R * .55}" y="${cy + R * .56}" width="${R * 1.1}" height="6" rx="3" fill="#0b1020"></rect><rect x="${cx - R * .55}" y="${cy + R * .56}" width="${R * 1.1 * Math.max(0, u.hp) / u.maxHp}" height="6" rx="3" fill="${col}"></rect>
+      ${hud ? `<rect x="${cx - R * .55}" y="${cy + R * .56}" width="${R * 1.1}" height="6" rx="3" fill="#0b1020"></rect><rect x="${cx - R * .55}" y="${cy + R * .56}" width="${R * 1.1 * Math.max(0, u.hp) / u.maxHp}" height="6" rx="3" fill="${col}"></rect>` : ''}
       ${lit.length ? `<text x="${cx}" y="${cy - R * .72}" text-anchor="middle" style="font:400 15px var(--display);fill:#ffe07a;paint-order:stroke;stroke:#0b1020;stroke-width:4px">${lit.map(x => x.toUpperCase()).join(' ')}</text>` : ''}
-      <text x="${cx - R * .62}" y="${cy - R * .35}" text-anchor="middle" style="font:800 11px var(--mono);fill:#fff;paint-order:stroke;stroke:#0b1020;stroke-width:3px">${d.init + (u0.st.init || 0)}</text>
-      ${u.shield ? `<text x="${cx + R * .62}" y="${cy - R * .35}" text-anchor="middle" style="font-size:12px">🛡</text>` : ''}${badgeSvg(statusIcons(ev ? u : u0), cx, cy, R)}
+      ${hud ? `<text x="${cx - R * .62}" y="${cy - R * .35}" text-anchor="middle" style="font:800 11px var(--mono);fill:#fff;paint-order:stroke;stroke:#0b1020;stroke-width:3px">⚡${d.init + (u0.st.init || 0)}</text>` : ''}
+      ${hud ? (`${u.shield ? `<text x="${cx + R * .62}" y="${cy - R * .35}" text-anchor="middle" style="font-size:12px">🛡</text>` : ''}${badgeSvg(statusIcons(ev ? u : u0), cx, cy, R)}`) : ''}
       ${fc && !ev && (dd || (f && f.dead)) ? tag2d(cx, cy + R * .3, f.dead ? '✖' : (dd > 0 ? '+' : '') + dd, u0.team, f.dead || dd < 0 ? 'bad' : 'good', 16) : ''}</g>`)); }
   if (ev) { const from = ev.actor != null ? (ev.snap.units.find(x => x.id === ev.actor) || {}).pos : G.objs[ev.obj] && G.objs[ev.obj].pos;
     for (const m of ev.moves) { const [x1, y1] = px(m.from), [x2, y2] = px(m.to); svg.appendChild(sv(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:#c49bff;stroke-width:4;stroke-dasharray:6 5;pointer-events:none" marker-end="url(#ar)"></line>`)); }
@@ -1176,6 +1187,25 @@ function renderBoard() {
   if (window.BOARD_EXTRA) window.BOARD_EXTRA(svg, sv);   // tutorial.js: hint rings
   svg.appendChild(sv(`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c49bff"></path></marker></defs>`));
   renderQueue(fc);
+}
+// v27: the action reel. Shown during every battle replay, whatever the AI level: the player can no longer change anything
+function renderReel() {
+  const el = document.getElementById('reel'), bw = el.parentElement, A = UI.anim;
+  if (!A || !G || G.phase === 'draft') { el.hidden = true; bw.classList.remove('reelon'); el._ev = null; return; }
+  el.hidden = false; bw.classList.add('reelon'); const strip = el.querySelector('.rstrip');
+  const QK = { q: 'Q', w: 'W', e: 'E', r: 'R', b: '🗡️', skip: '💫', miss: '🙈', obj: '!' };
+  if (el._ev !== A.ev) { el._ev = A.ev; el._list = A.ev.map((e, i) => ({ e, i })).filter(x => x.e.k !== 'idle' && !(x.e.k === 'battle' && x.e.n === 1));
+    strip.style.transition = 'none';
+    strip.innerHTML = el._list.map(({ e }) => { if (e.k === 'battle') return `<div class="ri bt">B${e.n}</div>`;
+      const u = e.actor != null ? G.units[e.actor] : null, art = u ? u.def.id : OBJ[G.objs[e.obj].kind].art;
+      return `<div class="ri ${u ? u.team : 'O'}"><img src="${pic(art)}" alt=""><b>${e.ic || QK[e.k] || '·'}</b></div>`; }).join('');
+    void strip.offsetWidth; strip.style.transition = ''; }
+  const L = el._list; let j = L.findIndex(x => x.i >= A.i); if (j < 0) j = L.length - 1;
+  const items = strip.children; let off = 0; for (let k = 0; k < items.length; k++) { const d = Math.abs(k - j); items[k].className = items[k].className.replace(/ d\d/g, '') + (d <= 2 ? ' d' + d : '');
+    if (k < j) off += items[k].offsetWidth + 8; }
+  strip.style.transform = `translateX(${-(off + (items[j] ? items[j].offsetWidth / 2 : 0))}px)`;
+  const e = L[j] && L[j].e, u = e && e.actor != null ? G.units[e.actor] : null;
+  el.querySelector('.rcap').textContent = !e ? '' : e.k === 'battle' ? e.name : u ? `${u.def.name} · ${KS.includes(e.k) ? e.k.toUpperCase() + ' ' + e.name : e.k === 'b' ? 'attack' : e.name}` : e.name;
 }
 function renderQueue(fc) {
   const el = document.getElementById('queue'); let es = UI.anim ? UI.anim.ev : fc ? fc.ev : null;
